@@ -689,7 +689,14 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     const silhouette = [[-27, 9], [-26, -7], [-20, -20], [-9, -26], [10, -27], [22, -18], [27, -5], [28, 10], [23, 22], [12, 27], [-11, 26], [-23, 20]];
     poly(silhouette, body, edge, type === 'boss' ? 4 : 3);
     poly([[-20, -7], [-16, -18], [-7, -23], [8, -23], [16, -17], [5, -14], [-8, -15]], hi);
-    if (type === 'lava') {
+    if (type === 'base') {
+      // A simple, bright water-like silhouette distinguishes the common Base slime.
+      poly([[-20, 5], [-15, -5], [-9, 1], [-13, 13], [-20, 13]], '#75d7e8');
+      poly([[13, -13], [19, -20], [21, -8], [15, -3]], '#d2fbff');
+      poly([[-7, -21], [-2, -25], [4, -21], [7, -16], [-1, -14]], '#b9f5f7');
+      ctx.fillStyle = '#e7ffff'; ctx.fillRect(-18, -14, 4, 3); ctx.fillRect(17, 13, 3, 3);
+      ctx.fillStyle = '#55b9d2'; ctx.fillRect(-4, 19, 8, 3);
+    } else if (type === 'lava') {
       poly([[-18, 5], [-12, -3], [-7, 3], [-11, 14], [-18, 13]], '#ffb24d');
       poly([[11, 7], [19, 0], [18, 13], [11, 17]], '#ff8c40');
       ctx.strokeStyle = '#ffd06b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-13, -14); ctx.lineTo(-7, -5); ctx.lineTo(-12, 2); ctx.moveTo(8, -18); ctx.lineTo(5, -8); ctx.lineTo(13, -1); ctx.stroke();
@@ -776,6 +783,10 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if (e.castTime > 0 && e.type !== 'boss') {
       ctx.save(); ctx.globalAlpha = e.castTime / .2; ctx.strokeStyle = e.type === 'lava' ? '#ffb35b' : '#c9f47a'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(sx, e.y, e.r + 9 + Math.sin(game.time * 30) * 3, 0, TAU); ctx.stroke(); ctx.restore();
+    }
+    if (e.type === 'base' && e.state === 'lunge') {
+      ctx.save(); ctx.globalAlpha = .4 + Math.sin(game.time * 36) * .18; ctx.strokeStyle = '#a8f5ff'; ctx.lineWidth = 3; ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.ellipse(sx, e.y, e.r + 12, e.r * .72 + 8, e.anim * .08, 0, TAU); ctx.stroke(); ctx.restore();
     }
     const size = e.type === 'boss' ? 128 : 64;
     drawBlob(sx, e.y, size, [e.color, e.light, e.core], e.type, e.anim, 0, e.flash > 0);
