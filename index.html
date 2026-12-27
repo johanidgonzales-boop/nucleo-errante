@@ -94,10 +94,52 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   .touch-button.dash { width:clamp(50px, 11vh, 62px); height:clamp(50px, 11vh, 62px); }
   .orientation-hint { display:none; }
 }
-:fullscreen { background:#080d13; }
-:fullscreen .shell { width:min(100vw, calc(100svh * 1.77778)); }
+:fullscreen {
+  background:#080d13;
+  width:100vw;
+  height:100svh;
+}
+:fullscreen body {
+  width:100vw;
+  height:100svh;
+  min-height:100svh;
+  margin:0;
+  padding:0;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+}
+:fullscreen .shell {
+  width:100vw;
+  height:100svh;
+  max-width:none;
+  display:grid;
+  place-items:center;
+}
 :fullscreen .topbar, :fullscreen .bottombar { display:none; }
-:fullscreen .game-wrap { width:min(100vw, calc(100svh * 1.77778)); margin:auto; }
+:fullscreen .game-wrap {
+  width:min(100vw, calc(100svh * 1.77778));
+  height:min(100svh, calc(100vw * .5625));
+  aspect-ratio:16/9;
+  margin:0 auto;
+  position:relative;
+  left:auto;
+  top:auto;
+  border:0;
+  border-radius:0;
+}
+:fullscreen canvas { width:100%; height:100%; }
+:fullscreen .stick {
+  width:clamp(160px, 28vh, 208px);
+  height:clamp(160px, 28vh, 208px);
+  left:clamp(14px, 3vw, 34px);
+  bottom:clamp(14px, 3vh, 30px);
+}
+:fullscreen .stick::after { inset:50px; }
+:fullscreen .touch-actions { right:clamp(14px, 3vw, 30px); bottom:clamp(14px, 3vh, 30px); }
+:fullscreen .touch-button { width:clamp(100px, 18vh, 128px); height:clamp(100px, 18vh, 128px); font-size:13px; }
+:fullscreen .touch-button.dash { width:clamp(88px, 15vh, 112px); height:clamp(88px, 15vh, 112px); }
+:fullscreen .touch-pause { top:14px; right:14px; width:48px; height:48px; font-size:25px; }
 
   </style>
 </head>
@@ -578,6 +620,32 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.restore();
   }
 
+  function drawCornerRoots(x, y, flipX, flipY, seed = 0, scale = 1) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(flipX, flipY);
+    ctx.scale(scale, scale);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const paths = [
+      () => { ctx.moveTo(0, 0); ctx.bezierCurveTo(28, 18, 48, 12, 86, 38); ctx.bezierCurveTo(112, 55, 126, 53, 166, 72); },
+      () => { ctx.moveTo(0, 0); ctx.bezierCurveTo(16, 30, 12, 54, 38, 86); ctx.bezierCurveTo(56, 110, 52, 128, 72, 158); },
+      () => { ctx.moveTo(20, 12); ctx.bezierCurveTo(38, 2, 52, 4, 72, -12); },
+      () => { ctx.moveTo(12, 20); ctx.bezierCurveTo(2, 38, 4, 52, -12, 72); },
+      () => { ctx.moveTo(68, 38); ctx.bezierCurveTo(82, 20, 104, 22, 122, 8); }
+    ];
+    const stroke = (color, width) => paths.forEach(path => {
+      ctx.beginPath(); path(); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+    });
+    stroke('#21170f', 23);
+    stroke('#563b25', 16);
+    stroke('#805b37', 4);
+    ctx.fillStyle = '#372719';
+    ctx.fillRect(42 + seed * 3, 22, 6, 10);
+    ctx.fillStyle = '#a77a49';
+    ctx.fillRect(44 + seed * 3, 24, 2, 4);
+    ctx.restore();
+  }
+
   function drawRootGlow(x, y, color) {
     ctx.save();
     const glow = ctx.createRadialGradient(x, y, 1, x, y, 43);
@@ -611,24 +679,16 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     drawBrickLayer(0, 0, 960, 49, idx + 2, .9);
     drawBrickLayer(0, H - 49, 960, 49, idx + 4, .75);
     ctx.fillStyle = '#354b5a'; ctx.fillRect(35, 46, 900, 5); ctx.fillRect(35, H - 49, 900, 5);
-    // Three root columns grow from the ceiling into the stone floor.
-    [190, 485, 780].forEach((x, i) => drawRootPillar(x, i + idx, 34, H - 43));
-    // Only selected roots carry a subtle magical light; most remain natural brown.
+    // Top-down framing: roots cling to the four corners, keeping the combat area open.
+    drawCornerRoots(28, 30, 1, 1, idx, .95);
+    drawCornerRoots(932, 30, -1, 1, idx + 1, .95);
+    drawCornerRoots(28, H - 30, 1, -1, idx + 2, .95);
+    drawCornerRoots(932, H - 30, -1, -1, idx + 3, .95);
+    // Only one corner carries a small magical glow; most roots stay natural brown.
     const glowColors = ['#65cbdc', '#e78a4a', '#9bcf61', '#b39be9'];
-    const glowIndex = idx % 3;
-    const glowX = [190, 485, 780][glowIndex] + (idx % 2 ? 8 : -5);
-    const glowY = [168, 342, 255, 386][idx];
-    drawRootGlow(glowX, glowY, glowColors[idx]);
-    // Short roots crawl over the floor at the pillar bases.
-    ctx.save(); ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(52, H - 58); ctx.bezierCurveTo(120, H - 89, 168, H - 71, 222, H - 51);
-    ctx.bezierCurveTo(292, H - 25, 334, H - 64, 390, H - 54);
-    ctx.strokeStyle = '#2c2117'; ctx.lineWidth = 17; ctx.stroke();
-    ctx.strokeStyle = '#67482c'; ctx.lineWidth = 9; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(542, H - 54); ctx.bezierCurveTo(620, H - 86, 676, H - 52, 738, H - 59);
-    ctx.strokeStyle = '#2c2117'; ctx.lineWidth = 15; ctx.stroke();
-    ctx.strokeStyle = '#67482c'; ctx.lineWidth = 8; ctx.stroke();
-    ctx.restore();
+    const glowPoints = [[112, 84], [848, 84], [112, H - 84], [848, H - 84]];
+    const glow = glowPoints[idx % glowPoints.length];
+    drawRootGlow(glow[0], glow[1], glowColors[idx]);
     // The small crystals remain secondary; root light is the environmental source.
     if (idx === 1) drawCrystal(145, 98, 19, '#df7240', .35);
     else if (idx === 2) drawCrystal(825, 100, 21, '#73b95a', .32);
@@ -661,8 +721,12 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       ctx.fillStyle = '#111b23'; ctx.fillRect(x, 0, 480, H);
       drawBrickLayer(x, 0, 480, H, i + 7, .78);
       ctx.fillStyle = '#1b2832'; ctx.fillRect(x, H - 145, 480, 95);
-      for (let j = 0; j < 3; j++) drawRootPillar(x + 75 + j * 160, j + i, 40, H - 46);
-      drawRootGlow(x + 235, 126 + (i % 2) * 245, '#70c8d8');
+      // The corridor also keeps its roots at the four visible corners.
+      drawCornerRoots(x + 24, 28, 1, 1, i, .78);
+      drawCornerRoots(x + 456, 28, -1, 1, i + 1, .78);
+      drawCornerRoots(x + 24, H - 28, 1, -1, i + 2, .78);
+      drawCornerRoots(x + 456, H - 28, -1, -1, i + 3, .78);
+      drawRootGlow(x + 70, 78 + (i % 2) * 385, '#70c8d8');
       ctx.fillStyle = '#3d5561'; ctx.fillRect(x, 60, 480, 5); ctx.fillRect(x, H - 65, 480, 5);
       // Stone path remains readable between the old roots.
       for (let j = 0; j < 10; j++) {
