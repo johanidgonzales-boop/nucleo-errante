@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Núcleo Errante — Demo 0.1",
+  "name": "Núcleo Errante — Demo 0.2",
   "short_name": "Núcleo Errante",
-  "description": "Demo jugable de acción 2D para celular y PC.",
+  "description": "Demo 0.2: acción 2D para celular y PC, con combate reequilibrado y escenarios de raíces.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
