@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#101720" />
   <meta name="description" content="Núcleo Errante: demo jugable de acción 2D para celular y PC." />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="icon-192.png" type="image/png" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Núcleo Errante — Demo 0.1</title>
+  <title>Núcleo Errante — Demo 0.2</title>
   <style>
 :root {
   color-scheme: dark;
@@ -106,7 +106,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     <header class="topbar">
       <div class="brand"><span class="brand-mark">✦</span><span>NÚCLEO ERRANTE</span></div>
       <div class="topbar-tools">
-        <div class="version">DEMO 0.1 · MÓVIL + PC</div>
+        <div class="version">DEMO 0.2 · MÓVIL + PC</div>
         <button id="fullscreen-btn" class="fullscreen-button" type="button" aria-label="Pantalla completa" title="Pantalla completa">⛶</button>
       </div>
     </header>
@@ -159,7 +159,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   function makePlayer() {
     return { x: 145, y: 270, vx: 0, vy: 0, r: 19, hp: 100, maxHp: 100, speed: 230,
       shotCd: 0, dashCd: 0, dashTime: 0, dashVx: 0, dashVy: 0, invuln: 0,
-      facing: 0, anim: 0, hurtFlash: 0, specialCharge: 0 };
+      facing: 0, anim: 0, hurtFlash: 0, castTime: 0, specialCharge: 0 };
   }
 
   function startGame() {
@@ -189,20 +189,22 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
 
   function makeEnemy(type, x, y) {
     const spec = {
-      base: { hp: 52, speed: 78, r: 20, damage: 11, color: '#5ac9df', light: '#b7f5f4', core: '#dffcff', name: 'SLIME BASE' },
-      lava: { hp: 88, speed: 48, r: 23, damage: 14, color: '#c95d35', light: '#ffb05e', core: '#ffe69a', name: 'SLIME LAVA' },
-      acid: { hp: 68, speed: 56, r: 22, damage: 12, color: '#65a94c', light: '#c4e875', core: '#efffa0', name: 'SLIME ÁCIDO' }
+      base: { hp: 52, speed: 78, r: 20, damage: 11, contactDamage: 11, color: '#5ac9df', light: '#b7f5f4', core: '#dffcff', name: 'SLIME BASE' },
+      lava: { hp: 88, speed: 48, r: 23, damage: 14, contactDamage: 14, color: '#c95d35', light: '#ffb05e', core: '#ffe69a', name: 'SLIME LAVA' },
+      acid: { hp: 68, speed: 56, r: 22, damage: 12, contactDamage: 12, color: '#65a94c', light: '#c4e875', core: '#efffa0', name: 'SLIME ÁCIDO' }
     }[type];
     return { type, x, y, vx: 0, vy: 0, r: spec.r, hp: spec.hp, maxHp: spec.hp, speed: spec.speed,
-      damage: spec.damage, color: spec.color, light: spec.light, core: spec.core, name: spec.name,
-      attackCd: rand(.7, 1.8), contactCd: 0, state: 'idle', stateTimer: 0, aimX: 0, aimY: 0,
+      damage: spec.damage, contactDamage: spec.contactDamage, color: spec.color, light: spec.light, core: spec.core, name: spec.name,
+      attackCd: rand(.7, 1.8), contactCd: 0, castTime: 0, state: 'idle', stateTimer: 0, aimX: 0, aimY: 0,
       anim: rand(0, 10), flash: 0, dead: false };
   }
 
   function makeBoss(x, y) {
     return { type: 'boss', x, y, vx: 0, vy: 0, r: 42, hp: 720, maxHp: 720, speed: 58, damage: 19,
       color: '#373b75', light: '#8888e9', core: '#ffca78', name: 'SUPER SLIME', attackCd: 1.3,
-      contactCd: 0, mode: 'idle', modeTimer: 1.1, pattern: 0, aimX: x, aimY: y, anim: 0, flash: 0, dead: false };
+      contactCd: 0, mode: 'idle', modeTimer: 1.1, pattern: 0, phaseTwo: false,
+      laserAngle: 0, laserLength: 790, laserWidth: 22, laserTick: .2,
+      aimX: x, aimY: y, anim: 0, flash: 0, dead: false };
   }
 
   function addText(x, y, text, color = '#fff', size = 13) {
@@ -227,8 +229,9 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     }
     let dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy) || 1;
     dx /= d; dy /= d; p.facing = Math.atan2(dy, dx);
-    p.shotCd = .235;
-    game.shots.push({ x: p.x + dx * 22, y: p.y + dy * 22, vx: dx * 590, vy: dy * 590, r: 7, damage: 19, life: 1.15, color: '#91f4ff' });
+    p.shotCd = .235; p.castTime = .14;
+    // Demo 0.2: daño de disparo reducido exactamente un 50 % (19 -> 9.5).
+    game.shots.push({ x: p.x + dx * 22, y: p.y + dy * 22, vx: dx * 590, vy: dy * 590, r: 7, damage: 9.5, life: 1.15, color: '#91f4ff' });
     burst(p.x + dx * 22, p.y + dy * 22, '#7ce7f4', 3, 50);
   }
 
@@ -244,14 +247,24 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     burst(p.x, p.y, '#92f6ff', 11, 105); game.shake = Math.max(game.shake, 2.5);
   }
 
-  function hurtPlayer(amount, fromX, fromY) {
+  function hurtPlayer(amount, fromX, fromY, continuous = false) {
     const p = game.player;
-    if (p.invuln > 0 || game.state !== 'playing') return;
-    p.hp = Math.max(0, p.hp - amount); p.invuln = .72; p.hurtFlash = .22;
-    const dx = p.x - fromX, dy = p.y - fromY, d = Math.hypot(dx, dy) || 1;
-    p.vx += dx / d * 155; p.vy += dy / d * 155;
-    game.shake = 7; burst(p.x, p.y, '#ff8793', 12, 145); addText(p.x, p.y - 27, `-${amount}`, '#ff9ca4', 16);
-    if (p.hp <= 0) { game.state = 'gameover'; }
+    if (!p || game.state !== 'playing' || p.invuln > 0) return;
+    if (continuous && p.dashTime > 0) return;
+    p.hp = Math.max(0, p.hp - amount);
+    p.hurtFlash = continuous ? .14 : .22;
+    if (!continuous) {
+      p.invuln = .72;
+      const dx = p.x - fromX, dy = p.y - fromY, d = Math.hypot(dx, dy) || 1;
+      p.vx += dx / d * 155; p.vy += dy / d * 155;
+      game.shake = 7;
+    } else {
+      // The beam has a 0.2 s damage tick and does not refresh normal hit-invulnerability.
+      game.shake = Math.max(game.shake, 1.6);
+    }
+    burst(p.x, p.y, '#ff8793', continuous ? 5 : 12, continuous ? 75 : 145);
+    addText(p.x, p.y - 27, '-' + (Math.round(amount * 10) / 10), '#ff9ca4', 16);
+    if (p.hp <= 0) game.state = 'gameover';
   }
 
   function killEnemy(e) {
@@ -281,7 +294,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     const m = Math.hypot(mx, my), nx = m > 0 ? mx / m : 0, ny = m > 0 ? my / m : 0;
     p.anim += dt * (m > .1 ? 11 : 4);
     p.shotCd = Math.max(0, p.shotCd - dt); p.dashCd = Math.max(0, p.dashCd - dt);
-    p.invuln = Math.max(0, p.invuln - dt); p.hurtFlash = Math.max(0, p.hurtFlash - dt);
+    p.invuln = Math.max(0, p.invuln - dt); p.hurtFlash = Math.max(0, p.hurtFlash - dt); p.castTime = Math.max(0, p.castTime - dt);
     if (input.dashPressed) { dash(); input.dashPressed = false; }
     if (p.dashTime > 0) {
       p.dashTime -= dt; p.vx = p.dashVx; p.vy = p.dashVy;
@@ -302,7 +315,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     const p = game.player;
     for (const e of game.enemies) {
       if (e.dead) continue;
-      e.anim += dt * (e.type === 'boss' ? 3.6 : 5.5); e.flash = Math.max(0, e.flash - dt); e.contactCd = Math.max(0, e.contactCd - dt);
+      e.anim += dt * (e.type === 'boss' ? 3.6 : 5.5); e.flash = Math.max(0, e.flash - dt); e.contactCd = Math.max(0, e.contactCd - dt); e.castTime = Math.max(0, e.castTime - dt);
       const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
       if (e.type === 'base') {
         if (e.state === 'lunge') {
@@ -318,7 +331,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
         const desired = d > 270 ? 1 : d < 190 ? -1 : 0;
         e.vx = lerp(e.vx, ux * e.speed * desired, dt * 2.5); e.vy = lerp(e.vy, uy * e.speed * desired, dt * 2.5);
         if (e.attackCd <= 0 && d < 470) {
-          enemyShot(e.x, e.y, p.x, p.y, 235, 'fire', 13); e.attackCd = rand(1.7, 2.25);
+          enemyShot(e.x, e.y, p.x, p.y, 235, 'fire', 13); e.castTime = .2; e.attackCd = rand(1.7, 2.25);
           burst(e.x, e.y, '#ff9850', 5, 65);
         }
       } else if (e.type === 'acid') {
@@ -327,7 +340,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
         e.vx = lerp(e.vx, ux * e.speed * desired, dt * 2.2); e.vy = lerp(e.vy, uy * e.speed * desired, dt * 2.2);
         if (e.attackCd <= 0 && d < 520) {
           enemyShot(e.x, e.y, p.x + p.vx * .22, p.y + p.vy * .22, 190, 'acid', 11);
-          e.attackCd = rand(1.8, 2.35);
+          e.castTime = .2; e.attackCd = rand(1.8, 2.35);
         }
       } else if (e.type === 'boss') {
         updateBoss(e, dt, dx, dy, d, ux, uy);
@@ -337,7 +350,11 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       }
       e.y = clamp(e.y, 95, H - 95);
       e.vx *= Math.pow(.08, dt); e.vy *= Math.pow(.08, dt);
-      if (d < e.r + p.r + 2 && e.contactCd <= 0) { hurtPlayer(e.damage, e.x, e.y); e.contactCd = e.type === 'boss' ? .72 : .95; }
+      if (d < e.r + p.r + 2 && e.contactCd <= 0) {
+        // Lava retains its 14 damage contact hit as well as its 13 damage fire projectile.
+        hurtPlayer(e.contactDamage ?? e.damage, e.x, e.y);
+        e.contactCd = e.type === 'boss' ? .72 : .95;
+      }
     }
     game.enemies = game.enemies.filter(e => !e.dead);
     if (game.enemies.length === 0 && !game.roomCleared[game.roomIndex] && game.state === 'playing') {
@@ -351,22 +368,40 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     const p = game.player;
     const enraged = e.hp < e.maxHp * .5;
     const speedMult = enraged ? 1.28 : 1;
+
+    // The literal laser is introduced only when the Super Slime enters phase two.
+    if (enraged && !e.phaseTwo) {
+      e.phaseTwo = true; e.pattern = 0; e.mode = 'laser_telegraph'; e.modeTimer = 1.05;
+      e.laserAngle = Math.atan2(p.y - e.y, p.x - e.x);
+      e.laserTick = 0; e.vx = 0; e.vy = 0;
+      addText(e.x, e.y - 66, 'SEGUNDA FASE · RAYO', '#dfc5ff', 15);
+      game.shake = Math.max(game.shake, 4);
+    }
+
     if (e.mode === 'idle') {
       e.vx = lerp(e.vx, ux * e.speed * .45, dt * 1.8);
       e.vy = lerp(e.vy, uy * e.speed * .45, dt * 1.8);
       e.modeTimer -= dt;
       if (e.modeTimer <= 0) {
-        e.pattern = (e.pattern + 1) % 3;
-        if (e.pattern === 1) { e.mode = 'charge_telegraph'; e.modeTimer = enraged ? .38 : .56; e.aimX = p.x; e.aimY = p.y; }
-        else if (e.pattern === 2) { e.mode = 'burst_telegraph'; e.modeTimer = enraged ? .35 : .55; }
-        else { e.mode = 'slam_telegraph'; e.modeTimer = enraged ? .48 : .68; e.aimX = p.x; e.aimY = p.y; }
+        e.pattern = (e.pattern + 1) % (enraged ? 4 : 3);
+        if (e.pattern === 1) {
+          e.mode = 'charge_telegraph'; e.modeTimer = enraged ? .48 : .56; e.aimX = p.x; e.aimY = p.y;
+        } else if (e.pattern === 2) {
+          e.mode = 'burst_telegraph'; e.modeTimer = enraged ? .4 : .55;
+        } else if (enraged && e.pattern === 3) {
+          e.mode = 'laser_telegraph'; e.modeTimer = .92;
+          e.laserAngle = Math.atan2(p.y - e.y, p.x - e.x); e.laserTick = 0;
+          e.vx = 0; e.vy = 0;
+        } else {
+          e.mode = 'slam_telegraph'; e.modeTimer = enraged ? .48 : .68; e.aimX = p.x; e.aimY = p.y;
+        }
       }
     } else if (e.mode === 'charge_telegraph') {
       e.modeTimer -= dt;
       if (e.modeTimer <= 0) {
         const ax = e.aimX - e.x, ay = e.aimY - e.y, ad = Math.hypot(ax, ay) || 1;
-        e.vx = ax / ad * 510 * speedMult; e.vy = ay / ad * 510 * speedMult; e.mode = 'charge'; e.modeTimer = enraged ? .43 : .34;
-        game.shake = 3;
+        e.vx = ax / ad * 510 * speedMult; e.vy = ay / ad * 510 * speedMult;
+        e.mode = 'charge'; e.modeTimer = enraged ? .43 : .34; game.shake = 3;
       }
     } else if (e.mode === 'charge') {
       e.modeTimer -= dt; e.x += e.vx * dt; e.y += e.vy * dt; e.vx *= .985; e.vy *= .985;
@@ -385,6 +420,30 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
         game.shake = 8; burst(e.aimX, e.aimY, '#d5b8ff', 24, 210);
         e.mode = 'idle'; e.modeTimer = enraged ? .62 : .95;
       }
+    } else if (e.mode === 'laser_telegraph') {
+      e.modeTimer -= dt;
+      if (e.modeTimer <= 0) {
+        e.mode = 'laser'; e.modeTimer = 1.25; e.laserTick = 0;
+        game.shake = Math.max(game.shake, 3.5); burst(e.x, e.y, '#d6bdff', 18, 140);
+      }
+    } else if (e.mode === 'laser') {
+      e.modeTimer -= dt;
+      const vx = Math.cos(e.laserAngle) * e.laserLength;
+      const vy = Math.sin(e.laserAngle) * e.laserLength;
+      const px = p.x - e.x, py = p.y - e.y;
+      const denom = vx * vx + vy * vy || 1;
+      const t = clamp((px * vx + py * vy) / denom, 0, 1);
+      const nearestX = e.x + vx * t, nearestY = e.y + vy * t;
+      const inBeam = dist(p.x, p.y, nearestX, nearestY) < e.laserWidth * .5 + p.r;
+      e.laserTick -= dt;
+      if (inBeam && e.laserTick <= 0) {
+        // 19 normal boss damage x 3 per second = 57 DPS; ticked every 0.2 seconds.
+        hurtPlayer(e.damage * 3 * .2, nearestX, nearestY, true);
+        e.laserTick = .2;
+      } else if (!inBeam) {
+        e.laserTick = .2;
+      }
+      if (e.modeTimer <= 0) { e.mode = 'idle'; e.modeTimer = .72; }
     }
   }
 
@@ -466,36 +525,115 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.restore();
   }
 
+  function drawBrickLayer(x, y, w, h, seed = 0, opacity = .55) {
+    ctx.save(); ctx.globalAlpha *= opacity;
+    ctx.fillStyle = '#111a21'; ctx.fillRect(x, y, w, h);
+    const shades = ['#263039', '#2b343b', '#202a31', '#30383e', '#242e35'];
+    let row = 0;
+    for (let yy = y; yy < y + h; yy += 17, row++) {
+      const offset = row % 2 ? 20 : 0;
+      for (let xx = x - offset; xx < x + w; xx += 42) {
+        const n = (Math.floor(xx / 42) * 13 + row * 17 + seed * 7) % shades.length;
+        ctx.fillStyle = shades[(n + shades.length) % shades.length];
+        ctx.fillRect(xx + 1, yy + 1, 40, 15);
+        ctx.fillStyle = '#0b1218'; ctx.fillRect(xx + 1, yy + 15, 40, 2);
+        ctx.fillStyle = '#63717a22'; ctx.fillRect(xx + 4, yy + 3, 13, 1);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawRootPillar(x, seed = 0, top = 34, bottom = H - 46) {
+    ctx.save(); ctx.translate(x, 0);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const trunk = () => {
+      ctx.moveTo(-5 + seed * 2, top);
+      ctx.bezierCurveTo(17, 92, -17, 151, 5, 220);
+      ctx.bezierCurveTo(18, 284, -13, 353, 4, bottom);
+    };
+    const leftBranch = () => {
+      ctx.moveTo(-4, 118); ctx.bezierCurveTo(-32, 133, -43, 165, -78, 188);
+    };
+    const rightBranch = () => {
+      ctx.moveTo(3, 238); ctx.bezierCurveTo(36, 256, 44, 287, 82, 316);
+    };
+    const lowerBranch = () => {
+      ctx.moveTo(2, 354); ctx.bezierCurveTo(-28, 371, -48, 405, -87, bottom - 10);
+    };
+    const upperBranch = () => {
+      ctx.moveTo(-2, 72); ctx.bezierCurveTo(28, 84, 45, 107, 75, 128);
+    };
+    const strokePath = (path, color, width) => {
+      ctx.beginPath(); path(); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+    };
+    [trunk, leftBranch, rightBranch, lowerBranch, upperBranch].forEach(path => strokePath(path, '#21170f', path === trunk ? 37 : 25));
+    [trunk, leftBranch, rightBranch, lowerBranch, upperBranch].forEach(path => strokePath(path, '#563b25', path === trunk ? 27 : 17));
+    strokePath(trunk, '#805b37', 6);
+    strokePath(leftBranch, '#805b37', 4);
+    strokePath(rightBranch, '#805b37', 4);
+    strokePath(lowerBranch, '#805b37', 4);
+    strokePath(upperBranch, '#805b37', 4);
+    ctx.fillStyle = '#372719'; ctx.fillRect(-12, 180 + seed * 7, 7, 12); ctx.fillRect(7, 306 - seed * 5, 6, 10);
+    ctx.fillStyle = '#a77a49'; ctx.fillRect(-8, 183 + seed * 7, 3, 5); ctx.fillRect(9, 309 - seed * 5, 2, 4);
+    ctx.restore();
+  }
+
+  function drawRootGlow(x, y, color) {
+    ctx.save();
+    const glow = ctx.createRadialGradient(x, y, 1, x, y, 43);
+    glow.addColorStop(0, color + '52'); glow.addColorStop(.42, color + '20'); glow.addColorStop(1, color + '00');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, 43, 0, TAU); ctx.fill();
+    ctx.globalAlpha = .75 + Math.sin(game.time * 2.7 + x) * .12;
+    ctx.fillStyle = color; ctx.fillRect(x - 3, y - 2, 6, 4);
+    ctx.fillStyle = '#fff4d8'; ctx.fillRect(x - 1, y - 1, 2, 2);
+    ctx.restore();
+  }
+
   function drawRoom(room, idx) {
     const sx = room.start - game.cameraX;
     if (sx > W || sx + 960 < 0) return;
     ctx.save(); ctx.translate(sx, 0);
     ctx.fillStyle = room.color; ctx.fillRect(0, 0, 960, H);
-    // 64px stone tiles with a subtle, deterministic variation.
-    for (let y = 48; y < H - 42; y += 64) {
-      for (let x = 36; x < 960; x += 64) {
-        const n = (Math.floor(x / 64) * 17 + Math.floor(y / 64) * 29 + idx * 41) % 7;
-        ctx.fillStyle = n === 0 ? '#ffffff08' : n === 1 ? '#00000012' : '#00000008';
-        ctx.fillRect(x + 2, y + 2, 60, 60);
-        ctx.strokeStyle = '#b0d7e00c'; ctx.lineWidth = 1; ctx.strokeRect(x + .5, y + .5, 63, 63);
-        if (n === 2) { ctx.fillStyle = '#b5e6e90e'; ctx.fillRect(x + 12, y + 17, 12, 2); ctx.fillRect(x + 24, y + 17, 2, 10); }
+    // Brick walls form the chamber backdrop; stone remains visible in the lower floor.
+    drawBrickLayer(36, 48, 900, 394, idx, .64);
+    ctx.fillStyle = '#18242c'; ctx.fillRect(36, H - 145, 900, 98);
+    for (let y = H - 139; y < H - 48; y += 24) {
+      for (let x = 40; x < 934; x += 42) {
+        const n = (Math.floor(x / 42) * 11 + Math.floor(y / 24) * 7 + idx * 19) % 6;
+        ctx.fillStyle = n === 0 ? '#34434a' : n === 1 ? '#1c2a32' : '#27353d';
+        ctx.fillRect(x + 1, y + 1, 39, 21);
+        ctx.strokeStyle = '#0b151c88'; ctx.strokeRect(x + .5, y + .5, 41, 23);
+        if (n === 2) { ctx.fillStyle = '#a5bbc01b'; ctx.fillRect(x + 8, y + 6, 12, 2); }
       }
     }
-    // Outer walls and floor edge.
-    ctx.fillStyle = '#101923'; ctx.fillRect(0, 0, 960, 48); ctx.fillRect(0, H - 42, 960, 42); ctx.fillRect(0, 0, 36, H); ctx.fillRect(936, 0, 24, H);
+    // Ceiling, wall edges and masonry lintels.
+    ctx.fillStyle = '#101923'; ctx.fillRect(0, 0, 960, 48); ctx.fillRect(0, H - 42, 960, 42);
+    drawBrickLayer(0, 0, 960, 49, idx + 2, .9);
+    drawBrickLayer(0, H - 49, 960, 49, idx + 4, .75);
     ctx.fillStyle = '#354b5a'; ctx.fillRect(35, 46, 900, 5); ctx.fillRect(35, H - 49, 900, 5);
-    ctx.fillStyle = '#6b8992'; ctx.fillRect(35, 46, 900, 2); ctx.fillRect(35, H - 48, 900, 2);
-    // Wall runes.
-    for (let i = 0; i < 7; i++) {
-      const x = 95 + i * 126;
-      ctx.fillStyle = '#79b9c21e'; ctx.fillRect(x, 16, 18, 3); ctx.fillRect(x + 7, 10, 3, 15);
-      ctx.fillStyle = '#8cd8e51c'; ctx.fillRect(x + 2, H - 25, 16, 2);
-    }
-    if (idx === 1) { drawCrystal(145, 98, 19, '#df7240', .5); drawCrystal(810, 438, 24, '#e87542', .55); }
-    else if (idx === 2) { drawCrystal(120, 435, 17, '#82cb67', .55); drawCrystal(825, 100, 21, '#73b95a', .5); }
-    else if (idx === 3) { drawCrystal(120, 110, 23, '#9a80df', .65); drawCrystal(830, 425, 27, '#9a80df', .55); }
-    else { drawCrystal(120, 435, 16, '#56b6d2', .45); drawCrystal(820, 104, 17, '#56b6d2', .45); }
-    // Entrance and exit frames.
+    // Three root columns grow from the ceiling into the stone floor.
+    [190, 485, 780].forEach((x, i) => drawRootPillar(x, i + idx, 34, H - 43));
+    // Only selected roots carry a subtle magical light; most remain natural brown.
+    const glowColors = ['#65cbdc', '#e78a4a', '#9bcf61', '#b39be9'];
+    const glowIndex = idx % 3;
+    const glowX = [190, 485, 780][glowIndex] + (idx % 2 ? 8 : -5);
+    const glowY = [168, 342, 255, 386][idx];
+    drawRootGlow(glowX, glowY, glowColors[idx]);
+    // Short roots crawl over the floor at the pillar bases.
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(52, H - 58); ctx.bezierCurveTo(120, H - 89, 168, H - 71, 222, H - 51);
+    ctx.bezierCurveTo(292, H - 25, 334, H - 64, 390, H - 54);
+    ctx.strokeStyle = '#2c2117'; ctx.lineWidth = 17; ctx.stroke();
+    ctx.strokeStyle = '#67482c'; ctx.lineWidth = 9; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(542, H - 54); ctx.bezierCurveTo(620, H - 86, 676, H - 52, 738, H - 59);
+    ctx.strokeStyle = '#2c2117'; ctx.lineWidth = 15; ctx.stroke();
+    ctx.strokeStyle = '#67482c'; ctx.lineWidth = 8; ctx.stroke();
+    ctx.restore();
+    // The small crystals remain secondary; root light is the environmental source.
+    if (idx === 1) drawCrystal(145, 98, 19, '#df7240', .35);
+    else if (idx === 2) drawCrystal(825, 100, 21, '#73b95a', .32);
+    else if (idx === 3) drawCrystal(830, 425, 27, '#9a80df', .35);
+    else drawCrystal(820, 104, 17, '#56b6d2', .3);
     drawDoor(0, H * .5, false, true);
     drawDoor(930, H * .5, game.roomCleared[idx], false);
     ctx.restore();
@@ -520,14 +658,17 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     for (let i = 0; i < rooms.length - 1; i++) {
       const x = rooms[i].start + 960 - game.cameraX;
       if (x > W || x + 480 < 0) continue;
-      ctx.fillStyle = '#101923'; ctx.fillRect(x, 0, 480, H);
-      ctx.fillStyle = '#1b2832'; ctx.fillRect(x, 60, 480, H - 120);
-      for (let j = 0; j < 7; j++) {
-        ctx.fillStyle = '#ffffff09'; ctx.fillRect(x + 20 + j * 68, 70, 58, H - 140);
-        ctx.strokeStyle = '#8cc0cc12'; ctx.strokeRect(x + 20 + j * 68, 70, 58, H - 140);
-      }
+      ctx.fillStyle = '#111b23'; ctx.fillRect(x, 0, 480, H);
+      drawBrickLayer(x, 0, 480, H, i + 7, .78);
+      ctx.fillStyle = '#1b2832'; ctx.fillRect(x, H - 145, 480, 95);
+      for (let j = 0; j < 3; j++) drawRootPillar(x + 75 + j * 160, j + i, 40, H - 46);
+      drawRootGlow(x + 235, 126 + (i % 2) * 245, '#70c8d8');
       ctx.fillStyle = '#3d5561'; ctx.fillRect(x, 60, 480, 5); ctx.fillRect(x, H - 65, 480, 5);
-      drawCrystal(x + 240, 105, 17, '#76d8e8', .42);
+      // Stone path remains readable between the old roots.
+      for (let j = 0; j < 10; j++) {
+        ctx.fillStyle = j % 3 ? '#27363e' : '#34444b';
+        ctx.fillRect(x + 8 + j * 48, H - 118, 44, 62);
+      }
     }
   }
 
@@ -536,6 +677,12 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     const squash = 1 + Math.sin(anim) * .035;
     ctx.scale(size / 64, size / 64 * squash);
     ctx.rotate(type === 'boss' ? Math.sin(anim * .5) * .025 : 0);
+    // Every Slime Mage carries a staff; the protagonist also wears the classic pointed hat.
+    if (type === 'player') {
+      poly([[-36, 23], [-31, 20], [-13, -42], [-18, -44]], '#765334', '#14202a', 3);
+      ctx.fillStyle = '#b88b55'; ctx.fillRect(-31, -2, 4, 5); ctx.fillRect(-25, -24, 4, 5);
+      drawCrystal(-16, -45, 8, '#74e8f6', .95);
+    }
     ctx.fillStyle = '#03080d66'; ctx.beginPath(); ctx.ellipse(0, 24, 27, 8, 0, 0, TAU); ctx.fill();
     const edge = flash ? '#ffffff' : '#101d2a';
     const body = flash ? '#f2ffff' : colors[0], hi = flash ? '#ffffff' : colors[1], core = flash ? '#ffffff' : colors[2];
@@ -545,17 +692,23 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if (type === 'lava') {
       poly([[-18, 5], [-12, -3], [-7, 3], [-11, 14], [-18, 13]], '#ffb24d');
       poly([[11, 7], [19, 0], [18, 13], [11, 17]], '#ff8c40');
-      ctx.fillStyle = '#4b2630'; ctx.fillRect(-5, -3, 4, 5); ctx.fillRect(8, -8, 4, 4);
+      ctx.strokeStyle = '#ffd06b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-13, -14); ctx.lineTo(-7, -5); ctx.lineTo(-12, 2); ctx.moveTo(8, -18); ctx.lineTo(5, -8); ctx.lineTo(13, -1); ctx.stroke();
+      poly([[-17, -19], [-13, -31], [-5, -22], [0, -35], [8, -23], [15, -29], [18, -15]], '#a7442e', '#4b2630', 2);
+      ctx.fillStyle = '#ffda83'; ctx.fillRect(-5, -23, 3, 5); ctx.fillRect(8, -18, 3, 4);
     } else if (type === 'acid') {
       poly([[-20, 3], [-14, -7], [-9, 0], [-14, 13], [-20, 12]], '#8cd85d');
       poly([[13, -11], [18, -17], [21, -6], [15, -2]], '#d4f07b');
+      poly([[-13, -20], [-9, -31], [-3, -22], [0, -33], [7, -21]], '#7fbb48', '#315b3c', 2);
+      ctx.fillStyle = '#dfff8a'; ctx.fillRect(15, -22, 4, 4); ctx.fillRect(-20, -13, 3, 3);
       ctx.fillStyle = '#315b3c'; ctx.fillRect(-6, 2, 5, 5); ctx.fillRect(9, 1, 4, 4);
+      ctx.strokeStyle = '#c8ef73'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-18, 16); ctx.lineTo(-14, 21); ctx.lineTo(-9, 17); ctx.moveTo(12, 17); ctx.lineTo(16, 22); ctx.stroke();
     } else if (type === 'boss') {
       poly([[-23, -12], [-19, -31], [-8, -22], [0, -36], [10, -23], [23, -30], [25, -10]], '#6568b5', '#15152c', 2);
       poly([[-20, 11], [-12, 18], [-4, 13], [4, 18], [14, 10]], '#232954');
+      poly([[-24, 0], [-31, -11], [-24, -18], [-17, -8]], '#8989db', '#25254b', 2);
+      poly([[24, 0], [31, -11], [24, -18], [17, -8]], '#8989db', '#25254b', 2);
       ctx.fillStyle = '#f3c77b'; ctx.fillRect(-17, -3, 9, 5); ctx.fillRect(9, -3, 9, 5);
     }
-    // Eyes and core are kept high-contrast for combat readability.
     if (type !== 'boss') {
       ctx.fillStyle = '#10232d'; ctx.fillRect(-15, -3, 7, 8); ctx.fillRect(9, -3, 7, 8);
       ctx.fillStyle = '#edffff'; ctx.fillRect(-13, -2, 2, 3); ctx.fillRect(11, -2, 2, 3);
@@ -566,15 +719,28 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     poly([[-9, 8], [-5, 2], [5, 2], [10, 9], [5, 17], [-5, 17]], core, '#142738', 2);
     poly([[-4, 5], [2, 4], [5, 9], [-2, 12]], '#ffffffa8');
     ctx.fillStyle = '#ffffff55'; ctx.fillRect(-2, 8, 3, 3);
-    // small glints
     ctx.fillStyle = '#e8ffff9c'; ctx.fillRect(-21, -13, 4, 3); ctx.fillRect(17, 18, 3, 3);
+    if (type === 'player') {
+      // Pointed mage hat, brim and luminous seam are always visible on the Slime Mage.
+      poly([[-22, -21], [-16, -29], [-9, -47], [1, -60], [11, -43], [18, -27], [23, -21]], '#234a67', '#102331', 3);
+      poly([[-12, -34], [-4, -50], [4, -43], [10, -29]], '#5eb9cb');
+      poly([[-25, -23], [25, -23], [28, -18], [-28, -18]], '#173448', '#0b1b27', 2);
+      ctx.fillStyle = '#f0d48a'; ctx.fillRect(-21, -25, 42, 3);
+      ctx.fillStyle = '#a8edf2'; ctx.fillRect(0, -47, 3, 6);
+    }
     ctx.restore();
   }
 
   function drawPlayer() {
     const p = game.player; if (!p) return;
     if (p.invuln > 0 && Math.floor(game.time * 18) % 2 === 0) return;
-    drawBlob(p.x - game.cameraX, p.y, 58, ['#479bb8', '#8ce5eb', '#f5ffff'], 'player', p.anim, p.facing, p.hurtFlash > 0);
+    drawBlob(p.x - game.cameraX, p.y, 64, ['#479bb8', '#8ce5eb', '#f5ffff'], 'player', p.anim, p.facing, p.hurtFlash > 0);
+    if (p.castTime > 0) {
+      const cx = p.x - game.cameraX - 34, cy = p.y - 42;
+      ctx.save(); ctx.globalAlpha = p.castTime / .14; ctx.shadowColor = '#7af4ff'; ctx.shadowBlur = 15;
+      ctx.fillStyle = '#d9ffff'; ctx.fillRect(cx - 4, cy - 4, 8, 8);
+      ctx.fillStyle = '#63ddec'; ctx.fillRect(cx - 2, cy - 2, 4, 4); ctx.restore();
+    }
     if (p.dashTime > 0) {
       ctx.save(); ctx.globalAlpha = .35; ctx.strokeStyle = '#9bf6ff'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(p.x - game.cameraX, p.y, 31, 0, TAU); ctx.stroke(); ctx.restore();
@@ -588,9 +754,30 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       ctx.save(); ctx.globalAlpha = .28 + Math.sin(game.time * 18) * .13; ctx.strokeStyle = '#e5c5ff'; ctx.lineWidth = 3; ctx.setLineDash([9, 7]);
       if (e.mode === 'slam_telegraph') { ctx.beginPath(); ctx.arc(e.aimX - game.cameraX, e.aimY, 76, 0, TAU); ctx.stroke(); }
       else if (e.mode === 'charge_telegraph') { ctx.beginPath(); ctx.moveTo(sx, e.y); ctx.lineTo(e.aimX - game.cameraX, e.aimY); ctx.stroke(); }
+      else if (e.mode === 'laser_telegraph') {
+        const ex = sx + Math.cos(e.laserAngle) * e.laserLength, ey = e.y + Math.sin(e.laserAngle) * e.laserLength;
+        ctx.strokeStyle = '#ffe19a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(sx, e.y); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.fillStyle = '#fff0b0'; ctx.fillRect(sx - 5, e.y - 5, 10, 10);
+      }
       ctx.restore();
     }
-    const size = e.type === 'boss' ? 112 : e.type === 'lava' || e.type === 'acid' ? 66 : 60;
+    if (e.type === 'boss' && e.mode === 'laser') {
+      const ex = sx + Math.cos(e.laserAngle) * e.laserLength, ey = e.y + Math.sin(e.laserAngle) * e.laserLength;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'square';
+      ctx.globalAlpha = .82 + Math.sin(game.time * 34) * .12;
+      ctx.shadowColor = '#c7a8ff'; ctx.shadowBlur = 25; ctx.strokeStyle = '#9b78e9'; ctx.lineWidth = e.laserWidth + 12;
+      ctx.beginPath(); ctx.moveTo(sx, e.y); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.shadowBlur = 10; ctx.strokeStyle = '#e9dcff'; ctx.lineWidth = e.laserWidth;
+      ctx.beginPath(); ctx.moveTo(sx, e.y); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5; ctx.shadowBlur = 5;
+      ctx.beginPath(); ctx.moveTo(sx, e.y); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.restore();
+    }
+    if (e.castTime > 0 && e.type !== 'boss') {
+      ctx.save(); ctx.globalAlpha = e.castTime / .2; ctx.strokeStyle = e.type === 'lava' ? '#ffb35b' : '#c9f47a'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(sx, e.y, e.r + 9 + Math.sin(game.time * 30) * 3, 0, TAU); ctx.stroke(); ctx.restore();
+    }
+    const size = e.type === 'boss' ? 128 : 64;
     drawBlob(sx, e.y, size, [e.color, e.light, e.core], e.type, e.anim, 0, e.flash > 0);
     if (e.type === 'boss' || e.hp < e.maxHp) {
       const bw = e.type === 'boss' ? 126 : 54, bh = e.type === 'boss' ? 9 : 5;
@@ -698,7 +885,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       drawCrystal(x + 27, 150 + (i % 3) * 95, 12 + (i % 2) * 5, i % 3 === 0 ? '#74dbea' : '#a18be2', .4);
     }
     ctx.fillStyle = '#08121cae'; ctx.fillRect(0, 0, W, H);
-    drawBlob(480, 225, 150, ['#479bb8', '#8ce5eb', '#f5ffff'], 'player', game.time * 2, 0, false);
+    drawBlob(480, 248, 120, ['#479bb8', '#8ce5eb', '#f5ffff'], 'player', game.time * 2, 0, false);
     ctx.textAlign = 'center'; ctx.shadowColor = '#60e5f7'; ctx.shadowBlur = 20;
     ctx.fillStyle = '#e9fbff'; ctx.font = '900 42px system-ui'; ctx.fillText('NÚCLEO ERRANTE', 480, 90); ctx.shadowBlur = 0;
     ctx.fillStyle = '#9dc5d0'; ctx.font = 'italic 14px Georgia'; ctx.fillText('Ecos de una expedición perdida', 480, 116);
@@ -707,7 +894,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.fillStyle = '#a9c0ca'; ctx.font = '11px system-ui';
     ctx.fillText('WASD mover  ·  Ratón disparar  ·  ESPACIO dash', 480, 455);
     ctx.fillStyle = '#66808e'; ctx.font = '9px system-ui'; ctx.fillText('Derrota a las criaturas, cruza las salas y enfrenta al guardián.', 480, 475);
-    ctx.fillText('Prototipo 0.1 · El progreso permanente llegará en la siguiente versión.', 480, 503);
+    ctx.fillText('Demo 0.2 · Combate reequilibrado, raíces vivas y nuevo rayo del guardián.', 480, 503);
   }
 
   function drawOverlay(title, subtitle, buttonTitle) {
