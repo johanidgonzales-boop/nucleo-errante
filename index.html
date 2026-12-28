@@ -10,7 +10,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Núcleo Errante — Demo 0.6.1</title>
+  <title>Núcleo Errante — Demo 0.6.2</title>
   <style>
 :root {
   color-scheme: dark;
@@ -37,6 +37,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
 #touch-ui { display: none; position: absolute; inset: 0; pointer-events: none; user-select:none; -webkit-user-select:none; }
 #touch-ui.joystick-auto-hide .stick:not(.active) { opacity: 0 !important; visibility: visible; pointer-events: auto; }
 #touch-ui.controls-paused .stick, #touch-ui.controls-paused .touch-actions { visibility: hidden; pointer-events: none; }
+#touch-ui.controls-map .touch-pause { visibility:hidden; pointer-events:none; }
 #touch-ui.controls-dialogue .stick, #touch-ui.controls-dialogue .touch-actions, #touch-ui.controls-dialogue .touch-pause { visibility:hidden; pointer-events:none; }
 .stick, .touch-button { transition: opacity .14s ease, visibility .14s ease; }
 
@@ -1823,7 +1824,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       else if(q.y>=312&&q.y<376){game.pauseSelected=1;toggleJoystickVisibility();}
       else if(q.y>=382&&q.y<442){game.pauseSelected=2;confirmPauseSelection();}
     }else if(game.pausePage==='map'){
-      if(q.y>440){game.pausePage='menu';game.pauseSelected=1;}
+      if(q.x>=840&&q.x<=934&&q.y>=14&&q.y<=64){game.pausePage='menu';game.pauseSelected=1;}
     }else if(game.pausePage==='spells'){
       if(game.spellMenuStage==='slots'){
         if(q.y>=155&&q.y<218){game.spellMenuSelected=0;game.pauseSelected=0;confirmPauseSelection();}
@@ -1892,6 +1893,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
 
     function render() {
     touchUI.classList.toggle('controls-paused',game.state==='paused');
+    touchUI.classList.toggle('controls-map',game.state==='paused'&&game.pausePage==='map');
     touchUI.classList.toggle('controls-dialogue',game.state==='dialogue'||game.state==='levelup'||game.state==='title'||game.state==='gameover'||game.state==='victory');
     ctx.save();
     if (game.shake > 0 && game.state === 'playing') ctx.translate(rand(-game.shake, game.shake), rand(-game.shake, game.shake));
@@ -1899,7 +1901,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     else if(game.state==='dialogue')drawVisualNovel();
     else{
       drawWorld();drawHUD();drawIntro();
-      if(game.state==='paused')drawPaused();
+      if(game.state==='paused'){if(game.pausePage==='map')drawDungeonMap();else drawPaused();}
       if(game.state==='levelup')drawLevelUp();
       if(game.state==='gameover')drawOverlay('EXPEDICIÓN INTERRUMPIDA','El núcleo se ha quedado sin energía vital.','REINTENTAR');
       if(game.state==='victory')drawOverlay('EXPEDICIÓN COMPLETADA','Has superado la ruta principal y derrotado a los dos Super Slimes.','VOLVER A JUGAR');
