@@ -1762,9 +1762,19 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     const q = canvasPoint(e);
     if(game.state==='paused'){handlePausePointer(q);return;}
     if(game.state==='title'){
-      if(game.titlePage==='home'&&q.x>350&&q.x<610&&q.y>350&&q.y<435){game.titlePage='slots';game.titleSelected=0;return;}
+      if(game.titlePage==='home'){
+        if(q.x>=330&&q.x<=630&&q.y>=320&&q.y<390){game.titleMenuSelected=0;chooseTitleMenuOption();}
+        else if(q.x>=330&&q.x<=630&&q.y>=392&&q.y<462){game.titleMenuSelected=1;chooseTitleMenuOption();}
+        return;
+      }
       if(game.titlePage==='slots'){
         if(q.x>260&&q.x<700&&q.y>=230&&q.y<450){const slot=clamp(Math.floor((q.y-240)/70),0,2);game.titleSelected=slot;activateTitleSlot(slot);}
+        else if(q.y>=445||q.x<260||q.x>700){game.titlePage='home';game.titleMenuSelected=0;}
+        return;
+      }
+      if(game.titlePage==='overwrite'){
+        if(q.y>=310&&q.y<385&&q.x>=290&&q.x<465){game.titleMenuSelected=0;confirmTitleOverwrite(true);}
+        else if(q.y>=310&&q.y<385&&q.x>=500&&q.x<675){game.titleMenuSelected=1;confirmTitleOverwrite(false);}
         return;
       }
     }
@@ -1792,12 +1802,23 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
     if(game.state==='paused'){handlePauseKey(e);return;}
     if(game.state==='title'){
-      if(game.titlePage==='home'&&['Enter','Space','KeyF'].includes(e.code)&&!e.repeat){game.titlePage='slots';game.titleSelected=0;return;}
+      if(game.titlePage==='home'){
+        if(['KeyW','ArrowUp'].includes(e.code)&&!e.repeat)game.titleMenuSelected=0;
+        else if(['KeyS','ArrowDown'].includes(e.code)&&!e.repeat)game.titleMenuSelected=1;
+        else if(['Enter','Space','KeyF'].includes(e.code)&&!e.repeat)chooseTitleMenuOption();
+        return;
+      }
       if(game.titlePage==='slots'){
         if(['KeyW','ArrowUp'].includes(e.code)&&!e.repeat)game.titleSelected=(game.titleSelected+2)%3;
         else if(['KeyS','ArrowDown'].includes(e.code)&&!e.repeat)game.titleSelected=(game.titleSelected+1)%3;
         else if(['Enter','Space','KeyF'].includes(e.code)&&!e.repeat)activateTitleSlot(game.titleSelected);
-        else if(e.code==='Escape')game.titlePage='home';
+        else if(e.code==='Escape'){game.titlePage='home';game.titleMenuSelected=game.titleAction==='load'?1:0;}
+        return;
+      }
+      if(game.titlePage==='overwrite'){
+        if(['KeyA','ArrowLeft','KeyD','ArrowRight'].includes(e.code)&&!e.repeat)game.titleMenuSelected=game.titleMenuSelected===0?1:0;
+        else if(['Enter','Space','KeyF'].includes(e.code)&&!e.repeat)confirmTitleOverwrite(game.titleMenuSelected===0);
+        else if(e.code==='Escape')confirmTitleOverwrite(false);
         return;
       }
     }
