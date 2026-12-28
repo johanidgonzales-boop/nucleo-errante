@@ -433,7 +433,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(game.state!=='playing'||!p||p.shotCd>0)return;
     if(game.roomIndex===elderRoomIndex&&game.secretPhase==='main'&&dist(p.x,p.y,game.elderX,game.elderY)<142){interactWithElder();return;}
     if(game.secretPhase==='reward'&&!game.secretRewardClaimed&&dist(p.x,p.y,game.roomsSecretX||rooms[lavaRoomIndex].start+480,-1350)<104){collectMantoReward();p.shotCd=.25;return;}
-    if(game.secretPhase==='main'&&game.roomIndex===lavaRoomIndex&&Math.abs(p.x-(rooms[lavaRoomIndex].start+480))<112&&p.y<126&&!game.hiddenDoorOpen){
+    if(game.secretPhase==='main'&&game.roomIndex===lavaRoomIndex&&Math.abs(p.x-(rooms[lavaRoomIndex].start+480))<112&&p.y<86&&!game.hiddenDoorOpen){
       p.shotCd=.25;game.hiddenDoorHits=Math.min(7,game.hiddenDoorHits+1);
       addText(p.x,p.y-34,'GOLPE '+game.hiddenDoorHits+'/7','#d6efff',14);
       burst(rooms[lavaRoomIndex].start+480,40,'#b5d8e6',6,60);
