@@ -740,7 +740,141 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(input.fireHeld||input.touchFire)firePlayerShot();
   }
 
-    function updateEnemies(dt){
+    function updateBoss(e, dt, dx, dy, d, ux, uy) {
+    const p = game.player;
+    const enraged = e.hp < e.maxHp * .5;
+    const speedMult = enraged ? 1.28 : 1;
+
+    // The literal laser is introduced only when the Super Slime enters phase two.
+    if (enraged && !e.phaseTwo) {
+      e.phaseTwo = true; e.pattern = 0; e.mode = 'laser_telegraph'; e.modeTimer = 1.05;
+      e.laserAngle = Math.atan2(p.y - e.y, p.x - e.x);
+      e.laserTick = 0; e.vx = 0; e.vy = 0;
+      addText(e.x, e.y - 66, 'SEGUNDA FASE · RAYO', '#dfc5ff', 15);
+      game.shake = Math.max(game.shake, 4);
+    }
+
+    if (e.mode === 'idle') {
+      e.vx = lerp(e.vx, ux * e.speed * .45, dt * 1.8);
+      e.vy = lerp(e.vy, uy * e.speed * .45, dt * 1.8);
+      e.modeTimer -= dt;
+      if (e.modeTimer <= 0) {
+        e.pattern = (e.pattern + 1) % (enraged ? 4 : 3);
+        if (e.pattern === 1) {
+          e.mode = 'charge_telegraph'; e.modeTimer = enraged ? .48 : .56; e.aimX = p.x; e.aimY = p.y;
+        } else if (e.pattern === 2) {
+          e.mode = 'burst_telegraph'; e.modeTimer = enraged ? .4 : .55;
+        } else if (enraged && e.pattern === 3) {
+          e.mode = 'laser_telegraph'; e.modeTimer = .92;
+          e.laserAngle = Math.atan2(p.y - e.y, p.x - e.x); e.laserTick = 0;
+          e.vx = 0; e.vy = 0;
+        } else {
+          e.mode = 'slam_telegraph'; e.modeTimer = enraged ? .48 : .68; e.aimX = p.x; e.aimY = p.y;
+        }
+      }
+    } else if (e.mode === 'charge_telegraph') {
+      e.modeTimer -= dt;
+      if (e.modeTimer <= 0) {
+        const ax = e.aimX - e.x, ay = e.aimY - e.y, ad = Math.hypot(ax, ay) || 1;
+        e.vx = ax / ad * 510 * speedMult; e.vy = ay / ad * 510 * speedMult;
+        e.mode = 'charge'; e.modeTimer = enraged ? .43 : .34; game.shake = 3;
+      }
+    } else if (e.mode === 'charge') {
+      e.modeTimer -= dt; e.x += e.vx * dt; e.y += e.vy * dt; e.vx *= .985; e.vy *= .985;
+      if (e.modeTimer <= 0) { e.vx = 0; e.vy = 0; e.mode = 'idle'; e.modeTimer = enraged ? .55 : .85; }
+    } else if (e.mode === 'burst_telegraph') {
+      e.modeTimer -= dt;
+      if (e.modeTimer <= 0) {
+        radialBurst(e, enraged ? 16 : 12, enraged ? 220 : 185, 'boss', 12);
+        e.mode = 'idle'; e.modeTimer = enraged ? .72 : 1.05; burst(e.x, e.y, '#c6adff', 15, 125);
+      }
+    } else if (e.mode === 'slam_telegraph') {
+      e.modeTimer -= dt;
+      if (e.modeTimer <= 0) {
+        game.hazards.push({ x: e.aimX, y: e.aimY, r: 76, life: 1.45, max: 1.45, damage: 17, type: 'slam', tick: .2 });
+        radialBurst(e, enraged ? 10 : 7, 165, 'boss', 10);
+        game.shake = 8; burst(e.aimX, e.aimY, '#d5b8ff', 24, 210);
+        e.mode = 'idle'; e.modeTimer = enraged ? .62 : .95;
+      }
+    } else if (e.mode === 'laser_telegraph') {
+      e.modeTimer -= dt;
+      if (e.modeTimer <= 0) {
+        e.mode = 'laser'; e.modeTimer = 1.25; e.laserTick = 0;
+        game.shake = Math.max(game.shake, 3.5); burst(e.x, e.y, '#d6bdff', 18, 140);
+      }
+    } else if (e.mode === 'laser') {
+      e.modeTimer -= dt;
+      const vx = Math.cos(e.laserAngle) * e.laserLength;
+      const vy = Math.sin(e.laserAngle) * e.laserLength;
+      const px = p.x - e.x, py = p.y - e.y;
+      const denom = vx * vx + vy * vy || 1;
+      const t = clamp((px * vx + py * vy) / denom, 0, 1);
+      const nearestX = e.x + vx * t, nearestY = e.y + vy * t;
+      const inBeam = dist(p.x, p.y, nearestX, nearestY) < e.laserWidth * .5 + p.r;
+      e.laserTick -= dt;
+      if (inBeam && e.laserTick <= 0) {
+        // 19 normal boss damage x 3 per second = 57 DPS; ticked every 0.2 seconds.
+        hurtPlayer(e.damage * 3 * .2, nearestX, nearestY, true);
+        e.laserTick = .2;
+      } else if (!inBeam) {
+        e.laserTick = .2;
+      }
+      if (e.modeTimer <= 0) { e.mode = 'idle'; e.modeTimer = .72; }
+    }
+  }
+
+
+  function updateOrangeBoss(e,dt,dx,dy,d,ux,uy){
+    const p=game.player;
+    if(e.mode==='idle'){
+      e.vx=lerp(e.vx,ux*e.speed*.45,dt*1.8);e.vy=lerp(e.vy,uy*e.speed*.45,dt*1.8);
+      e.modeTimer-=dt;
+      if(e.modeTimer<=0){
+        e.pattern=(e.pattern+1)%3;e.vx=0;e.vy=0;
+        if(e.pattern===0){e.mode='orange_laser_telegraph';e.modeTimer=.82;e.laserAngles=Array.from({length:8},(_,i)=>i*Math.PI/4);e.laserTick=0;}
+        else if(e.pattern===1){e.mode='orange_charge_telegraph';e.modeTimer=.58;e.aimX=p.x;e.aimY=p.y;}
+        else{e.mode='orange_burst_telegraph';e.modeTimer=.48;}
+      }
+    }else if(e.mode==='orange_laser_telegraph'){
+      e.modeTimer-=dt;
+      if(e.modeTimer<=0){e.mode='orange_lasers';e.modeTimer=1.05;e.laserTick=0;game.shake=Math.max(game.shake,3);burst(e.x,e.y,'#ffad54',20,135);}
+    }else if(e.mode==='orange_lasers'){
+      e.modeTimer-=dt;e.laserTick-=dt;
+      if(e.laserTick<=0){
+        let hit=false;
+        for(const angle of e.laserAngles){
+          const vx=Math.cos(angle)*e.laserLength,vy=Math.sin(angle)*e.laserLength;
+          const px=p.x-e.x,py=p.y-e.y,den=vx*vx+vy*vy||1;
+          const t=clamp((px*vx+py*vy)/den,0,1),nx=e.x+vx*t,ny=e.y+vy*t;
+          if(dist(p.x,p.y,nx,ny)<e.laserWidth*.5+p.r){hurtPlayer(e.damage*3*.2,nx,ny,true);hit=true;break;}
+        }
+        e.laserTick=hit?.2:.12;
+      }
+      if(e.modeTimer<=0){e.mode='idle';e.modeTimer=.72;}
+    }else if(e.mode==='orange_charge_telegraph'){
+      e.modeTimer-=dt;
+      if(e.modeTimer<=0){
+        const ax=e.aimX-e.x,ay=e.aimY-e.y,ad=Math.hypot(ax,ay)||1;
+        e.vx=ax/ad*510;e.vy=ay/ad*510;e.mode='orange_charge';e.modeTimer=.62;game.shake=4;
+      }
+    }else if(e.mode==='orange_charge'){
+      e.modeTimer-=dt;e.x+=e.vx*dt;e.y+=e.vy*dt;e.vx*=.985;e.vy*=.985;
+      if(e.modeTimer<=0){e.vx=0;e.vy=0;e.mode='idle';e.modeTimer=.72;}
+    }else if(e.mode==='orange_burst_telegraph'){
+      e.modeTimer-=dt;
+      if(e.modeTimer<=0){e.mode='orange_burst_sequence';e.sequenceRemaining=5;e.sequenceTimer=0;}
+    }else if(e.mode==='orange_burst_sequence'){
+      e.sequenceTimer-=dt;
+      if(e.sequenceTimer<=0){
+        // Repeat the purple Super Slime's enhanced radial basic attack five times.
+        radialBurst(e,16,220,'bossOrange',12);e.sequenceRemaining--;e.sequenceTimer=.19;
+        burst(e.x,e.y,'#ffb35d',7,90);
+        if(e.sequenceRemaining<=0){e.mode='idle';e.modeTimer=.82;}
+      }
+    }
+  }
+
+  function updateEnemies(dt){
     const p=game.player;
     for(const e of game.enemies){
       if(e.dead)continue;
