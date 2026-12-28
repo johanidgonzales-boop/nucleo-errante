@@ -551,29 +551,47 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(p.dashTime<=0){p.vx*=Math.pow(.0008,dt);p.vy*=Math.pow(.0008,dt);}
     const centerX=rooms[lavaRoomIndex].start+480;
     if(game.secretPhase==='main'){
-      const canEnterSecret=game.roomIndex===lavaRoomIndex&&game.hiddenDoorOpen&&game.roomCleared[game.roomIndex]&&Math.abs(p.x-centerX)<112;
+      const canEnterSecret=game.roomIndex===lavaRoomIndex&&game.hiddenDoorOpen&&game.roomCleared[game.roomIndex]&&Math.abs(p.x-centerX)<62;
       p.y=clamp(p.y,canEnterSecret?-535:73,H-73);
       if(canEnterSecret&&p.y<55){game.secretPhase='stair';p.x=centerX;p.y=-8;addText(centerX,30,'ESCALERAS DESCUBIERTAS','#8cefff',15);}
       if(room.kind==='tunnel')p.y=clamp(p.y,H*.5-45,H*.5+45);
-      if(p.x<room.start+43){if(game.roomIndex===0){p.x=room.start+43;if(nx<-.1&&game.time-(game.lastBackNotice||-99)>1.4){addText(p.x+45,p.y-40,'Eso no tiene sentido ahora','#f0e6ce',14);game.lastBackNotice=game.time;}}else if(!game.roomCleared[game.roomIndex-1])p.x=room.start+43;}
-      if(!game.roomCleared[game.roomIndex]&&p.x>room.start+900)p.x=room.start+900;
+      const alignedWithSideDoor=Math.abs(p.y-H*.5)<62;
+      if(p.x<room.start+20){
+        const canGoBack=game.roomIndex>0&&alignedWithSideDoor&&isRoomConnectionOpen(game.roomIndex-1);
+        if(game.roomIndex===0){
+          p.x=room.start+22;
+          if(nx<-.1&&game.time-(game.lastBackNotice||-99)>1.4){addText(p.x+45,p.y-40,'Eso no tiene sentido ahora','#f0e6ce',14);game.lastBackNotice=game.time;}
+        }else if(!canGoBack)p.x=room.start+22;
+      }
+      if(p.x>room.start+940){
+        const canGoForward=game.roomIndex<rooms.length-1&&alignedWithSideDoor&&isRoomConnectionOpen(game.roomIndex);
+        if(!canGoForward)p.x=room.start+940;
+      }
     }else if(game.secretPhase==='stair'){
-      p.x=clamp(p.x,centerX-105,centerX+105);p.y=clamp(p.y,-530,H-73);
-      if(p.y<-510)enterSecretCombat();
-      else if(p.y>55){game.secretPhase='main';p.y=75;game.cameraY=0;game.cameraTargetY=0;}
+      p.x=clamp(p.x,centerX-72,centerX+72);p.y=clamp(p.y,-530,55);
+      const centered=Math.abs(p.x-centerX)<58;
+      if(p.y<-510&&centered)enterSecretCombat(false);
+      else if(p.y<-510)p.y=-510;
+      if(p.y>45&&centered){game.secretPhase='main';p.y=75;game.cameraY=0;game.cameraTargetY=0;}
+      else if(p.y>45)p.y=45;
     }else if(game.secretPhase==='combat'){
-      p.x=clamp(p.x,rooms[lavaRoomIndex].start+45,rooms[lavaRoomIndex].start+915);
-      p.y=clamp(p.y,game.secretBattleCleared?-1075:-1035,-555);
-      if(game.secretBattleCleared&&p.y<-1060)enterSecretReward();
-      else if(p.y>-560){game.secretPhase='stair';p.y=-530;}
+      p.x=clamp(p.x,centerX-390,centerX+390);p.y=clamp(p.y,-1050,-550);
+      const centered=Math.abs(p.x-centerX)<58;
+      if(p.y<-1040&&centered&&game.secretBattleCleared)enterSecretReward();
+      else if(p.y<-1040)p.y=-1040;
+      if(p.y>-560&&centered&&game.secretBattleCleared){game.secretPhase='stair';p.y=-520;}
+      else if(p.y>-560)p.y=-560;
     }else if(game.secretPhase==='reward'){
-      p.x=clamp(p.x,rooms[lavaRoomIndex].start+45,rooms[lavaRoomIndex].start+915);p.y=clamp(p.y,-1570,-1090);
-      if(p.y>-1095){game.secretPhase='combat';p.y=-1070;}
+      p.x=clamp(p.x,rooms[lavaRoomIndex].start+40,rooms[lavaRoomIndex].start+920);
+      p.y=clamp(p.y,-1580,-1090);
+      const centered=Math.abs(p.x-centerX)<58;
+      if(p.y>-1100&&centered){enterSecretCombat(true);}
+      else if(p.y>-1100)p.y=-1100;
     }
     if(input.fireHeld||input.touchFire)firePlayerShot();
   }
 
-  function updateEnemies(dt) {
+    function updateEnemies(dt) {
     const p = game.player;
     for (const e of game.enemies) {
       if (e.dead) continue;
@@ -775,17 +793,16 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       return;
     }
     game.cameraY=lerp(game.cameraY,0,Math.min(1,dt*5));game.cameraTargetY=0;
-    if(game.roomIndex>0&&p.x<room.start+28&&game.roomCleared[game.roomIndex-1]){
+    const aligned=Math.abs(p.y-H*.5)<62;
+    if(game.roomIndex>0&&p.x<room.start+20&&aligned&&isRoomConnectionOpen(game.roomIndex-1)){
       enterRoom(game.roomIndex-1,true);
       return;
     }
-    const inCorridor=p.x>room.start+960&&game.roomIndex<rooms.length-1;
-    if(inCorridor){
-      const nextStart=rooms[game.roomIndex+1].start;
-      game.cameraTargetX=clamp(p.x-W*.5,room.start+960,nextStart);
-      game.cameraX=lerp(game.cameraX,game.cameraTargetX,Math.min(1,dt*5));
-      if(p.x>=nextStart+28)enterRoom(game.roomIndex+1,false);
-    }else{game.cameraTargetX=room.start;game.cameraX=room.start;}
+    if(game.roomIndex<rooms.length-1&&p.x>room.start+940&&aligned&&isRoomConnectionOpen(game.roomIndex)){
+      enterRoom(game.roomIndex+1,false);
+      return;
+    }
+    game.cameraTargetX=room.start;game.cameraX=room.start;
   }
 
     function update(dt) {
@@ -911,12 +928,12 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       ctx.fillStyle='#263944';ctx.fillRect(0,214,960,112);
       for(let x=0;x<960;x+=48){ctx.fillStyle=x%96?'#344852':'#415966';ctx.fillRect(x+2,222,44,96);ctx.strokeStyle='#14232d';ctx.strokeRect(x+1,221,46,98);}
       drawCornerRoots(20,120,1,1,idx,.72);drawCornerRoots(940,120,-1,1,idx+1,.72);drawCornerRoots(20,H-120,1,-1,idx+2,.72);drawCornerRoots(940,H-120,-1,-1,idx+3,.72);
-      drawDoor(0,H*.5,idx>0?game.roomCleared[idx-1]:false,true);drawDoor(930,H*.5,true,false);ctx.restore();return;
+      drawDoor(0,H*.5,idx===0?game.roomCleared[idx]:isRoomConnectionOpen(idx-1),true);drawDoor(930,H*.5,isRoomConnectionOpen(idx),false);ctx.restore();return;
     }
     if(room.kind==='fountain'){
       ctx.fillStyle='#10263a';ctx.fillRect(0,0,960,H);
       if(fountainImage.complete&&fountainImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(fountainImage,0,0,960,H);}
-      drawDoor(0,H*.5,idx>0&&game.roomCleared[idx-1],true);drawDoor(930,H*.5,true,false);ctx.restore();return;
+      drawDoor(0,H*.5,idx===0?game.roomCleared[idx]:isRoomConnectionOpen(idx-1),true);drawDoor(930,H*.5,isRoomConnectionOpen(idx),false);ctx.restore();return;
     }
     ctx.fillStyle=room.color;ctx.fillRect(0,0,960,H);
     // Brick walls form the chamber backdrop; stone remains visible in the lower floor.
@@ -951,8 +968,8 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     else if (idx === 2) drawCrystal(825, 100, 21, '#73b95a', .32);
     else if (idx === 3) drawCrystal(830, 425, 27, '#9a80df', .35);
     else drawCrystal(820, 104, 17, '#56b6d2', .3);
-    drawDoor(0,H*.5,idx===0?game.roomCleared[idx]:game.roomCleared[idx-1],true);
-    drawDoor(930,H*.5,game.roomCleared[idx],false);
+    drawDoor(0,H*.5,idx===0?game.roomCleared[idx]:isRoomConnectionOpen(idx-1),true);
+    drawDoor(930,H*.5,isRoomConnectionOpen(idx),false);
     if(idx===lavaRoomIndex)drawHiddenDoor(room);
     ctx.restore();
   }
@@ -963,6 +980,12 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(!game.hiddenDoorOpen){ctx.strokeStyle='#a2b3bb';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-38,12);ctx.lineTo(-12,27);ctx.lineTo(4,13);ctx.lineTo(28,32);ctx.stroke();ctx.fillStyle='#b7cad1';ctx.fillRect(-4,17,8,8);}
     else{ctx.fillStyle='#6ef0d544';ctx.fillRect(-52,5,104,42);ctx.fillStyle='#a7fff0';ctx.fillRect(-3,8,6,38);ctx.fillRect(-36,5,72,3);}
     ctx.restore();
+  }
+
+  function isRoomConnectionOpen(leftIndex){
+    if(leftIndex<0||leftIndex>=rooms.length-1)return false;
+    const nextIndex=leftIndex+1;
+    return !!game.roomCleared[leftIndex]&&!(game.roomIndex===nextIndex&&!game.roomCleared[nextIndex]);
   }
 
   function drawDoor(x, y, open, entrance) {
