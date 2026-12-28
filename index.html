@@ -282,19 +282,14 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   }
 
   function activateTitleSlot(slot){
+    game.selectedSlot=slot;
     const existing=getSavedSlot(slot);
     if(existing){loadGameFromSlot(slot);return;}
     startGame(slot);
   }
 
   function startGame(slotIndex=game.selectedSlot) {
-  function activateTitleSlot(slot){
-    const existing=getSavedSlot(slot);
-    if(existing){loadGameFromSlot(slot);return;}
-    startGame(slot);
-  }
-
-    game.state='playing';game.time=0;game.roomIndex=0;game.cameraX=0;game.cameraTargetX=0;game.cameraY=0;game.cameraTargetY=0;
+    game.selectedSlot=slotIndex;game.state='playing';game.time=0;game.roomIndex=0;game.cameraX=0;game.cameraTargetX=0;game.cameraY=0;game.cameraTargetY=0;
     game.player=makePlayer();game.enemies=[];game.shots=[];game.enemyShots=[];game.hazards=[];game.particles=[];game.texts=[];
     game.roomCleared=Array(rooms.length).fill(false);game.roomEntered=Array(rooms.length).fill(false);game.mapDiscovered=Array(rooms.length).fill(false);
     game.kills=0;game.bossDefeated=false;game.waveIndex=1;game.waveDelay=0;game.dialogue=null;game.elderMet=false;
@@ -1354,7 +1349,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     game.progress={...game.progress,...data.progress,pendingLevels:[]};game.kills=data.kills||0;game.bossDefeated=!!data.bossDefeated;game.elderMet=!!data.elderMet;
     game.hiddenDoorHits=data.hiddenDoorHits||0;game.hiddenDoorOpen=!!data.hiddenDoorOpen;game.secretPhase='main';
     game.secretBattleCleared=!!data.secretBattleCleared;game.secretRewardClaimed=!!data.secretRewardClaimed;game.spellsUnlocked=data.spellsUnlocked||[];game.spellSlots=data.spellSlots||[null,null];
-    game.activeSaveSlot=slot;game.dialogue=null;game.levelUpEvent=null;game.enemies=[];game.shots=[];game.enemyShots=[];game.hazards=[];game.particles=[];game.texts=[];
+    game.activeSaveSlot=slot;game.selectedSlot=slot;game.dialogue=null;game.levelUpEvent=null;game.enemies=[];game.shots=[];game.enemyShots=[];game.hazards=[];game.particles=[];game.texts=[];
     game.waveIndex=1;game.waveDelay=0;game.roomIndex=Math.min(data.roomIndex??elderRoomIndex,rooms.length-1);
     game.player.x=rooms[game.roomIndex].start+440;game.player.y=H*.5;
     game.cameraX=rooms[game.roomIndex].start;game.cameraTargetX=game.cameraX;game.cameraY=0;game.cameraTargetY=0;
