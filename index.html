@@ -583,17 +583,17 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
         if(!canGoForward)p.x=room.start+940;
       }
     }else if(game.secretPhase==='stair'){
-      p.x=clamp(p.x,centerX-72,centerX+72);p.y=clamp(p.y,-530,55);
+      p.x=clamp(p.x,centerX-72,centerX+72);p.y=clamp(p.y,-555,55);
       const centered=Math.abs(p.x-centerX)<58;
-      if(p.y<-510&&centered)enterSecretCombat(false);
-      else if(p.y<-510)p.y=-510;
+      if(p.y<-535&&centered)enterSecretCombat(false);
+      else if(p.y<-535)p.y=-535;
       if(p.y>45&&centered){game.secretPhase='main';p.y=75;game.cameraY=0;game.cameraTargetY=0;}
       else if(p.y>45)p.y=45;
     }else if(game.secretPhase==='combat'){
-      p.x=clamp(p.x,centerX-390,centerX+390);p.y=clamp(p.y,-1050,-550);
+      p.x=clamp(p.x,centerX-390,centerX+390);p.y=clamp(p.y,-1060,-550);
       const centered=Math.abs(p.x-centerX)<58;
-      if(p.y<-1040&&centered&&game.secretBattleCleared)enterSecretReward();
-      else if(p.y<-1040)p.y=-1040;
+      if(p.y<-1055&&centered&&game.secretBattleCleared)enterSecretReward();
+      else if(p.y<-1055)p.y=-1055;
       if(p.y>-560&&centered&&game.secretBattleCleared){game.secretPhase='stair';p.y=-520;}
       else if(p.y>-560)p.y=-560;
     }else if(game.secretPhase==='reward'){
@@ -1205,7 +1205,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     for(let y=-520;y<0;y+=34){ctx.fillStyle=y%68?'#48616d':'#607783';ctx.fillRect(408,y,144,7);ctx.fillStyle='#182731';ctx.fillRect(408,y+7,144,7);}
     drawCornerRoots(365,-525,1,1,3,.58);drawCornerRoots(595,-525,-1,1,4,.58);
     drawHorizontalPortal(480,-552,game.secretPhase!=='combat'||game.secretBattleCleared);
-    drawHorizontalPortal(480,-4,true);
+    drawHorizontalPortal(480,27,true);
     ctx.restore();
 
     // Secret combat chamber: both doors stay closed while either wave is active.
