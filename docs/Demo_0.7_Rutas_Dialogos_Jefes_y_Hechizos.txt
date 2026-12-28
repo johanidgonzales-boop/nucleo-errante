@@ -1,0 +1,150 @@
+NÚCLEO ERRANTE — DEMO 0.7
+DIÁLOGOS DEL ANCIANO, NUEVO CRUCE, RUTAS SUPERIOR/INFERIOR Y HECHIZO EXPLOSIÓN
+
+1. CHARLAR CON EL SLIME DE AGUA ANCIANO
+
+Al abrir Charlar aparecen las preguntas:
+- ¿Cómo llegar a lo más profundo de las raíces?
+- ¿Por qué estás aquí?
+
+La opción «Volver» devuelve al menú principal del anciano. Las preguntas no muestran descripciones.
+
+1.1 ¿Cómo llegar a lo más profundo de las raíces?
+Diálogo completo:
+Slime de agua anciano:
+«Para llegar a lo más profundo debes pasar por las 7 secciones del gran árbol»
+
+Slime de agua anciano:
+«Ahora mismo estás en la séptima sección»
+
+Slime de agua anciano:
+«El anillo de los Anhelos»
+Solo «anillo de los Anhelos» se dibuja en rojo; «El » permanece blanco.
+
+Slime de agua anciano:
+«Debo advertirte que cada anillo tiene su propio guardián que custodia la salida»
+
+Slime mago:
+«Sí, tenía entendido que cada anillo o sección está custodiado por un súper slime, ¿no?»
+
+Slime mago:
+«Pero acabo de derrotar a uno, ¿entonces ya estoy en el sexto anillo?»
+
+Slime de agua anciano:
+«Sí, es cierto, derrotaste a uno, pero el que custodia la salida al sexto anillo es mucho más poderoso, ya que entre ellos también existe una jerarquía»
+
+Solo después de completar toda esta conversación, la opción se reemplaza por «Ubicación de hechizo».
+
+1.2 ¿Por qué estás aquí?
+Diálogo completo:
+Slime de agua anciano:
+«Bueno e viajado por todos los anillos»
+
+Slime de agua anciano:
+«E conocido a muchos slimes y humanos»
+
+Slime de agua anciano:
+«Ahora solo quiero relajarme ya que los anillos interiores están hecho un caos»
+
+Después de leerse por completo, la opción permanece visible, pero no inicia de nuevo el diálogo.
+
+1.3 Ubicación de hechizo
+Esta opción se desbloquea únicamente después de terminar la primera conversación. Diálogo:
+Slime de agua anciano:
+«En la sala Galería Ígnea, dirígete justo a la mitad. Hay una puerta oculta; golpea la cantidad de anillos que existe en el gran árbol»
+
+Slime de agua anciano:
+«Todo el cristal que se encuentra en la última sala siguiendo el camino»
+
+Al completar esta conversación, la opción queda visible pero inactiva.
+
+IMPORTANTE: esta conversación no crea, activa ni desbloquea la sala secreta del Manto de Protección. La puerta oculta ya existe en Galería Ígnea desde el principio y puede descubrirse accidentalmente. La charla solo revela una pista: golpear siete veces en el centro de la pared superior.
+
+2. NUEVA ZONA DESPUÉS DEL SANTUARIO GEMELO
+
+Una vez derrotados los dos Super Slimes del Santuario Gemelo, el jugador continúa a la nueva sala de transición «JUNTA DE RAÍCES», con tres direcciones:
+- Salida frontal/derecha: sala de recompensa «SANTUARIO DEL ESTALLIDO».
+- Escaleras superiores: ruta superior.
+- Escaleras inferiores: ruta inferior.
+
+La nueva zona se añade después de las diez cámaras principales existentes y sus nueve túneles de transición; no modifica los encuentros previos.
+
+3. RUTA FRONTAL: SANTUARIO DEL ESTALLIDO
+
+Sala de recompensa de aspecto similar a la del Manto de Protección. Contiene el hechizo Explosión en un pedestal.
+El hechizo se recoge interactuando/atacando cerca del pedestal y se añade a la lista de hechizos desbloqueados.
+
+3.1 Hechizo Explosión
+- Coste: 5 puntos de maná por uso.
+- Se activa al utilizar el ataque básico cuando Explosión está equipada en una de las dos ranuras.
+- Crea una explosión de área centrada alrededor del Slime Mago.
+- Radio programado: 1,5 veces el radio de colisión del Slime Base (20 px de referencia; radio del estallido 30 px).
+- Cada enemigo alcanzado recibe 20 puntos de daño.
+- El ataque básico continúa disparando su proyectil normal.
+- Si no hay maná suficiente, se ejecuta el ataque básico sin la explosión.
+
+4. RUTA INFERIOR
+
+Desde la Junta de Raíces, bajar por las escaleras a una sala de transición y luego a la primera cámara de combate.
+
+4.1 Primera cámara inferior: tres oleadas
+Solo Slimes de Lava y Ácido.
+Conteos de implementación, asumidos siguiendo el patrón de oleadas acumulativas de +3:
+- Oleada 1: 4 enemigos (2 Lava y 2 Ácido).
+- Oleada 2: 7 enemigos en total (+3 adicionales).
+- Oleada 3: 10 enemigos en total (+6 adicionales sobre la inicial).
+
+Después de limpiar, avanzar hacia abajo por otra sala de transición vertical.
+
+4.2 Última cámara inferior: dos oleadas
+- Oleada 1: 1 Super Slime morado + 4 Slimes de Lava/Ácido.
+- Oleada 2: aparece otro Super Slime + 3 Slimes adicionales de Lava o Ácido.
+La rama inferior termina en esta cámara. Puede recorrerse de regreso, sin volver a generar los combates completados.
+
+5. RUTA SUPERIOR
+
+Desde la Junta de Raíces, subir por las escaleras hasta la primera cámara de combate.
+
+5.1 Cámara superior: dos oleadas
+Conteos de implementación:
+- Oleada 1: 1 Super Slime morado + 4 Slimes Base.
+- Oleada 2: 1 Super Slime morado + 3 Slimes Base.
+
+Después de asegurar esta cámara, continuar subiendo hacia la cámara del Super Slime naranja.
+
+5.2 Super Slime naranja y acompañantes
+Encuentro:
+- 1 Super Slime naranja.
+- 3 Slimes de Lava (cantidad de acompañantes elegida para esta versión, ya que no se especificó número).
+
+El Super Slime naranja conserva los valores del morado:
+- Vida: 720.
+- Daño: 19.
+- Tamaño/colisión: la misma base del Super Slime morado.
+
+Ataques:
+1. Rayos láser en ocho direcciones, irradiando alrededor del cuerpo, inspirado en el rayo mejorado del Super Slime.
+2. Embestida más larga que la del morado; usa una carga más prolongada.
+3. Ataque radial básico mejorado del Super Slime, repetido cinco veces consecutivas.
+
+No se añaden otros ataques ni cambios a su vida o daño.
+
+5.3 Aviso al completar la cámara naranja
+Cuando todos los enemigos de la cámara sean derrotados:
+- No se cierra la partida.
+- Aparece únicamente el mensaje «Mejoras en camino».
+- Al cerrar el aviso, el juego continúa abierto, sin añadir por ahora otra secuencia o contenido.
+
+6. MAPA Y REGISTRO
+- La ruta original continúa horizontal.
+- Junta de Raíces y Santuario del Estallido se añaden a la derecha de la ruta principal.
+- La ruta superior se dibuja verticalmente por encima de Junta de Raíces: escaleras, cámara de combate y Super Slime naranja.
+- La ruta inferior se dibuja verticalmente por debajo: escaleras, cámara de tres oleadas, transición y última cámara.
+- Solo aparecen nodos y conexiones descubiertos.
+- El punto amarillo sigue al Slime Mago y debe aparecer una sola vez, en la sala actual.
+- Las salas de las ramas mantienen su coordenada real y sus conexiones en el grafo del mapa.
+
+7. CONSERVACIÓN DE PROGRESO
+- Los desbloqueos de diálogos del anciano, el cristal de Explosión, las banderas de salas despejadas y las zonas de mapa descubiertas se conservan en los datos de guardado.
+- La puerta oculta del Manto sigue siendo independiente de la conversación y mantiene sus siete golpes.
+- Las salas principales y la ruta secreta de Demo 0.6.2 permanecen intactas.
