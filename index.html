@@ -290,7 +290,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   }
 
   function startGame(slotIndex=game.selectedSlot) {
-    game.selectedSlot=slotIndex;game.state='playing';game.time=0;game.roomIndex=0;game.cameraX=0;game.cameraTargetX=0;game.cameraY=0;game.cameraTargetY=0;
+    game.selectedSlot=slotIndex;game.state='playing';game.time=0;game.lastBackNotice=-99;game.roomIndex=0;game.cameraX=0;game.cameraTargetX=0;game.cameraY=0;game.cameraTargetY=0;
     game.player=makePlayer();game.enemies=[];game.shots=[];game.enemyShots=[];game.hazards=[];game.particles=[];game.texts=[];
     game.roomCleared=Array(rooms.length).fill(false);game.roomEntered=Array(rooms.length).fill(false);game.mapDiscovered=Array(rooms.length).fill(false);
     game.kills=0;game.bossDefeated=false;game.waveIndex=1;game.waveDelay=0;game.dialogue=null;game.elderMet=false;
@@ -549,6 +549,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       const canEnterSecret=game.roomIndex===lavaRoomIndex&&game.hiddenDoorOpen&&game.roomCleared[game.roomIndex]&&Math.abs(p.x-centerX)<112;
       p.y=clamp(p.y,canEnterSecret?-535:73,H-73);
       if(canEnterSecret&&p.y<55){game.secretPhase='stair';p.x=centerX;p.y=-8;addText(centerX,30,'ESCALERAS DESCUBIERTAS','#8cefff',15);}
+      if(room.kind==='tunnel')p.y=clamp(p.y,H*.5-45,H*.5+45);
       if(p.x<room.start+43){if(game.roomIndex===0){p.x=room.start+43;if(nx<-.1&&game.time-(game.lastBackNotice||-99)>1.4){addText(p.x+45,p.y-40,'Eso no tiene sentido ahora','#f0e6ce',14);game.lastBackNotice=game.time;}}else if(!game.roomCleared[game.roomIndex-1])p.x=room.start+43;}
       if(!game.roomCleared[game.roomIndex]&&p.x>room.start+900)p.x=room.start+900;
     }else if(game.secretPhase==='stair'){
@@ -1349,7 +1350,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   }
   function saveGameToSlot(slot){
     if(game.roomIndex!==elderRoomIndex||game.state!=='dialogue')return false;
-    try{localStorage.setItem(SAVE_PREFIX+slot,JSON.stringify(makeSaveSnapshot()));return true;}catch(_){return false;}
+    try{localStorage.setItem(SAVE_PREFIX+slot,JSON.stringify(makeSaveSnapshot()));game.activeSaveSlot=slot;game.selectedSlot=slot;return true;}catch(_){return false;}
   }
   function loadGameFromSlot(slot){
     const data=getSavedSlot(slot);if(!data)return false;
@@ -1360,9 +1361,9 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     game.progress={...game.progress,...data.progress,pendingLevels:[]};game.kills=data.kills||0;game.bossDefeated=!!data.bossDefeated;game.elderMet=!!data.elderMet;
     game.hiddenDoorHits=data.hiddenDoorHits||0;game.hiddenDoorOpen=!!data.hiddenDoorOpen;game.secretPhase='main';
     game.secretBattleCleared=!!data.secretBattleCleared;game.secretRewardClaimed=!!data.secretRewardClaimed;game.spellsUnlocked=data.spellsUnlocked||[];game.spellSlots=data.spellSlots||[null,null];
-    game.activeSaveSlot=slot;game.selectedSlot=slot;game.dialogue=null;game.levelUpEvent=null;game.enemies=[];game.shots=[];game.enemyShots=[];game.hazards=[];game.particles=[];game.texts=[];
+    game.activeSaveSlot=slot;game.selectedSlot=slot;game.titlePage='home';game.dialogue=null;game.levelUpEvent=null;game.enemies=[];game.shots=[];game.enemyShots=[];game.hazards=[];game.particles=[];game.texts=[];
     game.waveIndex=1;game.waveDelay=0;game.roomIndex=Math.min(data.roomIndex??elderRoomIndex,rooms.length-1);
-    game.player.x=rooms[game.roomIndex].start+440;game.player.y=H*.5;
+    game.player.x=rooms[game.roomIndex].start+440;game.player.y=H*.5;game.player.vx=0;game.player.vy=0;game.player.dashTime=0;
     game.cameraX=rooms[game.roomIndex].start;game.cameraTargetX=game.cameraX;game.cameraY=0;game.cameraTargetY=0;
     game.elderX=rooms[elderRoomIndex].start+480;game.elderY=346;game.roomEntered[game.roomIndex]=true;
     game.roomCleared[elderRoomIndex]=true;game.mapDiscovered[elderRoomIndex]=true;return true;
@@ -1510,7 +1511,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     input.keys={}; input.moveX=0; input.moveY=0; input.fireHeld=false; input.touchFire=false; input.dashPressed=false;
   }
   function resumeFromPause() { game.state='playing'; input.keys={}; input.moveX=0; input.moveY=0; input.fireHeld=false; input.touchFire=false; }
-  function returnToTitle() { game.dialogue=null; game.levelUpEvent=null; game.state='title'; input.keys={}; input.moveX=0; input.moveY=0; input.fireHeld=false; input.touchFire=false; }
+  function returnToTitle() { game.dialogue=null; game.levelUpEvent=null; game.titlePage='home'; game.state='title'; input.keys={}; input.moveX=0; input.moveY=0; input.fireHeld=false; input.touchFire=false; }
   function saveTouchPreferences() {
     try { localStorage.setItem(TOUCH_PREF_KEY, JSON.stringify(touchPreferences)); } catch (_) {}
     applyTouchPreferences();
