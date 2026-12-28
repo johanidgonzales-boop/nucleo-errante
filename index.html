@@ -1151,7 +1151,6 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.fillStyle='#1a2935';ctx.fillRect(0,0,960,540);drawBrickLayer(0,0,960,540,72,.82);
     ctx.fillStyle='#17232d';ctx.fillRect(0,0,960,42);ctx.fillRect(0,498,960,42);
     drawCornerRoots(28,32,1,1,7,.82);drawCornerRoots(932,32,-1,1,8,.82);drawCornerRoots(28,508,1,-1,9,.82);drawCornerRoots(932,508,-1,-1,10,.82);
-    drawDoor(0,270,true,true);drawDoor(930,270,game.secretBattleCleared,false);
     ctx.fillStyle='#0b1722';ctx.fillRect(420,0,120,25);ctx.fillRect(420,515,120,25);
     ctx.strokeStyle=game.secretBattleCleared?'#83efd8':'#566d7d';ctx.lineWidth=4;ctx.strokeRect(420,0,120,25);ctx.strokeRect(420,515,120,25);
     if(game.secretBattleCleared)drawPixelText('HACIA EL HECHIZO',480,12,9,'#9ff1d5',130,'center');
@@ -1162,8 +1161,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.fillStyle='#162a3a';ctx.fillRect(0,0,960,540);drawBrickLayer(0,0,960,540,93,.82);
     ctx.fillStyle='#1a3040';ctx.fillRect(0,0,960,46);ctx.fillRect(0,494,960,46);
     drawCornerRoots(28,34,1,1,11,.8);drawCornerRoots(932,34,-1,1,12,.8);
-    drawDoor(0,270,true,true);
-    ctx.fillStyle='#0b1722';ctx.fillRect(420,0,120,25);ctx.strokeStyle='#83efd8';ctx.lineWidth=4;ctx.strokeRect(420,0,120,25);
+    ctx.fillStyle='#0b1722';ctx.fillRect(420,515,120,25);ctx.strokeStyle='#83efd8';ctx.lineWidth=4;ctx.strokeRect(420,515,120,25);
     ctx.fillStyle='#07131e';ctx.fillRect(365,180,230,180);
     ctx.strokeStyle='#6edfec';ctx.lineWidth=5;ctx.strokeRect(367,182,226,176);
     ctx.fillStyle=game.secretRewardClaimed?'#355c68':'#204f66';ctx.fillRect(405,226,150,105);
