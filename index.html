@@ -370,8 +370,13 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     addText(rooms[lavaRoomIndex].start+480,-1015,'OLEADA '+waveNumber+'/2','#9feeff',18);
   }
   function enterSecretCombat(){
-    game.secretPhase='combat';game.secretWaveIndex=1;game.secretWaveDelay=0;game.secretBattleCleared=false;
-    game.player.y=-560;game.player.x=rooms[lavaRoomIndex].start+480;
+    game.secretPhase='combat';game.player.y=-560;game.player.x=rooms[lavaRoomIndex].start+480;
+    if(game.secretBattleCleared){
+      game.enemies=[];game.enemyShots=[];game.hazards=[];
+      addText(game.player.x,-1045,'CAMINO DESPEJADO','#9ff1d5',16);
+      return;
+    }
+    game.secretWaveIndex=1;game.secretWaveDelay=0;
     spawnSecretWave(1);addText(game.player.x,-1045,'DESAFÍO DE LAS RAÍCES','#9ff1d5',17);
   }
   function enterSecretReward(){
