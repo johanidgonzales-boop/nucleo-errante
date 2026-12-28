@@ -378,21 +378,37 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     const p=game.player;
     if(game.state==='dialogue'){confirmVisualNovel();return;}
     if(game.state==='levelup'){closeLevelUp();return;}
-    if(game.state!=='playing'||!p)return;
-    if(game.roomIndex===4&&dist(p.x,p.y,game.elderX,game.elderY)<142){interactWithElder();return;}
-    if(p.shotCd>0)return;
-    let tx = input.mouseX + game.cameraX, ty = input.mouseY;
-    if (game.mobile && !input.mouseSeen) {
-      let target = null, best = Infinity;
-      for (const e of game.enemies) { const d = dist(p.x, p.y, e.x, e.y); if (d < best) { best = d; target = e; } }
-      if (target) { tx = target.x; ty = target.y; } else { tx = p.x + 1; ty = p.y; }
+    if(game.state!=='playing'||!p||p.shotCd>0)return;
+    if(game.roomIndex===elderRoomIndex&&game.secretPhase==='main'&&dist(p.x,p.y,game.elderX,game.elderY)<142){interactWithElder();return;}
+    if(game.secretPhase==='reward'&&!game.secretRewardClaimed&&dist(p.x,p.y,game.roomsSecretX||rooms[lavaRoomIndex].start+480,-1350)<104){collectMantoReward();p.shotCd=.25;return;}
+    if(game.secretPhase==='main'&&game.roomIndex===lavaRoomIndex&&Math.abs(p.x-(rooms[lavaRoomIndex].start+480))<112&&p.y<126&&!game.hiddenDoorOpen){
+      p.shotCd=.25;game.hiddenDoorHits=Math.min(7,game.hiddenDoorHits+1);
+      addText(p.x,p.y-34,'GOLPE '+game.hiddenDoorHits+'/7','#d6efff',14);
+      burst(rooms[lavaRoomIndex].start+480,40,'#b5d8e6',6,60);
+      if(game.hiddenDoorHits>=7){game.hiddenDoorOpen=true;addText(p.x,p.y-65,'¡PASADIZO DESCUBIERTO!','#8cf4dc',16);game.mapDiscovered.push(true);}
+      return;
     }
-    let dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy) || 1;
-    dx /= d; dy /= d; p.facing = Math.atan2(dy, dx);
-    p.shotCd = .235; p.castTime = .14;
-    // Demo 0.2: daño de disparo reducido exactamente un 50 % (19 -> 9.5).
-    game.shots.push({ x: p.x + dx * 22, y: p.y + dy * 22, vx: dx * 590, vy: dy * 590, r: 7, damage: game.progress.basicDamage, life: 1.15, color: '#91f4ff' });
-    burst(p.x + dx * 22, p.y + dy * 22, '#7ce7f4', 3, 50);
+    let tx=input.mouseX+game.cameraX,ty=input.mouseY+game.cameraY;
+    if(game.mobile&&!input.mouseSeen){
+      let target=null,best=Infinity;
+      for(const e of game.enemies){const d=dist(p.x,p.y,e.x,e.y);if(d<best){best=d;target=e;}}
+      if(target){tx=target.x;ty=target.y;}else{tx=p.x+1;ty=p.y;}
+    }
+    let dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy)||1;
+    dx/=d;dy/=d;p.facing=Math.atan2(dy,dx);p.shotCd=.235;p.castTime=.14;
+    game.shots.push({x:p.x+dx*22,y:p.y+dy*22,vx:dx*590,vy:dy*590,r:7,damage:game.progress.basicDamage,life:1.15,color:'#91f4ff'});
+    burst(p.x+dx*22,p.y+dy*22,'#7ce7f4',3,50);
+  }
+
+  function castSpell(slotIndex){
+    const spell=game.spellSlots[slotIndex],p=game.player;
+    if(!spell||!p||game.state!=='playing')return;
+    if(spell==='manto'){
+      if(game.progress.manaMax<=0){addText(p.x,p.y-40,'AÚN NO TIENES MANÁ','#a9c4d8',12);return;}
+      if(game.progress.mana<35){addText(p.x,p.y-40,'MANÁ INSUFICIENTE','#a9c4d8',12);return;}
+      game.progress.mana-=35;p.shieldHP=50;
+      addText(p.x,p.y-46,'MANTO DE PROTECCIÓN','#8cefff',14);burst(p.x,p.y,'#8cefff',18,90);
+    }
   }
 
   function dash() {
@@ -407,24 +423,22 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     burst(p.x, p.y, '#92f6ff', 11, 105); game.shake = Math.max(game.shake, 2.5);
   }
 
-  function hurtPlayer(amount, fromX, fromY, continuous = false) {
-    const p = game.player;
-    if (!p || game.state !== 'playing' || p.invuln > 0) return;
-    if (continuous && p.dashTime > 0) return;
-    p.hp = Math.max(0, p.hp - amount);
-    p.hurtFlash = continuous ? .14 : .22;
-    if (!continuous) {
-      p.invuln = .72;
-      const dx = p.x - fromX, dy = p.y - fromY, d = Math.hypot(dx, dy) || 1;
-      p.vx += dx / d * 155; p.vy += dy / d * 155;
-      game.shake = 7;
-    } else {
-      // The beam has a 0.2 s damage tick and does not refresh normal hit-invulnerability.
-      game.shake = Math.max(game.shake, 1.6);
+  function hurtPlayer(amount,fromX,fromY,continuous=false){
+    const p=game.player;if(!p||game.state!=='playing'||p.invuln>0)return;
+    if(continuous&&p.dashTime>0)return;
+    let remaining=amount;
+    if(p.shieldHP>0){
+      const absorbed=Math.min(p.shieldHP,remaining);p.shieldHP-=absorbed;remaining-=absorbed;
+      addText(p.x,p.y-34,'MANTO -'+Math.round(absorbed),'#8cefff',12);
+      if(p.shieldHP<=0){p.shieldHP=0;addText(p.x,p.y-55,'MANTO DESVANECIDO','#8cefff',12);}
     }
-    burst(p.x, p.y, '#ff8793', continuous ? 5 : 12, continuous ? 75 : 145);
-    addText(p.x, p.y - 27, '-' + (Math.round(amount * 10) / 10), '#ff9ca4', 16);
-    if (p.hp <= 0) game.state = 'gameover';
+    if(remaining<=0){burst(p.x,p.y,'#8cefff',5,60);return;}
+    p.hp=Math.max(0,p.hp-remaining);p.hurtFlash=continuous?.14:.22;
+    if(!continuous){p.invuln=.72;const dx=p.x-fromX,dy=p.y-fromY,d=Math.hypot(dx,dy)||1;p.vx+=dx/d*155;p.vy+=dy/d*155;game.shake=7;}
+    else game.shake=Math.max(game.shake,1.6);
+    burst(p.x,p.y,'#ff8793',continuous?5:12,continuous?75:145);
+    addText(p.x,p.y-27,'-'+(Math.round(remaining*10)/10),'#ff9ca4',16);
+    if(p.hp<=0)game.state='gameover';
   }
 
   const XP_REWARDS={base:1,lava:2,acid:2,boss:10}, LEVEL_THRESHOLDS=[20,40,80,160];
@@ -460,30 +474,43 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     }
   }
 
-  function updatePlayer(dt) {
-    const p = game.player;
-    const mx = (input.keys.KeyD || input.keys.ArrowRight ? 1 : 0) - (input.keys.KeyA || input.keys.ArrowLeft ? 1 : 0) + input.moveX;
-    const my = (input.keys.KeyS || input.keys.ArrowDown ? 1 : 0) - (input.keys.KeyW || input.keys.ArrowUp ? 1 : 0) + input.moveY;
-    const m = Math.hypot(mx, my), nx = m > 0 ? mx / m : 0, ny = m > 0 ? my / m : 0;
-    p.moving = m > .1;
-    if (p.moving) p.facingDir = directionFromVector(nx, ny);
-    p.anim += dt * (p.moving ? 11 : 4);
-    p.shotCd = Math.max(0, p.shotCd - dt); p.dashCd = Math.max(0, p.dashCd - dt);
-    p.invuln = Math.max(0, p.invuln - dt); p.hurtFlash = Math.max(0, p.hurtFlash - dt); p.castTime = Math.max(0, p.castTime - dt);
-    if (input.dashPressed) { dash(); input.dashPressed = false; }
-    if (p.dashTime > 0) {
-      p.dashTime -= dt; p.vx = p.dashVx; p.vy = p.dashVy;
-    } else {
-      p.vx = lerp(p.vx, nx * p.speed, Math.min(1, dt * 12));
-      p.vy = lerp(p.vy, ny * p.speed, Math.min(1, dt * 12));
+  function updatePlayer(dt){
+    const p=game.player,room=rooms[game.roomIndex];
+    const mx=(input.keys.KeyD||input.keys.ArrowRight?1:0)-(input.keys.KeyA||input.keys.ArrowLeft?1:0)+input.moveX;
+    const my=(input.keys.KeyS||input.keys.ArrowDown?1:0)-(input.keys.KeyW||input.keys.ArrowUp?1:0)+input.moveY;
+    const m=Math.hypot(mx,my),nx=m>0?mx/m:0,ny=m>0?my/m:0;
+    p.moving=m>.1;if(p.moving)p.facingDir=directionFromVector(nx,ny);p.anim+=dt*(p.moving?11:4);
+    p.shotCd=Math.max(0,p.shotCd-dt);p.dashCd=Math.max(0,p.dashCd-dt);p.invuln=Math.max(0,p.invuln-dt);p.hurtFlash=Math.max(0,p.hurtFlash-dt);p.castTime=Math.max(0,p.castTime-dt);
+    if(game.progress.manaRegenUnlocked&&game.progress.mana<game.progress.manaMax){
+      game.progress.manaRegenTimer+=dt;
+      while(game.progress.manaRegenTimer>=2&&game.progress.mana<game.progress.manaMax){game.progress.mana++;game.progress.manaRegenTimer-=2;}
+    }else game.progress.manaRegenTimer=0;
+    if(input.dashPressed){dash();input.dashPressed=false;}
+    if(p.dashTime>0){p.dashTime-=dt;p.vx=p.dashVx;p.vy=p.dashVy;}
+    else{p.vx=lerp(p.vx,nx*p.speed,Math.min(1,dt*12));p.vy=lerp(p.vy,ny*p.speed,Math.min(1,dt*12));}
+    p.x+=p.vx*dt;p.y+=p.vy*dt;
+    if(p.dashTime<=0){p.vx*=Math.pow(.0008,dt);p.vy*=Math.pow(.0008,dt);}
+    const centerX=rooms[lavaRoomIndex].start+480;
+    if(game.secretPhase==='main'){
+      const canEnterSecret=game.roomIndex===lavaRoomIndex&&game.hiddenDoorOpen&&Math.abs(p.x-centerX)<112;
+      p.y=clamp(p.y,canEnterSecret?-535:73,H-73);
+      if(canEnterSecret&&p.y<55){game.secretPhase='stair';p.x=centerX;p.y=-8;addText(centerX,30,'ESCALERAS DESCUBIERTAS','#8cefff',15);}
+      if(p.x<room.start+43){p.x=room.start+43;if(game.roomIndex===0&&nx<-.1&&game.time-(game.lastBackNotice||-99)>1.4){addText(p.x+45,p.y-40,'Eso no tiene sentido ahora','#f0e6ce',14);game.lastBackNotice=game.time;}}
+      if(!game.roomCleared[game.roomIndex]&&p.x>room.start+900)p.x=room.start+900;
+    }else if(game.secretPhase==='stair'){
+      p.x=clamp(p.x,centerX-105,centerX+105);p.y=clamp(p.y,-530,H-73);
+      if(p.y<-510)enterSecretCombat();
+      else if(p.y>55){game.secretPhase='main';p.y=75;game.cameraY=0;game.cameraTargetY=0;}
+    }else if(game.secretPhase==='combat'){
+      p.x=clamp(p.x,rooms[lavaRoomIndex].start+45,rooms[lavaRoomIndex].start+915);
+      p.y=clamp(p.y,game.secretBattleCleared?-1075:-1035,-555);
+      if(game.secretBattleCleared&&p.y<-1060)enterSecretReward();
+      else if(p.y>-560){game.secretPhase='stair';p.y=-530;}
+    }else if(game.secretPhase==='reward'){
+      p.x=clamp(p.x,rooms[lavaRoomIndex].start+45,rooms[lavaRoomIndex].start+915);p.y=clamp(p.y,-1570,-1090);
+      if(p.y>-1095){game.secretPhase='combat';p.y=-1070;}
     }
-    p.x += p.vx * dt; p.y += p.vy * dt;
-    if (p.dashTime <= 0) { p.vx *= Math.pow(.0008, dt); p.vy *= Math.pow(.0008, dt); }
-    p.y = clamp(p.y, 73, H - 73);
-    const room = rooms[game.roomIndex];
-    if (p.x < room.start + 43) p.x = room.start + 43;
-    if (!game.roomCleared[game.roomIndex] && p.x > room.start + 900) p.x = room.start + 900;
-    if (input.fireHeld || input.touchFire) firePlayerShot();
+    if(input.fireHeld||input.touchFire)firePlayerShot();
   }
 
   function updateEnemies(dt) {
