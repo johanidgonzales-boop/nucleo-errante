@@ -1195,7 +1195,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   }
 
   function drawWorld() {  function drawSecretArea(){
-    if(!game.hiddenDoorOpen&&game.roomIndex!==lavaRoomIndex)return;
+    if(!game.hiddenDoorOpen)return;
     const x=rooms[lavaRoomIndex].start+480;
     // Vertical stair passage, with the hidden doorway at its lower end.
     ctx.save();ctx.translate(rooms[lavaRoomIndex].start-game.cameraX,0);
@@ -1207,7 +1207,8 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     drawHorizontalPortal(480,-552,game.secretPhase!=='combat'||game.secretBattleCleared);
     drawHorizontalPortal(480,-4,true);
     ctx.restore();
-    // Secret combat chamber. Both vertical doors seal while its waves are active.
+
+    // Secret combat chamber: both doors stay closed while either wave is active.
     ctx.save();ctx.translate(rooms[lavaRoomIndex].start-game.cameraX,-1080);
     ctx.fillStyle='#1a2935';ctx.fillRect(0,0,960,540);drawBrickLayer(0,0,960,540,72,.82);
     ctx.fillStyle='#17232d';ctx.fillRect(0,0,960,42);ctx.fillRect(0,498,960,42);
@@ -1215,40 +1216,13 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     drawHorizontalPortal(480,2,game.secretBattleCleared);
     drawHorizontalPortal(480,538,game.secretPhase==='stair'||game.secretBattleCleared);
     ctx.restore();
-    // Reward chamber: the lower doorway always leads back to the cleared battle room.
+
+    // Reward chamber: its lower door returns to the cleared combat chamber.
     ctx.save();ctx.translate(rooms[lavaRoomIndex].start-game.cameraX,-1620);
     ctx.fillStyle='#162a3a';ctx.fillRect(0,0,960,540);drawBrickLayer(0,0,960,540,93,.82);
     ctx.fillStyle='#1a3040';ctx.fillRect(0,0,960,46);ctx.fillRect(0,494,960,46);
     drawCornerRoots(28,34,1,1,11,.8);drawCornerRoots(932,34,-1,1,12,.8);
     drawHorizontalPortal(480,538,true);
-    ctx.fillStyle='#07131e';ctx.fillRect(365,180,230,180);
-    ctx.strokeStyle='#6edfec';ctx.lineWidth=5;ctx.strokeRect(367,182,226,176);
-    ctx.fillStyle=game.secretRewardClaimed?'#355c68':'#204f66';ctx.fillRect(405,226,150,105);
-    ctx.fillStyle='#bdf7ff';ctx.fillRect(470,208,20,24);ctx.fillStyle='#8cefff';ctx.fillRect(450,192,60,10);
-    if(!game.secretRewardClaimed)drawCrystal(480,270,36,'#8cefff',.9);
-    else drawPixelText('MANTO OBTENIDO',480,310,15,'#a5f2ff',240,'center');
-    ctx.restore();
-    if(game.secretPhase==='reward'&&!game.secretRewardClaimed){
-      const d=dist(game.player.x,game.player.y,x,-1380);
-      if(d<130)drawPixelText('ATACA PARA RECOGER EL HECHIZO',480,-1190,13,'#d9faff',500,'center');
-    }
-    ctx.restore();
-    // Upper battle chamber.
-    ctx.save();ctx.translate(rooms[lavaRoomIndex].start-game.cameraX,-1080);
-    ctx.fillStyle='#1a2935';ctx.fillRect(0,0,960,540);drawBrickLayer(0,0,960,540,72,.82);
-    ctx.fillStyle='#17232d';ctx.fillRect(0,0,960,42);ctx.fillRect(0,498,960,42);
-    drawCornerRoots(28,32,1,1,7,.82);drawCornerRoots(932,32,-1,1,8,.82);drawCornerRoots(28,508,1,-1,9,.82);drawCornerRoots(932,508,-1,-1,10,.82);
-    ctx.fillStyle='#0b1722';ctx.fillRect(420,0,120,25);ctx.fillRect(420,515,120,25);
-    ctx.strokeStyle=game.secretBattleCleared?'#83efd8':'#566d7d';ctx.lineWidth=4;ctx.strokeRect(420,0,120,25);ctx.strokeRect(420,515,120,25);
-    if(game.secretBattleCleared)drawPixelText('HACIA EL HECHIZO',480,12,9,'#9ff1d5',130,'center');
-    drawPixelText('ESCALERAS',480,518,9,'#b4dce5',120,'center');
-    ctx.restore();
-    // Spell reward chamber.
-    ctx.save();ctx.translate(rooms[lavaRoomIndex].start-game.cameraX,-1620);
-    ctx.fillStyle='#162a3a';ctx.fillRect(0,0,960,540);drawBrickLayer(0,0,960,540,93,.82);
-    ctx.fillStyle='#1a3040';ctx.fillRect(0,0,960,46);ctx.fillRect(0,494,960,46);
-    drawCornerRoots(28,34,1,1,11,.8);drawCornerRoots(932,34,-1,1,12,.8);
-    ctx.fillStyle='#0b1722';ctx.fillRect(420,515,120,25);ctx.strokeStyle='#83efd8';ctx.lineWidth=4;ctx.strokeRect(420,515,120,25);
     ctx.fillStyle='#07131e';ctx.fillRect(365,180,230,180);
     ctx.strokeStyle='#6edfec';ctx.lineWidth=5;ctx.strokeRect(367,182,226,176);
     ctx.fillStyle=game.secretRewardClaimed?'#355c68':'#204f66';ctx.fillRect(405,226,150,105);
