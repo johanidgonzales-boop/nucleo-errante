@@ -229,7 +229,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     player: null, enemies: [], shots: [], enemyShots: [], hazards: [], particles: [], texts: [],
     roomCleared: [], roomEntered: [], introTimer: 0, shake: 0, kills: 0, bossDefeated: false,
     waveIndex: 1, waveDelay: 0, dialogue: null, elderX: 0, elderY: 346, elderMet: false,
-    progress: { xpUnlocked:false, totalXP:0, availableXP:0, levelXP:0, level:0, mana:0, manaMax:0, basicDamage:9.5, vitalityBought:false, pendingLevels:[] },
+    progress: { xpUnlocked:false, totalXP:0, availableXP:0,  level:0, mana:0, manaMax:0, basicDamage:9.5, vitalityBought:false, pendingLevels:[] },
     levelUpEvent:null, mobile:isTouchDevice()
   };
 
@@ -245,7 +245,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     game.particles = []; game.texts = []; game.roomCleared = Array(rooms.length).fill(false);
     game.roomEntered = Array(rooms.length).fill(false); game.kills = 0; game.bossDefeated = false;
     game.waveIndex=1; game.waveDelay=0; game.dialogue=null; game.elderMet=false;
-    game.progress={xpUnlocked:false,totalXP:0,availableXP:0,levelXP:0,level:0,mana:0,manaMax:0,basicDamage:9.5,vitalityBought:false,pendingLevels:[]}; game.levelUpEvent=null;
+    game.progress={xpUnlocked:false,totalXP:0,availableXP:0,levelXP:0,level:0,mana:0,manaMax:0,basicDamage:9.5,vitalityBought:false,vitality2Bought:false,pendingLevels:[]}; game.levelUpEvent=null;
     enterRoom(0); canvas.focus();
   }
 
@@ -396,9 +396,9 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   function awardExperience(e){
     if(!game.progress.xpUnlocked)return;
     const xp=XP_REWARDS[e.type]||0;if(!xp)return;
-    game.progress.totalXP+=xp;game.progress.availableXP+=xp;game.progress.levelXP+=xp;addText(e.x,e.y-e.r-25,'+'+xp+' EXP','#a9eaff',13);
-    while(game.progress.level<4&&game.progress.levelXP>=LEVEL_THRESHOLDS[game.progress.level]){
-      const from=game.progress.level,to=from+1,need=LEVEL_THRESHOLDS[from],rewards=[];game.progress.levelXP-=need;game.progress.level=to;
+    game.progress.totalXP+=xp;game.progress.availableXP+=xp;addText(e.x,e.y-e.r-25,'+'+xp+' EXP','#a9eaff',13);
+    while(game.progress.level<4&&game.progress.totalXP>=LEVEL_THRESHOLDS[game.progress.level]){
+      const from=game.progress.level,to=from+1,rewards=[];game.progress.level=to;
       if(to===1){game.progress.manaMax=50;game.progress.mana=50;rewards.push('tienes acceso a la magia ( barra de magia tiene 50 puntos)');}
       if(to===2){game.progress.basicDamage+=3;rewards.push('tu ataque básico hace más daño ( +3 )');}
       if(to===3){game.progress.basicDamage+=3;rewards.push('tu ataque básico hace más daño (+3)');}
@@ -1050,7 +1050,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.fillStyle = '#a8c2cc'; ctx.font = '10px system-ui'; ctx.fillText(`${Math.ceil(p.hp)} / ${p.maxHp}`, 29, 68);
     if(game.progress.xpUnlocked){
       panel(16,88,224,47,.82);ctx.textAlign='left';ctx.fillStyle='#d9eefa';ctx.font='bold 10px monospace';ctx.fillText('NIVEL '+game.progress.level,28,105);
-      ctx.fillStyle='#9bc9d7';ctx.fillText('SIG. NIVEL '+game.progress.levelXP+'/'+(game.progress.level<4?LEVEL_THRESHOLDS[game.progress.level]:'MÁX.'),28,120);
+      ctx.fillStyle='#9bc9d7';ctx.fillText('SIG. NIVEL '+game.progress.totalXP+'/'+(game.progress.level<4?LEVEL_THRESHOLDS[game.progress.level]:'MÁX.'),28,120);
       ctx.textAlign='right';ctx.fillStyle='#9ce7ff';ctx.fillText('PUNTOS '+game.progress.availableXP,228,105);
       ctx.textAlign='left';ctx.fillStyle='#90c8d8';ctx.fillText('EXP TOTAL '+game.progress.totalXP,28,132);
     }
@@ -1142,7 +1142,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(a==='firstMeeting'){game.elderMet=true;game.player.hp=game.player.maxHp;addText(game.player.x,game.player.y-42,'SALUD RESTAURADA','#87edff',15);openMainMenu();}
     else if(a==='vitality'){game.player.maxHp+=25;game.player.hp=Math.min(game.player.maxHp,game.player.hp+25);game.progress.vitalityBought=true;openUpgradeMenu();}
     else if(a==='unlockXP'){game.progress.xpUnlocked=true;openUpgradeMenu();}
-    else if(a==='vitality2'){game.progress.availableXP-=20;game.player.maxHp+=25;game.player.hp=Math.min(game.player.maxHp,game.player.hp+25);openUpgradeMenu();}
+    else if(a==='vitality2'){game.progress.availableXP-=20;game.progress.vitality2Bought=true;game.player.maxHp+=25;game.player.hp=Math.min(game.player.maxHp,game.player.hp+25);openUpgradeMenu();}
     else openUpgradeMenu();
   }
   function menuOptions(){
@@ -1151,13 +1151,13 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       {name:'Charlas',speaker:'Slime de agua anciano:',description:'Por definir',action:'locked',enabled:false}
     ];
     return [
-      {name:p.vitalityBought?'Vitalidad 2':'Vitalidad',speaker:'Slime de agua anciano:',description:p.vitalityBought?'Aumento de vida máxima':'La vitalidad es una característica de tu núcleo. La vida de un slime está definida por su núcleo.',action:p.vitalityBought?'vitality2':'vitality',enabled:true},
+      {name:p.vitalityBought?'Vitalidad 2':'Vitalidad',speaker:'Slime de agua anciano:',description:p.vitalityBought?'Aumento de vida máxima':'La vitalidad es una característica de tu núcleo. La vida de un slime está definida por su núcleo.',action:p.vitalityBought?'vitality2':'vitality',enabled:!p.vitalityBought||(!p.vitality2Bought&&p.availableXP>=20)},
       {name:p.xpUnlocked?'Mejorar magia':'Desbloquear magia',speaker:'Slime de agua anciano:',description:p.xpUnlocked?'aumenta en 25 puntos la barra de magia':'¿Mmm? ¿Un Slime Mago con la magia bloqueada?',action:p.xpUnlocked?'manaUpgrade':'unlockXP',enabled:!p.xpUnlocked||p.manaMax>0}
     ];
   }
   function moveMenuSelection(dir){if(!game.dialogue||game.dialogue.mode!=='menu')return;const n=menuOptions().length;game.dialogue.selected=(game.dialogue.selected+dir+n)%n;}
   function selectMenuOption(){
-    const d=game.dialogue;if(!d||d.mode!=='menu')return;const o=menuOptions()[d.selected];if(!o||!o.enabled)return;
+    const d=game.dialogue;if(!d||d.mode!=='menu')return;const o=menuOptions()[d.selected];if(!o)return;if(!o.enabled&&o.action!=='vitality2')return;if(o.action==='vitality2'&&game.progress.vitality2Bought)return;
     if(o.action==='upgrades'){openUpgradeMenu();return;}
     if(o.action==='vitality'){beginScript(VITALITY_DIALOGUE,'vitality');return;}
     if(o.action==='unlockXP'){beginScript(XP_UNLOCK_DIALOGUE,'unlockXP');return;}
