@@ -535,6 +535,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(game.state!=='playing'||!p||p.shotCd>0)return;
     if(game.roomIndex===elderRoomIndex&&game.secretPhase==='main'&&dist(p.x,p.y,game.elderX,game.elderY)<142){interactWithElder();return;}
     if(game.secretPhase==='reward'&&!game.secretRewardClaimed&&dist(p.x,p.y,game.roomsSecretX||rooms[lavaRoomIndex].start+480,-1350)<104){collectMantoReward();p.shotCd=.25;return;}
+    if(game.branchPhase==='frontReward'&&!game.explosionRewardClaimed&&dist(p.x,p.y,rooms[branchRewardIndex].start+480,270)<130){collectExplosionReward();p.shotCd=.25;return;}
     if(game.secretPhase==='main'&&game.roomIndex===lavaRoomIndex&&Math.abs(p.x-(rooms[lavaRoomIndex].start+480))<112&&p.y<86&&!game.hiddenDoorOpen){
       p.shotCd=.25;game.hiddenDoorHits=Math.min(7,game.hiddenDoorHits+1);
       burst(rooms[lavaRoomIndex].start+480,40,'#b5d8e6',6,60);
@@ -551,6 +552,27 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     dx/=d;dy/=d;p.facing=Math.atan2(dy,dx);p.shotCd=.235;p.castTime=.14;
     game.shots.push({x:p.x+dx*22,y:p.y+dy*22,vx:dx*590,vy:dy*590,r:7,damage:game.progress.basicDamage,life:1.15,color:'#91f4ff'});
     burst(p.x+dx*22,p.y+dy*22,'#7ce7f4',3,50);
+    if(game.spellSlots.includes('explosion')&&game.progress.manaMax>0&&game.progress.mana>=5){
+      game.progress.mana-=5;
+      const blastX=p.x+dx*58,blastY=p.y+dy*58,blastRadius=1.5*20;
+      for(const enemy of game.enemies){
+        if(!enemy.dead&&dist(blastX,blastY,enemy.x,enemy.y)<=blastRadius+enemy.r){
+          enemy.hp-=20;enemy.flash=.16;addText(enemy.x,enemy.y-enemy.r-8,'20','#ffc17c',14);
+          burst(enemy.x,enemy.y,'#ff9b4b',10,115);if(enemy.hp<=0)killEnemy(enemy);
+        }
+      }
+      game.particles.push({x:blastX,y:blastY,color:'#ffad57',size:22,life:.24,max:.24});
+      burst(blastX,blastY,'#ff9b4b',24,150);
+      addText(blastX,blastY-40,'EXPLOSIÓN','#ffd39a',13);
+    }
+  }
+
+  function collectExplosionReward(){
+    if(game.explosionRewardClaimed)return;
+    game.explosionRewardClaimed=true;
+    if(!game.spellsUnlocked.includes('explosion'))game.spellsUnlocked.push('explosion');
+    addText(game.player.x,game.player.y-46,'EXPLOSIÓN OBTENIDA','#ffbc70',17);
+    burst(game.player.x,game.player.y,'#ff9a4a',28,170);
   }
 
   function castSpell(slotIndex){
@@ -988,6 +1010,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       ctx.fillStyle='#19252c';ctx.fillRect(36,H-145,900,98);
       drawCornerRoots(28,30,1,1,idx,.9);drawCornerRoots(932,30,-1,1,idx+1,.9);
       drawDoor(0,H*.5,true,true);
+      if(game.branchPhase==='frontReward'&&!game.explosionRewardClaimed&&dist(game.player.x,game.player.y,room.start+480,270)<145)drawPixelText('ATACA PARA RECOGER EXPLOSIÓN',480,420,12,'#ffe0ad',400,'center');
       ctx.fillStyle='#101b25';ctx.fillRect(355,160,250,210);ctx.strokeStyle='#d18b4c';ctx.lineWidth=5;ctx.strokeRect(357,162,246,206);
       ctx.fillStyle='#543d36';ctx.fillRect(395,218,170,120);ctx.fillStyle='#9c653f';ctx.fillRect(414,240,132,78);
       if(!game.explosionRewardClaimed){drawCrystal(480,270,42,'#ff9a4a',.95);drawPixelText('EXPLOSIÓN',480,340,13,'#ffe2ad',180,'center');}
@@ -1496,7 +1519,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       roomCleared:game.roomCleared.slice(),roomEntered:game.roomEntered.slice(),mapDiscovered:game.mapDiscovered.slice(),
       progress:{...game.progress,pendingLevels:[]},secretMapDiscovered:{...game.secretMapDiscovered},kills:game.kills,bossDefeated:game.bossDefeated,elderMet:game.elderMet,
       hiddenDoorHits:game.hiddenDoorHits,hiddenDoorOpen:game.hiddenDoorOpen,secretBattleCleared:game.secretBattleCleared,
-      secretRewardClaimed:game.secretRewardClaimed,spellsUnlocked:game.spellsUnlocked.slice(),spellSlots:game.spellSlots.slice()};
+      secretRewardClaimed:game.secretRewardClaimed,explosionRewardClaimed:game.explosionRewardClaimed,spellsUnlocked:game.spellsUnlocked.slice(),spellSlots:game.spellSlots.slice()};
   }
   function saveGameToSlot(slot){
     if(game.roomIndex!==elderRoomIndex||game.state!=='dialogue')return false;
@@ -1510,7 +1533,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     game.mapDiscovered=Array.from({length:rooms.length},(_,i)=>!!data.mapDiscovered?.[i]);
     game.progress={...game.progress,...data.progress,pendingLevels:[]};game.kills=data.kills||0;game.bossDefeated=!!data.bossDefeated;game.elderMet=!!data.elderMet;
     game.hiddenDoorHits=data.hiddenDoorHits||0;game.hiddenDoorOpen=!!data.hiddenDoorOpen;game.secretPhase='main';
-    game.secretBattleCleared=!!data.secretBattleCleared;game.secretRewardClaimed=!!data.secretRewardClaimed;
+    game.secretBattleCleared=!!data.secretBattleCleared;game.secretRewardClaimed=!!data.secretRewardClaimed;game.explosionRewardClaimed=!!data.explosionRewardClaimed;
     game.secretMapDiscovered={stairs:!!(data.secretMapDiscovered?.stairs||data.secretBattleCleared||data.secretRewardClaimed),combat:!!(data.secretMapDiscovered?.combat||data.secretBattleCleared||data.secretRewardClaimed),reward:!!(data.secretMapDiscovered?.reward||data.secretRewardClaimed)};
     game.spellsUnlocked=Array.isArray(data.spellsUnlocked)?data.spellsUnlocked.slice():[];
     game.spellSlots=Array.isArray(data.spellSlots)?data.spellSlots.slice(0,2):[null,null];
@@ -2019,7 +2042,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
         if(selected&&nucleusCursorImage.complete&&nucleusCursorImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(nucleusCursorImage,205,y-17,30,30);}
         else if(selected){ctx.fillStyle='#65e9ff';ctx.fillRect(215,y-5,14,14);}
         drawPixelText('HECHIZO '+(i+1),255,y,17,selected?'#fff4bd':'#effaff',180);
-        drawPixelText(spell==='manto'?'MANTO DE PROTECCIÓN':'Ranura vacía',490,y,15,spell?'#8cefff':'#8799a6',270);
+        drawPixelText(spell==='manto'?'MANTO DE PROTECCIÓN':spell==='explosion'?'EXPLOSIÓN':'Ranura vacía',490,y,15,spell?'#8cefff':'#8799a6',270);
       }
       ctx.fillStyle='#536b7c';ctx.fillRect(220,300,520,2);
       drawPixelText('ESCOGE UN HECHIZO PARA EQUIPAR',480,330,14,'#b9dce8',470,'center');
@@ -2028,7 +2051,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       if(available.length){
         if(spellRowSelected&&nucleusCursorImage.complete&&nucleusCursorImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(nucleusCursorImage,245,365,30,30);}
         else if(spellRowSelected){ctx.fillStyle='#65e9ff';ctx.fillRect(254,373,14,14);}
-        drawPixelText(available[0]==='manto'?'Manto de Protección':available[0],295,384,17,spellRowSelected?'#fff4bd':'#8cefff',390);
+        drawPixelText(available[0]==='manto'?'Manto de Protección':available[0]==='explosion'?'Explosión':available[0],295,384,17,spellRowSelected?'#fff4bd':'#8cefff',390);
       }else{
         drawPixelText('NO HAY HECHIZOS DISPONIBLES',480,384,14,'#7f94a4',430,'center');
       }
