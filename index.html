@@ -10,7 +10,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Núcleo Errante — Demo 0.5</title>
+  <title>Núcleo Errante — Demo 0.5.1</title>
   <style>
 :root {
   color-scheme: dark;
@@ -152,7 +152,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     <header class="topbar">
       <div class="brand"><span class="brand-mark">✦</span><span>NÚCLEO ERRANTE</span></div>
       <div class="topbar-tools">
-        <div class="version">DEMO 0.5 · MÓVIL + PC</div>
+        <div class="version">DEMO 0.5.1 · MÓVIL + PC</div>
         <button id="fullscreen-btn" class="fullscreen-button" type="button" aria-label="Pantalla completa" title="Pantalla completa">⛶</button>
       </div>
     </header>
@@ -1182,13 +1182,15 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ];
     return [
       {name:p.vitalityBought?'Vitalidad 2':'Vitalidad',speaker:'Slime de agua anciano:',description:p.vitalityBought?'Aumento de vida máxima':'La vitalidad es una característica de tu núcleo. La vida de un slime está definida por su núcleo.',action:p.vitalityBought?'vitality2':'vitality',enabled:!p.vitalityBought||(!p.vitality2Bought&&p.availableXP>=20)},
-      {name:p.xpUnlocked?'Mejorar magia':'Desbloquear magia',speaker:'Slime de agua anciano:',description:p.xpUnlocked?'aumenta en 25 puntos la barra de magia':'¿Mmm? ¿Un Slime Mago con la magia bloqueada?',action:p.xpUnlocked?'manaUpgrade':'unlockXP',enabled:!p.xpUnlocked||p.manaMax>0}
+      {name:p.xpUnlocked?'Mejorar magia':'Desbloquear magia',speaker:'Slime de agua anciano:',description:p.xpUnlocked?'aumenta en 25 puntos la barra de magia':'¿Mmm? ¿Un Slime Mago con la magia bloqueada?',action:p.xpUnlocked?'manaUpgrade':'unlockXP',enabled:!p.xpUnlocked||p.manaMax>0},
+      {name:'Volver',speaker:'Slime de agua anciano:',description:'Regresar al menú anterior.',action:'back',enabled:true}
     ];
   }
   function moveMenuSelection(dir){if(!game.dialogue||game.dialogue.mode!=='menu')return;const n=menuOptions().length;game.dialogue.selected=(game.dialogue.selected+dir+n)%n;}
   function selectMenuOption(){
     const d=game.dialogue;if(!d||d.mode!=='menu')return;const o=menuOptions()[d.selected];if(!o)return;if(!o.enabled&&o.action!=='vitality2')return;if(o.action==='vitality2'&&game.progress.vitality2Bought)return;
     if(o.action==='exit'){leaveElderDialogue();return;}
+    if(o.action==='back'){openMainMenu();return;}
     if(o.action==='upgrades'){openUpgradeMenu();return;}
     if(o.action==='vitality'){beginScript(VITALITY_DIALOGUE,'vitality');return;}
     if(o.action==='unlockXP'){beginScript(XP_UNLOCK_DIALOGUE,'unlockXP');return;}
@@ -1268,7 +1270,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.fillStyle = '#a9c0ca'; ctx.font = '11px system-ui';
     ctx.fillText('WASD mover  ·  Ratón disparar  ·  ESPACIO dash', 480, 455);
     ctx.fillStyle = '#66808e'; ctx.font = '9px system-ui'; ctx.fillText('Derrota a las criaturas, cruza las salas y enfrenta al guardián.', 480, 475);
-    ctx.fillText('Demo 0.5 · Fuente, diálogos y controles ajustables.', 480, 503);
+    ctx.fillText('Demo 0.5.1 · Menú de mejoras con navegación de regreso.', 480, 503);
   }
 
   function drawOverlay(title, subtitle, buttonTitle) {
