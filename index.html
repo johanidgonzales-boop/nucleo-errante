@@ -184,7 +184,10 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
   const playerDirectionIndex = { right: 0, down_right: 1, down: 2, down_left: 3, left: 4, up_left: 5, up: 6, up_right: 7 };
   const playerBodySheet = new Image();
-  playerBodySheet.src = './assets/slime_mago_cuerpo_8dir.png';
+  fetch('./assets/slime_mago_cuerpo_8dir.png.b64')
+    .then(response => { if (!response.ok) throw new Error('No se pudo cargar el atlas del Slime Mago'); return response.text(); })
+    .then(encoded => { playerBodySheet.src = 'data:image/png;base64,' + encoded.trim(); })
+    .catch(() => { /* Fallback: se conserva el dibujo procedural si el atlas no está disponible. */ });
   function directionFromVector(dx, dy) {
     const angle = Math.atan2(dy, dx);
     const clockwise = Math.round(angle / (Math.PI / 4));
@@ -280,7 +283,6 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     });
     game.waveIndex = waveNumber;
     game.waveDelay = 0;
-    if (waveNumber > 1) addText(room.start + 480, 126, 'OLEADA ' + waveNumber + '/' + room.waves, '#9feeff', 17);
   }
 
   function updateWaveTransition(dt) {
@@ -762,7 +764,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     const glowColors = ['#65cbdc', '#e78a4a', '#9bcf61', '#b39be9'];
     const glowPoints = [[112, 84], [848, 84], [112, H - 84], [848, H - 84]];
     const glow = glowPoints[idx % glowPoints.length];
-    drawRootGlow(glow[0], glow[1], glowColors[idx]);
+    drawRootGlow(glow[0], glow[1], glowColors[idx % glowColors.length]);
     // The small crystals remain secondary; root light is the environmental source.
     if (idx === 1) drawCrystal(145, 98, 19, '#df7240', .35);
     else if (idx === 2) drawCrystal(825, 100, 21, '#73b95a', .32);
