@@ -256,7 +256,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     game.cameraX = room.start; game.cameraTargetX = room.start;
     game.enemies = []; game.enemyShots = []; game.hazards = []; game.shots = [];
     game.roomEntered[index]=true; game.introTimer=2.15; game.waveIndex=1; game.waveDelay=0;
-    if(room.kind==='fountain'){game.enemies=[];game.enemyShots=[];game.hazards=[];game.roomCleared[index]=true;game.elderX=room.start+480;game.elderY=346;}
+    if(room.kind==='fountain'){game.enemies=[];game.enemyShots=[];game.hazards=[];game.roomCleared[index]=true;game.elderX=room.start+480;game.elderY=346;if(game.elderMet&&game.player.hp<game.player.maxHp){game.player.hp=game.player.maxHp;addText(game.player.x,game.player.y-42,'SALUD RESTAURADA','#87edff',15);}}
     else spawnRoomWave(index,1);
     if(index===0)addText(room.start+470,125,'RASTROS DE UNA EXPEDICIÓN','#8fdce8',16);
   }
