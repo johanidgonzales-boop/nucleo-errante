@@ -35,7 +35,7 @@ body { min-height: 100svh; display: grid; place-items: center; overflow: hidden;
 canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; outline: none; touch-action: none; }
 .bottombar { font-size: 10px; letter-spacing: .08em; }
 #touch-ui { display: none; position: absolute; inset: 0; pointer-events: none; user-select:none; -webkit-user-select:none; }
-#touch-ui.joystick-auto-hide .stick:not(.active) { opacity: 0 !important; visibility: hidden; pointer-events: none; }
+#touch-ui.joystick-auto-hide .stick:not(.active) { opacity: 0 !important; visibility: visible; pointer-events: auto; }
 #touch-ui.controls-paused .stick, #touch-ui.controls-paused .touch-actions { visibility: hidden; pointer-events: none; }
 .stick, .touch-button { transition: opacity .14s ease, visibility .14s ease; }
 
