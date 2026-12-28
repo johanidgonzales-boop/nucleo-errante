@@ -262,6 +262,10 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     rooms.push({...room,start:rooms.length*960,kind:room.kind||'combat',mapPosition:room.mapPosition||{x:rooms.length,y:0}});
     if(i<mainRooms.length-1)rooms.push({start:rooms.length*960,kind:'tunnel',name:'TÚNEL DE RAÍCES',subtitle:'Un paso estrecho entre cámaras',enemies:[],waves:1,color:'#17232d'});
   });
+  const branchHubIndex=rooms.length;
+  rooms.push({start:rooms.length*960,kind:'branchHub',name:'JUNTA DE RAÍCES',subtitle:'Tres caminos se abren entre las raíces',enemies:[],waves:1,color:'#263943',mapPosition:{x:rooms.length,y:0}});
+  const branchRewardIndex=rooms.length;
+  rooms.push({start:rooms.length*960,kind:'branchSpellReward',name:'SANTUARIO DEL ESTALLIDO',subtitle:'Un cristal aguarda en el pedestal',enemies:[],waves:1,color:'#3c302a',mapPosition:{x:rooms.length,y:0}});
   const elderRoomIndex=rooms.findIndex(r=>r.kind==='fountain');
   const lavaRoomIndex=rooms.findIndex(r=>r.name==='GALERÍA ÍGNEA');
 
@@ -276,6 +280,9 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     levelUpEvent:null,pausePage:'menu',pauseSelected:0,mobile:isTouchDevice(),titleSelected:0,
     cameraY:0,cameraTargetY:0,mapDiscovered:[],secretMapDiscovered:{stairs:false,combat:false,reward:false},selectedSlot:0,activeSaveSlot:0,titlePage:'home',titleAction:'new',titleMenuSelected:0,titleOverwriteSlot:null,
     hiddenDoorHits:0,hiddenDoorOpen:false,secretPhase:'main',secretWaveIndex:1,secretWaveDelay:0,secretBattleCleared:false,secretRewardClaimed:false,
+    branchPhase:'none',branchWaveIndex:1,branchWaveDelay:0,branchFlags:{upperBattle:false,orangeBoss:false,lowerBattle1:false,lowerBattle2:false},
+    branchMapDiscovered:{upperStairs:false,upperBattle:false,orangeBoss:false,lowerStairs:false,lowerBattle1:false,lowerTransition:false,lowerBattle2:false},
+    explosionRewardClaimed:false,demoNoticeShown:false,elderChatDeepRootsDone:false,elderChatWhyDone:false,elderChatSpellHintDone:false,
     spellsUnlocked:[],spellSlots:[null,null],spellMenuStage:'available',spellMenuSelected:0,saveMenuSelected:0
   };
 
@@ -317,11 +324,15 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     game.kills=0;game.bossDefeated=false;game.waveIndex=1;game.waveDelay=0;game.dialogue=null;game.elderMet=false;
     game.progress={xpUnlocked:false,totalXP:0,availableXP:0,level:0,mana:0,manaMax:0,manaRegenUnlocked:false,manaRegenTimer:0,manaUpgradeBought:false,basicDamage:9.5,vitalityBought:false,vitality2Bought:false,pendingLevels:[]};
     game.hiddenDoorHits=0;game.hiddenDoorOpen=false;game.secretPhase='main';game.secretWaveIndex=1;game.secretWaveDelay=0;game.secretBattleCleared=false;game.secretRewardClaimed=false;
+    game.branchPhase='none';game.branchWaveIndex=1;game.branchWaveDelay=0;game.branchFlags={upperBattle:false,orangeBoss:false,lowerBattle1:false,lowerBattle2:false};
+    game.branchMapDiscovered={upperStairs:false,upperBattle:false,orangeBoss:false,lowerStairs:false,lowerBattle1:false,lowerTransition:false,lowerBattle2:false};
+    game.explosionRewardClaimed=false;game.demoNoticeShown=false;
+    game.elderChatDeepRootsDone=false;game.elderChatWhyDone=false;game.elderChatSpellHintDone=false;
     game.spellsUnlocked=[];game.spellSlots=[null,null];game.activeSaveSlot=slotIndex;game.levelUpEvent=null;game.elderMet=false;game.titlePage='home';
     enterRoom(0);canvas.focus();
   }
 
-  function enterRoom(index,fromRight=false) {
+  function enterRoom(index,fromRight=false){
     game.roomIndex=index;
     const room=rooms[index];
     game.player.x=room.start+(fromRight?845:115);game.player.y=H*.5;game.player.vx=0;game.player.vy=0;game.player.dashTime=0;
@@ -331,12 +342,24 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(room.kind==='fountain'){
       game.roomCleared[index]=true;game.enemies=[];game.enemyShots=[];game.hazards=[];
       game.elderX=room.start+480;game.elderY=346;
+      game.branchPhase='none';
       if(game.elderMet&&game.player.hp<game.player.maxHp){game.player.hp=game.player.maxHp;addText(game.player.x,game.player.y-42,'SALUD RESTAURADA','#87edff',15);}
     }else if(room.kind==='tunnel'){
-      game.roomCleared[index]=true;game.enemies=[];game.enemyShots=[];game.hazards=[];
+      game.roomCleared[index]=true;game.enemies=[];game.enemyShots=[];game.hazards=[];game.branchPhase='none';
+    }else if(room.kind==='branchHub'){
+      game.roomCleared[index]=true;game.branchPhase='hub';game.branchMapDiscovered.hub=true;
+      game.enemies=[];game.enemyShots=[];game.hazards=[];
+    }else if(room.kind==='branchSpellReward'){
+      game.roomCleared[index]=true;game.branchPhase='frontReward';game.branchMapDiscovered.frontReward=true;
+      game.enemies=[];game.enemyShots=[];game.hazards=[];
     }else if(game.roomCleared[index]){
       game.enemies=[];game.enemyShots=[];game.hazards=[];
-    }else spawnRoomWave(index,1);
+      if(index===branchHubIndex)game.branchPhase='hub';
+      else if(index===branchRewardIndex)game.branchPhase='frontReward';
+      else if(game.branchPhase==='frontReward'||game.branchPhase==='hub')game.branchPhase='none';
+    }else{
+      game.branchPhase='none';spawnRoomWave(index,1);
+    }
     if(index===0&&!fromRight)addText(room.start+470,125,'RASTROS DE UNA EXPEDICIÓN','#8fdce8',16);
   }
 
@@ -1374,6 +1397,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   ];
   function beginScript(lines,afterKey){input.fireHeld=false;input.touchFire=false;input.dashPressed=false;game.dialogue={mode:'script',lines,index:0,visible:0,afterKey};game.state='dialogue';}
   function openMainMenu(){game.dialogue={mode:'menu',page:'main',selected:0,navCooldown:0};game.state='dialogue';}
+  function openCharlaMenu(){game.dialogue={mode:'menu',page:'charlas',selected:0,navCooldown:0};game.state='dialogue';}
   function openUpgradeMenu(){game.dialogue={mode:'menu',page:'upgrades',selected:0,navCooldown:0};game.state='dialogue';}
   function interactWithElder(){if(game.roomIndex!==elderRoomIndex||game.state!=='playing')return;if(!game.elderMet)beginScript(FIRST_ELDER_MEETING,'firstMeeting');else openMainMenu();}
   function leaveElderDialogue(){
@@ -1389,6 +1413,10 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     else if(a==='vitality2'){game.progress.availableXP-=20;game.progress.vitality2Bought=true;game.player.maxHp+=25;game.player.hp=Math.min(game.player.maxHp,game.player.hp+25);openUpgradeMenu();}
     else if(a==='manaUpgrade'){game.progress.availableXP-=20;game.progress.manaMax+=25;game.progress.mana=Math.min(game.progress.manaMax,game.progress.mana+25);game.progress.manaRegenUnlocked=true;game.progress.manaUpgradeBought=true;game.progress.manaRegenTimer=0;openUpgradeMenu();}
     else if(a==='savedGame'){openMainMenu();}
+    else if(a==='chatDeepRoots'){game.elderChatDeepRootsDone=true;openCharlaMenu();}
+    else if(a==='chatWhy'){game.elderChatWhyDone=true;openCharlaMenu();}
+    else if(a==='chatSpellHint'){game.elderChatSpellHintDone=true;openCharlaMenu();}
+    else if(a==='backToCharla'){openCharlaMenu();}
     else openUpgradeMenu();
   }
 
@@ -1429,9 +1457,14 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     const p=game.progress;
     if(game.dialogue.page==='main')return [
       {name:'Mejoras',speaker:'Slime de agua anciano:',description:'Puedo ayudarte para que cumplas tu objetivo sin morir en el intento',action:'upgrades',enabled:true},
-      {name:'Charlas',speaker:'Slime de agua anciano:',description:'Por definir',action:'locked',enabled:false},
+      {name:'Charlas',speaker:'Slime de agua anciano:',description:'Conoce más sobre las raíces y los habitantes del gran árbol.',action:'charlas',enabled:true},
       {name:'Guardar',speaker:'Slime de agua anciano:',description:'Guarda tu expedición en una de las tres ranuras.',action:'save',enabled:true},
       {name:'Salir',speaker:'Slime de agua anciano:',description:'Volver a la expedición.',action:'exit',enabled:true}
+    ];
+    if(game.dialogue.page==='charlas')return [
+      {name:game.elderChatDeepRootsDone?'Ubicación de hechizo':'¿Cómo llegar a lo más profundo de las raíces?',speaker:'',description:'',action:game.elderChatDeepRootsDone?(game.elderChatSpellHintDone?'chatSpellHintDone':'chatSpellHint'):'chatDeepRoots',enabled:!game.elderChatDeepRootsDone||!game.elderChatSpellHintDone},
+      {name:'¿Por qué estás aquí?',speaker:'',description:'',action:'chatWhy',enabled:!game.elderChatWhyDone},
+      {name:'Volver',speaker:'Slime de agua anciano:',description:'Regresar al menú principal.',action:'backMain',enabled:true}
     ];
     if(game.dialogue.page==='saveSlots')return [0,1,2].map(i=>{
       const data=getSavedSlot(i);
@@ -1449,7 +1482,34 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     const d=game.dialogue;if(!d||d.mode!=='menu')return;
     const o=menuOptions()[d.selected];if(!o||!o.enabled)return;
     if(o.action==='exit'){leaveElderDialogue();return;}
-    if(o.action==='back'||o.action==='backMain'){openMainMenu();return;}
+    if(o.action==='back'){openMainMenu();return;}
+    if(o.action==='backMain'){openMainMenu();return;}
+    if(o.action==='charlas'){openCharlaMenu();return;}
+    if(o.action==='chatDeepRoots'){
+      beginScript([
+        {speaker:'Slime de agua anciano:',text:'Para llegar a lo más profundo debes pasar por las 7 secciones del gran árbol'},
+        {speaker:'Slime de agua anciano:',text:'Ahora mismo estás en la séptima sección'},
+        {speaker:'Slime de agua anciano:',segments:[{text:'El anillo de los Anhelos',color:'#ef5350'}]},
+        {speaker:'Slime de agua anciano:',text:'Debo advertirte que cada anillo tiene su propio guardián que custodia la salida'},
+        {speaker:'Slime mago:',text:'Sí, tenía entendido que cada anillo o sección está custodiado por un súper slime, ¿no?'},
+        {speaker:'Slime mago:',text:'Pero acabo de derrotar a uno, ¿entonces ya estoy en el sexto anillo?'},
+        {speaker:'Slime de agua anciano:',text:'Sí, es cierto, derrotaste a uno, pero el que custodia la salida al sexto anillo es mucho más poderoso, ya que entre ellos también existe una jerarquía'}
+      ],'chatDeepRoots');return;
+    }
+    if(o.action==='chatWhy'){
+      beginScript([
+        {speaker:'Slime de agua anciano:',text:'Bueno e viajado por todos los anillos'},
+        {speaker:'Slime de agua anciano:',text:'E conocido a muchos slimes y humanos'},
+        {speaker:'Slime de agua anciano:',text:'Ahora solo quiero relajarme ya que los anillos interiores están hecho un caos'}
+      ],'chatWhy');return;
+    }
+    if(o.action==='chatSpellHint'){
+      beginScript([
+        {speaker:'Slime de agua anciano:',text:'En la sala Galería Ígnea, dirígete justo a la mitad. Hay una puerta oculta; golpea la cantidad de anillos que existe en el gran árbol'},
+        {speaker:'Slime de agua anciano:',text:'Todo el cristal que se encuentra en la última sala siguiendo el camino'}
+      ],'chatSpellHint');return;
+    }
+    if(o.action==='chatWhyDone'||o.action==='chatSpellHintDone')return;
     if(o.action==='upgrades'){openUpgradeMenu();return;}
     if(o.action==='save'){openSaveSlotsMenu();return;}
     if(o.action==='saveSlot'){
@@ -1492,6 +1552,18 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(speaker){drawPixelText(speaker,48,y,17,'#f3f3ff',550);y+=30;}
     wrapDialogue(text,550).forEach((line,i)=>drawPixelText(line,48,y+i*23,17,color,550));
   }
+  function drawDialogueSegments(speaker,segments){
+    let y=354;if(speaker){drawPixelText(speaker,48,y,17,'#f3f3ff',550);y+=30;}
+    ctx.font='17px monospace';let x=48;
+    for(const seg of segments){
+      const words=seg.text.match(/\s+|[^\s]+/g)||[];
+      for(const word of words){
+        const width=ctx.measureText(word).width;
+        if(x+width>598&&x>48){x=48;y+=23;}
+        ctx.fillStyle=seg.color||'#f1f3ff';ctx.fillText(word,x,y+15);x+=width;
+      }
+    }
+  }
   function drawWaterElderInRoom(){
     const x=game.elderX-game.cameraX;if(elderImage.complete&&elderImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(elderImage,x-158,game.elderY-91,316,178);}
     else drawBlob(x,game.elderY,190,['#168bd0','#56d8ed','#0644b9'],'water',game.time,0,false);
@@ -1504,7 +1576,9 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     else drawBlob(480,160,190,['#168bd0','#56d8ed','#0644b9'],'water',game.time,0,false);
     drawPixelFrame(18,294,620,228);drawPixelFrame(652,294,290,228);const d=game.dialogue;
     if(d.mode==='script'){
-      const l=d.lines[d.index];drawDialogueText(l.speaker,l.text.slice(0,Math.floor(d.visible)),l.color||'#f1f3ff');
+      const l=d.lines[d.index];
+      if(l.segments)drawDialogueSegments(l.speaker,l.segments.slice(0).map(seg=>({...seg,text:seg.text.slice(0,Math.floor(d.visible))})));
+      else drawDialogueText(l.speaker,l.text.slice(0,Math.floor(d.visible)),l.color||'#f1f3ff');
       ctx.fillStyle='#dce7ff';ctx.font='bold 13px monospace';ctx.textAlign='right';ctx.fillText('▼',614,497);
     }else{
       const opts=menuOptions(),o=opts[d.selected];drawDialogueText(o.speaker,o.description);
