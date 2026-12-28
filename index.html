@@ -974,6 +974,26 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       if(fountainImage.complete&&fountainImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(fountainImage,0,0,960,H);}
       drawDoor(0,H*.5,idx===0?game.roomCleared[idx]:isRoomConnectionOpen(idx-1),true);drawDoor(930,H*.5,isRoomConnectionOpen(idx),false);ctx.restore();return;
     }
+    if(room.kind==='branchHub'){
+      ctx.fillStyle='#243640';ctx.fillRect(0,0,960,H);drawBrickLayer(36,48,888,394,idx+18,.78);
+      ctx.fillStyle='#18242c';ctx.fillRect(36,H-145,900,98);
+      for(let x=40;x<934;x+=42){ctx.fillStyle=(x/42)%3?'#27353d':'#34434a';ctx.fillRect(x+1,H-139,39,82);ctx.strokeStyle='#0b151c88';ctx.strokeRect(x+.5,H-139,41,84);}
+      drawCornerRoots(28,30,1,1,idx,.9);drawCornerRoots(932,30,-1,1,idx+1,.9);drawCornerRoots(28,H-30,1,-1,idx+2,.9);drawCornerRoots(932,H-30,-1,-1,idx+3,.9);
+      drawDoor(0,H*.5,isRoomConnectionOpen(idx-1),true);drawDoor(930,H*.5,isRoomConnectionOpen(idx),false);
+      drawHorizontalPortal(480,2,true);drawHorizontalPortal(480,H-2,true);
+      drawCrystal(480,270,24,'#79c9d8',.25);ctx.restore();return;
+    }
+    if(room.kind==='branchSpellReward'){
+      ctx.fillStyle='#302b2b';ctx.fillRect(0,0,960,H);drawBrickLayer(36,48,888,394,idx+27,.76);
+      ctx.fillStyle='#19252c';ctx.fillRect(36,H-145,900,98);
+      drawCornerRoots(28,30,1,1,idx,.9);drawCornerRoots(932,30,-1,1,idx+1,.9);
+      drawDoor(0,H*.5,true,true);
+      ctx.fillStyle='#101b25';ctx.fillRect(355,160,250,210);ctx.strokeStyle='#d18b4c';ctx.lineWidth=5;ctx.strokeRect(357,162,246,206);
+      ctx.fillStyle='#543d36';ctx.fillRect(395,218,170,120);ctx.fillStyle='#9c653f';ctx.fillRect(414,240,132,78);
+      if(!game.explosionRewardClaimed){drawCrystal(480,270,42,'#ff9a4a',.95);drawPixelText('EXPLOSIÓN',480,340,13,'#ffe2ad',180,'center');}
+      else{drawCrystal(480,270,28,'#9b734b',.35);drawPixelText('HECHIZO OBTENIDO',480,340,12,'#d6b88e',220,'center');}
+      ctx.restore();return;
+    }
     ctx.fillStyle=room.color;ctx.fillRect(0,0,960,H);
     // Brick walls form the chamber backdrop; stone remains visible in the lower floor.
     drawBrickLayer(36, 48, 900, 394, idx, .64);
@@ -1218,6 +1238,56 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     }
   }
 
+  function drawBranchStairwell(yTop,seed,topOpen,bottomOpen){
+    const x=rooms[branchHubIndex].start-game.cameraX;
+    ctx.save();ctx.translate(x,yTop);
+    ctx.fillStyle='#111c27';ctx.fillRect(0,0,960,540);drawBrickLayer(0,0,960,540,seed,.84);
+    ctx.fillStyle='#243a47';ctx.fillRect(355,0,250,540);
+    ctx.fillStyle='#172631';ctx.fillRect(405,0,150,540);
+    for(let y=10;y<535;y+=34){
+      ctx.fillStyle=y%68?'#48616d':'#607783';ctx.fillRect(405,y,150,8);
+      ctx.fillStyle='#182731';ctx.fillRect(405,y+8,150,8);
+      ctx.fillStyle='#718994';ctx.fillRect(413,y+1,134,2);
+    }
+    drawCornerRoots(24,24,1,1,seed,.72);drawCornerRoots(936,24,-1,1,seed+1,.72);
+    drawCornerRoots(24,516,1,-1,seed+2,.72);drawCornerRoots(936,516,-1,-1,seed+3,.72);
+    drawHorizontalPortal(480,2,topOpen);drawHorizontalPortal(480,538,bottomOpen);
+    ctx.restore();
+  }
+  function drawBranchCombatChamber(yTop,seed,topOpen,bottomOpen,color){
+    const x=rooms[branchHubIndex].start-game.cameraX;
+    ctx.save();ctx.translate(x,yTop);
+    ctx.fillStyle=color;ctx.fillRect(0,0,960,540);drawBrickLayer(36,42,888,456,seed,.8);
+    ctx.fillStyle='#18242c';ctx.fillRect(36,395,888,98);
+    for(let xx=40;xx<934;xx+=42){for(let yy=401;yy<488;yy+=24){const n=(Math.floor(xx/42)*11+Math.floor(yy/24)*7+seed*19)%6;ctx.fillStyle=n===0?'#34434a':n===1?'#1c2a32':'#27353d';ctx.fillRect(xx+1,yy+1,39,21);ctx.strokeStyle='#0b151c88';ctx.strokeRect(xx+.5,yy+.5,41,23);}}
+    drawCornerRoots(28,30,1,1,seed,.92);drawCornerRoots(932,30,-1,1,seed+1,.92);
+    drawCornerRoots(28,510,1,-1,seed+2,.92);drawCornerRoots(932,510,-1,-1,seed+3,.92);
+    drawRootGlow(110,84,seed%2?'#e78a4a':'#b39be9');
+    drawHorizontalPortal(480,2,topOpen);drawHorizontalPortal(480,538,bottomOpen);
+    ctx.restore();
+  }
+  function drawBranchArea(){
+    if(game.branchMapDiscovered.upperStairs||game.branchMapDiscovered.upperBattle||game.branchMapDiscovered.orangeBoss){
+      drawBranchStairwell(-540,51,game.branchFlags.upperBattle,true);
+      if(game.branchMapDiscovered.upperBattle)drawBranchCombatChamber(-1080,52,game.branchFlags.upperBattle,game.branchFlags.upperBattle,'#2e3342');
+      if(game.branchMapDiscovered.orangeBoss)drawBranchCombatChamber(-1620,53,false,game.branchFlags.orangeBoss,'#3a302a');
+    }
+    if(game.branchMapDiscovered.lowerStairs||game.branchMapDiscovered.lowerBattle1||game.branchMapDiscovered.lowerTransition||game.branchMapDiscovered.lowerBattle2){
+      drawBranchStairwell(540,61,false,true);
+      if(game.branchMapDiscovered.lowerBattle1)drawBranchCombatChamber(1080,62,game.branchFlags.lowerBattle1,game.branchFlags.lowerBattle1,'#3a3029');
+      if(game.branchMapDiscovered.lowerTransition){
+        const x=rooms[branchHubIndex].start-game.cameraX;ctx.save();ctx.translate(x,1620);
+        ctx.fillStyle='#101923';ctx.fillRect(0,0,960,540);drawBrickLayer(0,0,960,540,63,.82);
+        ctx.fillStyle='#243944';ctx.fillRect(390,0,180,540);
+        for(let y=16;y<530;y+=40){ctx.fillStyle='#4b626d';ctx.fillRect(390,y,180,8);ctx.fillStyle='#1b2a33';ctx.fillRect(390,y+8,180,8);}
+        drawCornerRoots(25,24,1,1,64,.7);drawCornerRoots(935,24,-1,1,65,.7);
+        drawCornerRoots(25,516,1,-1,66,.7);drawCornerRoots(935,516,-1,-1,67,.7);
+        drawHorizontalPortal(480,2,true);drawHorizontalPortal(480,538,true);ctx.restore();
+      }
+      if(game.branchMapDiscovered.lowerBattle2)drawBranchCombatChamber(2160,68,game.branchFlags.lowerBattle2,false,'#392c2b');
+    }
+  }
+
   function drawWorld() {  function drawSecretArea(){
     if(!game.hiddenDoorOpen)return;
     const x=rooms[lavaRoomIndex].start+480;
@@ -1265,7 +1335,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.save();ctx.translate(0,-game.cameraY);
     drawSecretArea();
     for (let i = 0; i < rooms.length; i++) drawRoom(rooms[i], i);
-    drawCorridor();
+    drawCorridor();drawBranchArea();
     if(game.roomIndex===elderRoomIndex)drawWaterElderInRoom();
     // Decorative dust motes.
     for (let i = 0; i < 28; i++) {
