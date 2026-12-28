@@ -157,7 +157,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     <header class="topbar">
       <div class="brand"><span class="brand-mark">✦</span><span>NÚCLEO ERRANTE</span></div>
       <div class="topbar-tools">
-        <div class="version">DEMO 0.6.1 · MÓVIL + PC</div>
+        <div class="version">DEMO 0.6.2 · MÓVIL + PC</div>
         <button id="fullscreen-btn" class="fullscreen-button" type="button" aria-label="Pantalla completa" title="Pantalla completa">⛶</button>
       </div>
     </header>
@@ -1664,9 +1664,9 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       id:'upper-root-branch',
       anchorRoomName:'GALERÍA ÍGNEA',
       nodes:[
-        {id:'secret-stairs',key:'stairs',kind:'stairs',dx:0,dy:-1},
-        {id:'secret-battle',key:'combat',kind:'battle',dx:0,dy:-2},
-        {id:'secret-reward',key:'reward',kind:'reward',dx:0,dy:-3}
+        {id:'secret-stairs',key:'stairs',phase:'stair',kind:'stairs',dx:0,dy:1},
+        {id:'secret-battle',key:'combat',phase:'combat',kind:'battle',dx:0,dy:2},
+        {id:'secret-reward',key:'reward',phase:'reward',kind:'reward',dx:0,dy:3}
       ],
       links:[['anchor','secret-stairs'],['secret-stairs','secret-battle'],['secret-battle','secret-reward']]
     }
@@ -1703,11 +1703,11 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       const branchNodes={};
       for(const item of branch.nodes){
         const node={id:item.id,kind:item.kind,x:anchor.x+item.dx,y:anchor.y+item.dy,
-          discovered:!!game.secretMapDiscovered[item.key],current:game.secretPhase===item.key};
+          discovered:!!game.secretMapDiscovered[item.key],current:game.secretPhase===item.phase};
         nodes.push(node);branchNodes[item.id]=node;
       }
       for(const link of branch.links){
-        const from=link[0]==='anchor'?'room-'+anchorIndex:link[0];
+        const from=link[0]==='anchor'?anchor.id:link[0];
         edges.push({from,to:link[1],type:'branch'});
       }
     }
@@ -1798,7 +1798,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     drawParchmentMapBase();
     const model=getDungeonMapModel(),visible=model.nodes.filter(n=>n.discovered);
     const allX=model.nodes.map(n=>n.x),allY=model.nodes.map(n=>n.y);
-    const minX=Math.min(0,...allX),maxX=Math.max(18,...allX),minY=Math.min(-3,...allY),maxY=Math.max(0,...allY);
+    const minX=Math.min(-2,...allX),maxX=Math.max(20,...allX),minY=Math.min(-2,...allY),maxY=Math.max(3,...allY);
     const left=132,right=828,top=104,bottom=386;
     const sx=x=>Math.round(left+(x-minX)/(maxX-minX||1)*(right-left));
     const sy=y=>Math.round(bottom-(y-minY)/(maxY-minY||1)*(bottom-top));
