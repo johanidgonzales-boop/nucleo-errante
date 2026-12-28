@@ -258,7 +258,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   ];
   const rooms=[];
   mainRooms.forEach((room,i)=>{
-    rooms.push({...room,start:rooms.length*960,kind:room.kind||'combat'});
+    rooms.push({...room,start:rooms.length*960,kind:room.kind||'combat',mapPosition:room.mapPosition||{x:rooms.length,y:0}});
     if(i<mainRooms.length-1)rooms.push({start:rooms.length*960,kind:'tunnel',name:'TÚNEL DE RAÍCES',subtitle:'Un paso estrecho entre cámaras',enemies:[],waves:1,color:'#17232d'});
   });
   const elderRoomIndex=rooms.findIndex(r=>r.kind==='fountain');
@@ -273,7 +273,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     waveIndex: 1, waveDelay: 0, dialogue: null, elderX: 0, elderY: 346, elderMet: false,
     progress: { xpUnlocked:false, totalXP:0, availableXP:0,  level:0, mana:0, manaMax:0, basicDamage:9.5, vitalityBought:false, vitality2Bought:false, pendingLevels:[] },
     levelUpEvent:null,pausePage:'menu',pauseSelected:0,mobile:isTouchDevice(),titleSelected:0,
-    cameraY:0,cameraTargetY:0,mapDiscovered:[],selectedSlot:0,activeSaveSlot:0,titlePage:'home',titleAction:'new',titleMenuSelected:0,titleOverwriteSlot:null,
+    cameraY:0,cameraTargetY:0,mapDiscovered:[],secretMapDiscovered:{stairs:false,combat:false,reward:false},selectedSlot:0,activeSaveSlot:0,titlePage:'home',titleAction:'new',titleMenuSelected:0,titleOverwriteSlot:null,
     hiddenDoorHits:0,hiddenDoorOpen:false,secretPhase:'main',secretWaveIndex:1,secretWaveDelay:0,secretBattleCleared:false,secretRewardClaimed:false,
     spellsUnlocked:[],spellSlots:[null,null],spellMenuStage:'available',spellMenuSelected:0,saveMenuSelected:0
   };
@@ -312,7 +312,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     function startGame(slotIndex=game.selectedSlot) {
     game.selectedSlot=slotIndex;game.titlePage='home';game.titleMenuSelected=0;game.titleOverwriteSlot=null;game.state='playing';game.time=0;game.lastBackNotice=-99;game.roomIndex=0;game.cameraX=0;game.cameraTargetX=0;game.cameraY=0;game.cameraTargetY=0;
     game.player=makePlayer();game.enemies=[];game.shots=[];game.enemyShots=[];game.hazards=[];game.particles=[];game.texts=[];
-    game.roomCleared=Array(rooms.length).fill(false);game.roomEntered=Array(rooms.length).fill(false);game.mapDiscovered=Array(rooms.length).fill(false);
+    game.roomCleared=Array(rooms.length).fill(false);game.roomEntered=Array(rooms.length).fill(false);game.mapDiscovered=Array(rooms.length).fill(false);game.secretMapDiscovered={stairs:false,combat:false,reward:false};
     game.kills=0;game.bossDefeated=false;game.waveIndex=1;game.waveDelay=0;game.dialogue=null;game.elderMet=false;
     game.progress={xpUnlocked:false,totalXP:0,availableXP:0,level:0,mana:0,manaMax:0,manaRegenUnlocked:false,manaRegenTimer:0,manaUpgradeBought:false,basicDamage:9.5,vitalityBought:false,vitality2Bought:false,pendingLevels:[]};
     game.hiddenDoorHits=0;game.hiddenDoorOpen=false;game.secretPhase='main';game.secretWaveIndex=1;game.secretWaveDelay=0;game.secretBattleCleared=false;game.secretRewardClaimed=false;
@@ -390,13 +390,13 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     addText(rooms[lavaRoomIndex].start+480,-1015,'OLEADA '+waveNumber+'/2','#9feeff',18);
   }
   function enterSecretCombat(fromReward=false){
-    game.secretPhase='combat';game.player.y=fromReward?-1040:-560;game.player.x=rooms[lavaRoomIndex].start+480;
+    game.secretPhase='combat';game.secretMapDiscovered.combat=true;game.player.y=fromReward?-1040:-560;game.player.x=rooms[lavaRoomIndex].start+480;
     if(game.secretBattleCleared){game.enemies=[];game.enemyShots=[];game.hazards=[];return;}
     game.secretWaveIndex=1;game.secretWaveDelay=0;
     spawnSecretWave(1);addText(game.player.x,-1045,'DESAFÍO DE LAS RAÍCES','#9ff1d5',17);
   }
   function enterSecretReward(){
-    game.secretPhase='reward';game.enemies=[];game.enemyShots=[];game.hazards=[];
+    game.secretPhase='reward';game.secretMapDiscovered.reward=true;game.enemies=[];game.enemyShots=[];game.hazards=[];
     game.player.y=-1100;game.player.x=rooms[lavaRoomIndex].start+480;
     game.mapDiscovered[rooms.length]=true;
     addText(game.player.x,-1540,'UNA RECOMPENSA TE ESPERA','#9feeff',16);
@@ -568,7 +568,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(game.secretPhase==='main'){
       const canEnterSecret=game.roomIndex===lavaRoomIndex&&game.hiddenDoorOpen&&game.roomCleared[game.roomIndex]&&Math.abs(p.x-centerX)<62;
       p.y=clamp(p.y,canEnterSecret?-535:73,H-73);
-      if(canEnterSecret&&p.y<55){game.secretPhase='stair';p.x=centerX;p.y=-8;addText(centerX,30,'ESCALERAS DESCUBIERTAS','#8cefff',15);}
+      if(canEnterSecret&&p.y<55){game.secretPhase='stair';game.secretMapDiscovered.stairs=true;p.x=centerX;p.y=-8;addText(centerX,30,'ESCALERAS DESCUBIERTAS','#8cefff',15);}
       if(room.kind==='tunnel')p.y=clamp(p.y,H*.5-45,H*.5+45);
       const alignedWithSideDoor=Math.abs(p.y-H*.5)<62;
       if(p.x<room.start+20){
@@ -1395,7 +1395,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   function makeSaveSnapshot(){
     return {version:1,savedAt:Date.now(),roomIndex:game.roomIndex,player:{...game.player},
       roomCleared:game.roomCleared.slice(),roomEntered:game.roomEntered.slice(),mapDiscovered:game.mapDiscovered.slice(),
-      progress:{...game.progress,pendingLevels:[]},kills:game.kills,bossDefeated:game.bossDefeated,elderMet:game.elderMet,
+      progress:{...game.progress,pendingLevels:[]},secretMapDiscovered:{...game.secretMapDiscovered},kills:game.kills,bossDefeated:game.bossDefeated,elderMet:game.elderMet,
       hiddenDoorHits:game.hiddenDoorHits,hiddenDoorOpen:game.hiddenDoorOpen,secretBattleCleared:game.secretBattleCleared,
       secretRewardClaimed:game.secretRewardClaimed,spellsUnlocked:game.spellsUnlocked.slice(),spellSlots:game.spellSlots.slice()};
   }
@@ -1412,6 +1412,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     game.progress={...game.progress,...data.progress,pendingLevels:[]};game.kills=data.kills||0;game.bossDefeated=!!data.bossDefeated;game.elderMet=!!data.elderMet;
     game.hiddenDoorHits=data.hiddenDoorHits||0;game.hiddenDoorOpen=!!data.hiddenDoorOpen;game.secretPhase='main';
     game.secretBattleCleared=!!data.secretBattleCleared;game.secretRewardClaimed=!!data.secretRewardClaimed;
+    game.secretMapDiscovered={stairs:!!(data.secretMapDiscovered?.stairs||data.secretBattleCleared||data.secretRewardClaimed),combat:!!(data.secretMapDiscovered?.combat||data.secretBattleCleared||data.secretRewardClaimed),reward:!!(data.secretMapDiscovered?.reward||data.secretRewardClaimed)};
     game.spellsUnlocked=Array.isArray(data.spellsUnlocked)?data.spellsUnlocked.slice():[];
     game.spellSlots=Array.isArray(data.spellSlots)?data.spellSlots.slice(0,2):[null,null];
     if(game.spellSlots[0]&&game.spellSlots[0]===game.spellSlots[1])game.spellSlots[1]=null;
