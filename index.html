@@ -591,7 +591,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(p.hp<=0)game.state='gameover';
   }
 
-  const XP_REWARDS={base:1,lava:2,acid:2,boss:10}, LEVEL_THRESHOLDS=[20,40,80,160];
+  const XP_REWARDS={base:1,lava:2,acid:2,boss:10,bossOrange:10}, LEVEL_THRESHOLDS=[20,40,80,160];
   function awardExperience(e){
     if(!game.progress.xpUnlocked)return;
     const xp=XP_REWARDS[e.type]||0;if(!xp)return;
@@ -607,9 +607,10 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   }
   function killEnemy(e){
     if(e.dead)return;e.dead=true;game.kills++;awardExperience(e);
-    burst(e.x,e.y,e.type==='lava'?'#ff9c54':e.type==='acid'?'#a9eb66':e.type==='boss'?'#c2a9ff':'#80e6f5',e.type==='boss'?42:17,e.type==='boss'?260:180);
-    addText(e.x,e.y-e.r-8,e.type==='boss'?'SUPER SLIME DERROTADO':'†','#e9faff',e.type==='boss'?15:18);
-    if(e.type==='boss')game.bossDefeated=true;
+    const isBoss=e.type==='boss'||e.type==='bossOrange';
+    burst(e.x,e.y,e.type==='lava'?'#ff9c54':e.type==='acid'?'#a9eb66':e.type==='bossOrange'?'#ffad54':isBoss?'#c2a9ff':'#80e6f5',isBoss?42:17,isBoss?260:180);
+    addText(e.x,e.y-e.r-8,isBoss?(e.type==='bossOrange'?'SUPER SLIME NARANJA DERROTADO':'SUPER SLIME DERROTADO'):'†','#e9faff',isBoss?15:18);
+    if(isBoss)game.bossDefeated=true;
   }
 
   function enemyShot(x, y, tx, ty, speed, type, damage = 10) {
@@ -682,52 +683,63 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(input.fireHeld||input.touchFire)firePlayerShot();
   }
 
-    function updateEnemies(dt) {
-    const p = game.player;
-    for (const e of game.enemies) {
-      if (e.dead) continue;
-      e.anim += dt * (e.type === 'boss' ? 3.6 : 5.5); e.flash = Math.max(0, e.flash - dt); e.contactCd = Math.max(0, e.contactCd - dt); e.castTime = Math.max(0, e.castTime - dt);
-      const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
-      if (e.type === 'base') {
-        if (e.state === 'lunge') {
-          e.stateTimer -= dt; e.vx = lerp(e.vx, ux * 310, dt * 5); e.vy = lerp(e.vy, uy * 310, dt * 5);
-          if (e.stateTimer <= 0) { e.state = 'idle'; e.attackCd = 1.7; }
-        } else {
-          if (d < 116 && e.attackCd <= 0) { e.state = 'lunge'; e.stateTimer = .34; e.vx = ux * 340; e.vy = uy * 340; }
-          else { e.vx = lerp(e.vx, ux * e.speed, dt * 3.2); e.vy = lerp(e.vy, uy * e.speed, dt * 3.2); }
-        }
-        e.attackCd -= dt;
-      } else if (e.type === 'lava') {
-        e.attackCd -= dt;
-        const desired = d > 270 ? 1 : d < 190 ? -1 : 0;
-        e.vx = lerp(e.vx, ux * e.speed * desired, dt * 2.5); e.vy = lerp(e.vy, uy * e.speed * desired, dt * 2.5);
-        if (e.attackCd <= 0 && d < 470) {
-          enemyShot(e.x, e.y, p.x, p.y, 235, 'fire', 13); e.castTime = .2; e.attackCd = rand(1.7, 2.25);
-          burst(e.x, e.y, '#ff9850', 5, 65);
-        }
-      } else if (e.type === 'acid') {
-        e.attackCd -= dt;
-        const desired = d > 315 ? 1 : d < 220 ? -.75 : 0;
-        e.vx = lerp(e.vx, ux * e.speed * desired, dt * 2.2); e.vy = lerp(e.vy, uy * e.speed * desired, dt * 2.2);
-        if (e.attackCd <= 0 && d < 520) {
-          enemyShot(e.x, e.y, p.x + p.vx * .22, p.y + p.vy * .22, 190, 'acid', 11);
-          e.castTime = .2; e.attackCd = rand(1.8, 2.35);
-        }
-      } else if (e.type === 'boss') {
-        updateBoss(e, dt, dx, dy, d, ux, uy);
-      }
-      if (e.type !== 'boss' || e.mode !== 'charge') {
-        e.x += e.vx * dt; e.y += e.vy * dt;
-      }
-      e.y = game.secretPhase==='combat'?clamp(e.y,-1035,-585):clamp(e.y,95,H-95);
-      e.vx *= Math.pow(.08, dt); e.vy *= Math.pow(.08, dt);
-      if (d < e.r + p.r + 2 && e.contactCd <= 0) {
-        // Lava retains its 14 damage contact hit as well as its 13 damage fire projectile.
-        hurtPlayer(e.contactDamage ?? e.damage, e.x, e.y);
-        e.contactCd = e.type === 'boss' ? .72 : .95;
-      }
+    function updateEnemies(dt){
+    const p=game.player;
+    for(const e of game.enemies){
+      if(e.dead)continue;
+      const bossType=e.type==='boss'||e.type==='bossOrange';
+      e.anim+=dt*(bossType?3.6:5.5);e.flash=Math.max(0,e.flash-dt);e.contactCd=Math.max(0,e.contactCd-dt);e.castTime=Math.max(0,e.castTime-dt);
+      const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
+      if(e.type==='base'){
+        if(e.state==='lunge'){e.stateTimer-=dt;e.vx=lerp(e.vx,ux*310,dt*5);e.vy=lerp(e.vy,uy*310,dt*5);if(e.stateTimer<=0){e.state='idle';e.attackCd=1.7;}}
+        else{if(d<116&&e.attackCd<=0){e.state='lunge';e.stateTimer=.34;e.vx=ux*340;e.vy=uy*340;}else{e.vx=lerp(e.vx,ux*e.speed,dt*3.2);e.vy=lerp(e.vy,uy*e.speed,dt*3.2);}}
+        e.attackCd-=dt;
+      }else if(e.type==='lava'){
+        e.attackCd-=dt;const desired=d>270?1:d<190?-1:0;
+        e.vx=lerp(e.vx,ux*e.speed*desired,dt*2.5);e.vy=lerp(e.vy,uy*e.speed*desired,dt*2.5);
+        if(e.attackCd<=0&&d<470){enemyShot(e.x,e.y,p.x,p.y,235,'fire',13);e.castTime=.2;e.attackCd=rand(1.7,2.25);burst(e.x,e.y,'#ff9850',5,65);}
+      }else if(e.type==='acid'){
+        e.attackCd-=dt;const desired=d>315?1:d<220?-.75:0;
+        e.vx=lerp(e.vx,ux*e.speed*desired,dt*2.2);e.vy=lerp(e.vy,uy*e.speed*desired,dt*2.2);
+        if(e.attackCd<=0&&d<520){enemyShot(e.x,e.y,p.x+p.vx*.22,p.y+p.vy*.22,190,'acid',11);e.castTime=.2;e.attackCd=rand(1.8,2.35);}
+      }else if(e.type==='boss')updateBoss(e,dt,dx,dy,d,ux,uy);
+      else if(e.type==='bossOrange')updateOrangeBoss(e,dt,dx,dy,d,ux,uy);
+      if(!bossType||!['charge','orange_charge'].includes(e.mode)){e.x+=e.vx*dt;e.y+=e.vy*dt;}
+      let ymin=95,ymax=H-95;
+      if(game.secretPhase==='combat'){ymin=-1035;ymax=-585;}
+      else if(game.branchPhase==='upperBattle'){ymin=-1035;ymax=-585;}
+      else if(game.branchPhase==='orangeBoss'){ymin=-1575;ymax=-1125;}
+      else if(game.branchPhase==='lowerBattle1'){ymin=1125;ymax=1575;}
+      else if(game.branchPhase==='lowerBattle2'){ymin=2205;ymax=2655;}
+      e.y=clamp(e.y,ymin,ymax);
+      e.vx*=Math.pow(.08,dt);e.vy*=Math.pow(.08,dt);
+      if(d<e.r+p.r+2&&e.contactCd<=0){hurtPlayer(e.contactDamage??e.damage,e.x,e.y);e.contactCd=bossType?.72:.95;}
     }
     game.enemies=game.enemies.filter(e=>!e.dead);
+    if(['upperBattle','lowerBattle1','lowerBattle2'].includes(game.branchPhase)){
+      const phase=game.branchPhase;
+      if(game.enemies.length===0&&game.branchWaveDelay<=0&&!game.branchFlags[phase]&&game.state==='playing'){
+        const maxWave=phase==='lowerBattle1'?3:2;
+        if(game.branchWaveIndex<maxWave){
+          game.branchWaveIndex++;game.branchWaveDelay=1.35;game.enemyShots=[];game.hazards=[];
+          const centerY=phase==='upperBattle'?-810:phase==='lowerBattle1'?1350:2430;
+          addText(rooms[branchHubIndex].start+480,centerY-220,'OLEADA '+game.branchWaveIndex+'/'+maxWave,'#9feeff',18);
+        }else{
+          game.branchFlags[phase]=true;game.enemyShots=[];game.hazards=[];game.branchMapDiscovered[phase]=true;
+          const centerY=phase==='upperBattle'?-810:phase==='lowerBattle1'?1350:2430;
+          addText(rooms[branchHubIndex].start+480,centerY-205,'ÁREA ASEGURADA','#9ff1d5',18);
+          burst(rooms[branchHubIndex].start+480,centerY,'#8ef4dc',24,150);
+        }
+      }
+      return;
+    }
+    if(game.branchPhase==='orangeBoss'){
+      if(game.enemies.length===0&&!game.branchFlags.orangeBoss&&game.state==='playing'){
+        game.branchFlags.orangeBoss=true;game.branchMapDiscovered.orangeBoss=true;game.enemyShots=[];game.hazards=[];
+        addText(rooms[branchHubIndex].start+480,-1510,'ÁREA ASEGURADA','#9ff1d5',18);game.state='demoNotice';
+      }
+      return;
+    }
     if(game.secretPhase==='combat'){
       if(game.enemies.length===0&&game.secretWaveDelay<=0&&!game.secretBattleCleared&&game.state==='playing'){
         if(game.secretWaveIndex===1){game.secretWaveIndex=2;game.secretWaveDelay=1.35;addText(rooms[lavaRoomIndex].start+480,-1015,'OLEADA 2/2','#9feeff',18);}
@@ -741,172 +753,13 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
         game.waveIndex++;game.waveDelay=1.35;game.enemyShots=[];game.hazards=[];
         addText(currentRoom.start+480,110,'OLEADA '+game.waveIndex+'/'+currentRoom.waves,'#9feeff',17);
       }else{
-        game.roomCleared[game.roomIndex]=true;
-        addText(currentRoom.start+480,110,'ÁREA ASEGURADA','#9ff1d5',17);
+        game.roomCleared[game.roomIndex]=true;addText(currentRoom.start+480,110,'ÁREA ASEGURADA','#9ff1d5',17);
         burst(currentRoom.start+920,270,'#8ef4dc',20,130);
-        if(game.roomIndex===rooms.length-1){game.bossDefeated=true;game.state='victory';}
       }
     }
   }
 
-  function updateOrangeBoss(e,dt,dx,dy,d,ux,uy){
-    if(e.mode==='idle'){
-      e.vx=lerp(e.vx,ux*e.speed*.42,dt*1.8);e.vy=lerp(e.vy,uy*e.speed*.42,dt*1.8);
-      e.modeTimer-=dt;
-      if(e.modeTimer<=0){
-        e.pattern=(e.pattern+1)%3;e.vx=0;e.vy=0;
-        if(e.pattern===0){e.mode='orange_laser_telegraph';e.modeTimer=.82;e.laserAngles=Array.from({length:8},(_,i)=>i*Math.PI/4);e.laserTick=.2;}
-        else if(e.pattern===1){e.mode='orange_charge_telegraph';e.modeTimer=.58;e.aimX=game.player.x;e.aimY=game.player.y;}
-        else{e.mode='orange_burst_telegraph';e.modeTimer=.48;}
-      }
-    }else if(e.mode==='orange_laser_telegraph'){
-      e.modeTimer-=dt;
-      if(e.modeTimer<=0){e.mode='orange_lasers';e.modeTimer=1.05;e.laserTick=.2;game.shake=Math.max(game.shake,3);burst(e.x,e.y,'#ffad54',20,135);}
-    }else if(e.mode==='orange_lasers'){
-      e.modeTimer-=dt;e.laserTick-=dt;
-      if(e.laserTick<=0){
-        let hit=false;
-        for(const angle of e.laserAngles){
-          const vx=Math.cos(angle)*e.laserLength,vy=Math.sin(angle)*e.laserLength;
-          const px=game.player.x-e.x,py=game.player.y-e.y,den=vx*vx+vy*vy||1;
-          const t=clamp((px*vx+py*vy)/den,0,1),nx=e.x+vx*t,ny=e.y+vy*t;
-          if(dist(game.player.x,game.player.y,nx,ny)<e.laserWidth*.5+game.player.r){hurtPlayer(e.damage*3*.2,nx,ny,true);hit=true;break;}
-        }
-        e.laserTick=hit ? .2 : .12;
-      }
-      if(e.modeTimer<=0){e.mode='idle';e.modeTimer=.72;}
-    }else if(e.mode==='orange_charge_telegraph'){
-      e.modeTimer-=dt;
-      if(e.modeTimer<=0){
-        const ax=e.aimX-e.x,ay=e.aimY-e.y,ad=Math.hypot(ax,ay)||1;
-        e.vx=ax/ad*510;e.vy=ay/ad*510;e.mode='orange_charge';e.modeTimer=.62;game.shake=4;
-      }
-    }else if(e.mode==='orange_charge'){
-      e.modeTimer-=dt;e.x+=e.vx*dt;e.y+=e.vy*dt;e.vx*=.985;e.vy*=.985;
-      if(e.modeTimer<=0){e.vx=0;e.vy=0;e.mode='idle';e.modeTimer=.72;}
-    }else if(e.mode==='orange_burst_telegraph'){
-      e.modeTimer-=dt;
-      if(e.modeTimer<=0){e.mode='orange_burst_sequence';e.sequenceRemaining=5;e.sequenceTimer=0;}
-    }else if(e.mode==='orange_burst_sequence'){
-      e.sequenceTimer-=dt;
-      if(e.sequenceTimer<=0){
-        radialBurst(e,16,220,'bossOrange',12);e.sequenceRemaining--;e.sequenceTimer=.19;
-        burst(e.x,e.y,'#ffb35d',7,90);
-        if(e.sequenceRemaining<=0){e.mode='idle';e.modeTimer=.82;}
-      }
-    }
-  }
-
-  function updateBoss(e, dt, dx, dy, d, ux, uy) {
-    const p = game.player;
-    const enraged = e.hp < e.maxHp * .5;
-    const speedMult = enraged ? 1.28 : 1;
-
-    // The literal laser is introduced only when the Super Slime enters phase two.
-    if (enraged && !e.phaseTwo) {
-      e.phaseTwo = true; e.pattern = 0; e.mode = 'laser_telegraph'; e.modeTimer = 1.05;
-      e.laserAngle = Math.atan2(p.y - e.y, p.x - e.x);
-      e.laserTick = 0; e.vx = 0; e.vy = 0;
-      addText(e.x, e.y - 66, 'SEGUNDA FASE · RAYO', '#dfc5ff', 15);
-      game.shake = Math.max(game.shake, 4);
-    }
-
-    if (e.mode === 'idle') {
-      e.vx = lerp(e.vx, ux * e.speed * .45, dt * 1.8);
-      e.vy = lerp(e.vy, uy * e.speed * .45, dt * 1.8);
-      e.modeTimer -= dt;
-      if (e.modeTimer <= 0) {
-        e.pattern = (e.pattern + 1) % (enraged ? 4 : 3);
-        if (e.pattern === 1) {
-          e.mode = 'charge_telegraph'; e.modeTimer = enraged ? .48 : .56; e.aimX = p.x; e.aimY = p.y;
-        } else if (e.pattern === 2) {
-          e.mode = 'burst_telegraph'; e.modeTimer = enraged ? .4 : .55;
-        } else if (enraged && e.pattern === 3) {
-          e.mode = 'laser_telegraph'; e.modeTimer = .92;
-          e.laserAngle = Math.atan2(p.y - e.y, p.x - e.x); e.laserTick = 0;
-          e.vx = 0; e.vy = 0;
-        } else {
-          e.mode = 'slam_telegraph'; e.modeTimer = enraged ? .48 : .68; e.aimX = p.x; e.aimY = p.y;
-        }
-      }
-    } else if (e.mode === 'charge_telegraph') {
-      e.modeTimer -= dt;
-      if (e.modeTimer <= 0) {
-        const ax = e.aimX - e.x, ay = e.aimY - e.y, ad = Math.hypot(ax, ay) || 1;
-        e.vx = ax / ad * 510 * speedMult; e.vy = ay / ad * 510 * speedMult;
-        e.mode = 'charge'; e.modeTimer = enraged ? .43 : .34; game.shake = 3;
-      }
-    } else if (e.mode === 'charge') {
-      e.modeTimer -= dt; e.x += e.vx * dt; e.y += e.vy * dt; e.vx *= .985; e.vy *= .985;
-      if (e.modeTimer <= 0) { e.vx = 0; e.vy = 0; e.mode = 'idle'; e.modeTimer = enraged ? .55 : .85; }
-    } else if (e.mode === 'burst_telegraph') {
-      e.modeTimer -= dt;
-      if (e.modeTimer <= 0) {
-        radialBurst(e, enraged ? 16 : 12, enraged ? 220 : 185, 'boss', 12);
-        e.mode = 'idle'; e.modeTimer = enraged ? .72 : 1.05; burst(e.x, e.y, '#c6adff', 15, 125);
-      }
-    } else if (e.mode === 'slam_telegraph') {
-      e.modeTimer -= dt;
-      if (e.modeTimer <= 0) {
-        game.hazards.push({ x: e.aimX, y: e.aimY, r: 76, life: 1.45, max: 1.45, damage: 17, type: 'slam', tick: .2 });
-        radialBurst(e, enraged ? 10 : 7, 165, 'boss', 10);
-        game.shake = 8; burst(e.aimX, e.aimY, '#d5b8ff', 24, 210);
-        e.mode = 'idle'; e.modeTimer = enraged ? .62 : .95;
-      }
-    } else if (e.mode === 'laser_telegraph') {
-      e.modeTimer -= dt;
-      if (e.modeTimer <= 0) {
-        e.mode = 'laser'; e.modeTimer = 1.25; e.laserTick = 0;
-        game.shake = Math.max(game.shake, 3.5); burst(e.x, e.y, '#d6bdff', 18, 140);
-      }
-    } else if (e.mode === 'laser') {
-      e.modeTimer -= dt;
-      const vx = Math.cos(e.laserAngle) * e.laserLength;
-      const vy = Math.sin(e.laserAngle) * e.laserLength;
-      const px = p.x - e.x, py = p.y - e.y;
-      const denom = vx * vx + vy * vy || 1;
-      const t = clamp((px * vx + py * vy) / denom, 0, 1);
-      const nearestX = e.x + vx * t, nearestY = e.y + vy * t;
-      const inBeam = dist(p.x, p.y, nearestX, nearestY) < e.laserWidth * .5 + p.r;
-      e.laserTick -= dt;
-      if (inBeam && e.laserTick <= 0) {
-        // 19 normal boss damage x 3 per second = 57 DPS; ticked every 0.2 seconds.
-        hurtPlayer(e.damage * 3 * .2, nearestX, nearestY, true);
-        e.laserTick = .2;
-      } else if (!inBeam) {
-        e.laserTick = .2;
-      }
-      if (e.modeTimer <= 0) { e.mode = 'idle'; e.modeTimer = .72; }
-    }
-  }
-
-  function updateProjectiles(dt) {
-    for (const s of game.shots) {
-      s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
-      for (const e of game.enemies) {
-        if (!e.dead && dist(s.x, s.y, e.x, e.y) < s.r + e.r) {
-          e.hp -= s.damage; e.flash = .12; addText(e.x, e.y - e.r - 5, `${s.damage}`, '#e6fdff', 11);
-          burst(s.x, s.y, e.type === 'lava' ? '#ffae62' : e.type === 'acid' ? '#c5ef7b' : '#8aefff', 5, 75);
-          s.life = 0;
-          if (e.hp <= 0) killEnemy(e);
-          break;
-        }
-      }
-    }
-    game.shots = game.shots.filter(s => s.life>0&&s.x>game.cameraX-100&&s.x<game.cameraX+W+100&&(game.secretPhase==='combat'?s.y>-1200&&s.y<80:s.y>-50&&s.y<H+50));
-    const p = game.player;
-    for (const s of game.enemyShots) {
-      s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
-      if (dist(s.x, s.y, p.x, p.y) < s.r + p.r) {
-        hurtPlayer(s.damage, s.x, s.y); s.life = 0;
-        if (s.type === 'acid') game.hazards.push({ x: s.x, y: s.y, r: 40, life: 2.5, max: 2.5, damage: 7, type: 'acid', tick: .5 });
-      }
-      if (s.type === 'acid' && s.life <= 0) game.hazards.push({ x: s.x, y: s.y, r: 42, life: 2.9, max: 2.9, damage: 7, type: 'acid', tick: .5 });
-    }
-    game.enemyShots=game.enemyShots.filter(s=>s.life>0&&s.x>game.cameraX-130&&s.x<game.cameraX+W+130&&(game.secretPhase==='combat'?s.y>-1200&&s.y<80:s.y>-100&&s.y<H+100));
-  }
-
-  function updateHazards(dt) {
+    function updateHazards(dt) {
     for (const h of game.hazards) {
       h.life -= dt; h.tick -= dt;
       if (h.tick <= 0 && dist(game.player.x, game.player.y, h.x, h.y) < h.r + game.player.r * .35) {
