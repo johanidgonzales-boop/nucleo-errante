@@ -432,7 +432,53 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     addText(game.player.x,-1430,'MANTO DE PROTECCIÓN OBTENIDO','#8cefff',17);
     burst(game.player.x,-1370,'#8cefff',28,170);
   }
+  function branchSpawnPoint(index,centerY){
+    const spots=[[250,-145],[430,-175],[625,-130],[790,-165],[320,145],[555,165],[760,135],[480,0],[170,0],[830,0],[400,90],[680,-80]];
+    const [ox,oy]=spots[index%spots.length];return [rooms[branchHubIndex].start+ox,centerY+oy];
+  }
+  function spawnBranchWave(phase,wave){
+    game.enemies=[];game.enemyShots=[];game.hazards=[];
+    const types=[];
+    if(phase==='upperBattle'){
+      if(wave===1)types.push('boss','base','base','base','base');
+      else types.push('boss','base','base','base');
+    }else if(phase==='lowerBattle1'){
+      types.push('lava','acid','lava','acid');
+      if(wave>1){const pool=['lava','acid'];for(let i=0;i<(wave-1)*3;i++)types.push(pool[Math.floor(Math.random()*pool.length)]);}
+    }else if(phase==='lowerBattle2'){
+      if(wave===1)types.push('boss','lava','acid','lava','acid');
+      else types.push('boss','lava','acid','lava');
+    }
+    const centerY=phase==='upperBattle'?-810:phase==='lowerBattle1'?1350:2430;
+    let bossPlaced=0,mobIndex=0;
+    for(const type of types){
+      if(type==='boss'){
+        const bx=rooms[branchHubIndex].start+(bossPlaced===0?680:760),by=centerY+(bossPlaced===0?-20:95);
+        game.enemies.push(makeBoss(bx,by));bossPlaced++;
+      }else{
+        const [x,y]=branchSpawnPoint(mobIndex++,centerY);game.enemies.push(makeEnemy(type,x,y));
+      }
+    }
+    game.branchWaveIndex=wave;game.branchWaveDelay=0;
+    addText(rooms[branchHubIndex].start+480,centerY-220,'OLEADA '+wave+'/'+(phase==='lowerBattle1'?3:2),'#9feeff',18);
+  }
+  function spawnOrangeEncounter(){
+    game.enemies=[];game.enemyShots=[];game.hazards=[];
+    const start=rooms[branchHubIndex].start;
+    game.enemies.push(makeBossOrange(start+675,-1350));
+    for(let i=0;i<3;i++)game.enemies.push(makeEnemy('lava',start+270+i*175,-1380+(i%2)*155));
+  }
+  function enterBranchCombat(phase){
+    game.branchPhase=phase;game.branchWaveIndex=1;game.branchWaveDelay=0;
+    if(phase==='orangeBoss')spawnOrangeEncounter();else spawnBranchWave(phase,1);
+    game.branchMapDiscovered[phase]=true;game.player.vx=0;game.player.vy=0;
+  }
+
   function updateWaveTransition(dt) {
+    if(game.branchPhase==='upperBattle'||game.branchPhase==='lowerBattle1'||game.branchPhase==='lowerBattle2'){
+      if(game.branchWaveDelay>0){game.branchWaveDelay=Math.max(0,game.branchWaveDelay-dt);if(game.branchWaveDelay===0)spawnBranchWave(game.branchPhase,game.branchWaveIndex);}
+      return;
+    }
     if(game.secretPhase==='combat'){
       if(game.secretWaveDelay>0){game.secretWaveDelay=Math.max(0,game.secretWaveDelay-dt);if(game.secretWaveDelay===0)spawnSecretWave(game.secretWaveIndex);}
       return;
