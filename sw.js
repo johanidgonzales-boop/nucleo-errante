@@ -1,5 +1,5 @@
 const CACHE_NAME = 'nucleo-errante-demo-0-3-v1';
-const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './assets/slime_mago_cuerpo_8dir.png'];
+const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './assets/slime_mago_cuerpo_8dir.png.b64'];
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_FILES)));
   self.skipWaiting();
