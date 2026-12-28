@@ -538,7 +538,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(p.dashTime<=0){p.vx*=Math.pow(.0008,dt);p.vy*=Math.pow(.0008,dt);}
     const centerX=rooms[lavaRoomIndex].start+480;
     if(game.secretPhase==='main'){
-      const canEnterSecret=game.roomIndex===lavaRoomIndex&&game.hiddenDoorOpen&&Math.abs(p.x-centerX)<112;
+      const canEnterSecret=game.roomIndex===lavaRoomIndex&&game.hiddenDoorOpen&&game.roomCleared[game.roomIndex]&&Math.abs(p.x-centerX)<112;
       p.y=clamp(p.y,canEnterSecret?-535:73,H-73);
       if(canEnterSecret&&p.y<55){game.secretPhase='stair';p.x=centerX;p.y=-8;addText(centerX,30,'ESCALERAS DESCUBIERTAS','#8cefff',15);}
       if(p.x<room.start+43){p.x=room.start+43;if(game.roomIndex===0&&nx<-.1&&game.time-(game.lastBackNotice||-99)>1.4){addText(p.x+45,p.y-40,'Eso no tiene sentido ahora','#f0e6ce',14);game.lastBackNotice=game.time;}}
@@ -1403,7 +1403,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     const l=d.lines[d.index];if(d.visible<l.text.length){d.visible=l.text.length;return;}
     if(d.index<d.lines.length-1){d.index++;d.visible=0;}else finishScript();
   }
-  function escapeMenu(){if(!game.dialogue||game.dialogue.mode!=='menu')return;if(game.dialogue.page==='upgrades')openMainMenu();else{game.dialogue=null;game.state='playing';}}
+  function escapeMenu(){if(!game.dialogue||game.dialogue.mode!=='menu')return;if(game.dialogue.page==='upgrades'||game.dialogue.page==='saveSlots')openMainMenu();else{game.dialogue=null;game.state='playing';}}
   function updateVisualNovel(dt){
     const d=game.dialogue;if(!d)return;if(d.mode==='script'){const l=d.lines[d.index];d.visible=Math.min(l.text.length,d.visible+dt*48);}
     else{d.navCooldown=Math.max(0,d.navCooldown-dt);if(d.navCooldown<=0&&Math.abs(input.moveY)>.58){moveMenuSelection(input.moveY<0?-1:1);d.navCooldown=.22;}}
