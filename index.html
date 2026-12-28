@@ -10,7 +10,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Núcleo Errante — Demo 0.4</title>
+  <title>Núcleo Errante — Demo 0.5</title>
   <style>
 :root {
   color-scheme: dark;
@@ -148,7 +148,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     <header class="topbar">
       <div class="brand"><span class="brand-mark">✦</span><span>NÚCLEO ERRANTE</span></div>
       <div class="topbar-tools">
-        <div class="version">DEMO 0.4 · MÓVIL + PC</div>
+        <div class="version">DEMO 0.5 · MÓVIL + PC</div>
         <button id="fullscreen-btn" class="fullscreen-button" type="button" aria-label="Pantalla completa" title="Pantalla completa">⛶</button>
       </div>
     </header>
@@ -187,20 +187,20 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   const fountainImage=new Image(), elderImage=new Image(), nucleusCursorImage=new Image();
   function loadPixelAsset(paths,img){Promise.all(paths.map(p=>fetch(p).then(r=>{if(!r.ok)throw Error(p);return r.text();}))).then(a=>img.src='data:image/webp;base64,'+a.join('').trim()).catch(()=>{});}
   loadPixelAsset(Array.from({length:5},(_,i)=>'./assets/fountain_bg_'+(i+1)+'.b64'),fountainImage);
-  loadPixelAsset(Array.from({length:4},(_,i)=>'./assets/water_elder_'+(i+1)+'.b64'),elderImage);
+  elderImage.src='./assets/water_elder_full.webp';
   loadPixelAsset(['./assets/nucleus_cursor.b64'],nucleusCursorImage);
   const pixelTextCanvas=document.createElement('canvas');
-  pixelTextCanvas.width=280; pixelTextCanvas.height=20;
+  pixelTextCanvas.width=560; pixelTextCanvas.height=40;
   const pixelTextCtx=pixelTextCanvas.getContext('2d');
   function drawPixelText(text,x,y,size,color,maxWidth=560,align='left'){
-    pixelTextCtx.clearRect(0,0,280,20);
-    pixelTextCtx.font='bold '+Math.max(6,size/2)+'px monospace';
+    pixelTextCtx.clearRect(0,0,560,40);
+    pixelTextCtx.font='bold '+Math.max(7,size)+'px monospace';
     pixelTextCtx.textBaseline='top'; pixelTextCtx.textAlign=align; pixelTextCtx.fillStyle=color;
-    const px=align==='left'?0:align==='center'?140:280;
-    pixelTextCtx.fillText(text,px,0,maxWidth/2);
+    const px=align==='left'?0:align==='center'?280:560;
+    pixelTextCtx.fillText(text,px,3,Math.max(1,maxWidth));
     const drawX=align==='left'?x:align==='center'?x-280:x-560;
     ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(pixelTextCanvas,0,0,280,20,drawX,y,560,40);
+    ctx.drawImage(pixelTextCanvas,0,0,560,40,drawX,y,560,40);
   }
 
   const bodyAtlasParts = [
@@ -1150,6 +1150,11 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   function openMainMenu(){game.dialogue={mode:'menu',page:'main',selected:0,navCooldown:0};game.state='dialogue';}
   function openUpgradeMenu(){game.dialogue={mode:'menu',page:'upgrades',selected:0,navCooldown:0};game.state='dialogue';}
   function interactWithElder(){if(game.roomIndex!==4||game.state!=='playing')return;if(!game.elderMet)beginScript(FIRST_ELDER_MEETING,'firstMeeting');else openMainMenu();}
+  function leaveElderDialogue(){
+    game.dialogue=null;game.state='playing';
+    input.fireHeld=false;input.touchFire=false;input.dashPressed=false;input.moveX=0;input.moveY=0;input.keys={};
+  }
+
   function finishScript(){
     const a=game.dialogue?.afterKey;game.dialogue=null;
     if(a==='firstMeeting'){game.elderMet=true;game.player.hp=game.player.maxHp;addText(game.player.x,game.player.y-42,'SALUD RESTAURADA','#87edff',15);openMainMenu();}
@@ -1161,7 +1166,8 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   function menuOptions(){
     const p=game.progress;if(game.dialogue.page==='main')return [
       {name:'Mejoras',speaker:'Slime de agua anciano:',description:'Puedo ayudarte para que cumplas tu objetivo sin morir en el intento',action:'upgrades',enabled:true},
-      {name:'Charlas',speaker:'Slime de agua anciano:',description:'Por definir',action:'locked',enabled:false}
+      {name:'Charlas',speaker:'Slime de agua anciano:',description:'Por definir',action:'locked',enabled:false},
+      {name:'Salir',speaker:'Slime de agua anciano:',description:'Volver a la expedición.',action:'exit',enabled:true}
     ];
     return [
       {name:p.vitalityBought?'Vitalidad 2':'Vitalidad',speaker:'Slime de agua anciano:',description:p.vitalityBought?'Aumento de vida máxima':'La vitalidad es una característica de tu núcleo. La vida de un slime está definida por su núcleo.',action:p.vitalityBought?'vitality2':'vitality',enabled:!p.vitalityBought||(!p.vitality2Bought&&p.availableXP>=20)},
@@ -1171,6 +1177,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   function moveMenuSelection(dir){if(!game.dialogue||game.dialogue.mode!=='menu')return;const n=menuOptions().length;game.dialogue.selected=(game.dialogue.selected+dir+n)%n;}
   function selectMenuOption(){
     const d=game.dialogue;if(!d||d.mode!=='menu')return;const o=menuOptions()[d.selected];if(!o)return;if(!o.enabled&&o.action!=='vitality2')return;if(o.action==='vitality2'&&game.progress.vitality2Bought)return;
+    if(o.action==='exit'){leaveElderDialogue();return;}
     if(o.action==='upgrades'){openUpgradeMenu();return;}
     if(o.action==='vitality'){beginScript(VITALITY_DIALOGUE,'vitality');return;}
     if(o.action==='unlockXP'){beginScript(XP_UNLOCK_DIALOGUE,'unlockXP');return;}
@@ -1203,18 +1210,18 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     wrapDialogue(text,550).forEach((line,i)=>drawPixelText(line,48,y+i*23,17,color,550));
   }
   function drawWaterElderInRoom(){
-    const x=game.elderX-game.cameraX;if(elderImage.complete&&elderImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(elderImage,x-145,game.elderY-92,290,177);}
+    const x=game.elderX-game.cameraX;if(elderImage.complete&&elderImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(elderImage,x-158,game.elderY-91,316,178);}
     else drawBlob(x,game.elderY,190,['#168bd0','#56d8ed','#0644b9'],'water',game.time,0,false);
     if(!game.elderMet)drawPixelText('?',x,game.elderY-130,26,'#f7fbff',80,'center');
     if(dist(game.player.x,game.player.y,game.elderX,game.elderY)<142)drawPixelText(game.mobile?'ATACAR PARA HABLAR':'E / ATACAR PARA HABLAR',x,game.elderY+94,12,'#e6f9ff',320,'center');
   }
   function drawVisualNovel(){
     ctx.fillStyle='#09101a';ctx.fillRect(0,0,W,H);if(fountainImage.complete&&fountainImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(fountainImage,0,0,W,H);}
-    ctx.fillStyle='#02061144';ctx.fillRect(0,0,W,H);if(elderImage.complete&&elderImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(elderImage,329,46,302,184);}
+    ctx.fillStyle='#02061144';ctx.fillRect(0,0,W,H);if(elderImage.complete&&elderImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(elderImage,300,86,360,208);}
     else drawBlob(480,160,190,['#168bd0','#56d8ed','#0644b9'],'water',game.time,0,false);
     drawPixelFrame(18,294,620,228);drawPixelFrame(652,294,290,228);const d=game.dialogue;
     if(d.mode==='script'){const l=d.lines[d.index];drawDialogueText(l.speaker,l.text.slice(0,Math.floor(d.visible)),l.color||'#f1f3ff');ctx.fillStyle='#dce7ff';ctx.font='bold 13px monospace';ctx.textAlign='right';ctx.fillText('▼',614,497);}
-    else{const opts=menuOptions(),o=opts[d.selected];drawDialogueText(o.speaker,o.description);opts.forEach((it,i)=>{const y=368+i*64;
+    else{const opts=menuOptions(),o=opts[d.selected];drawDialogueText(o.speaker,o.description);opts.forEach((it,i)=>{const y=354+i*54;
       if(i===d.selected&&nucleusCursorImage.complete&&nucleusCursorImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(nucleusCursorImage,665,y-12,31,31);}
       else if(i===d.selected){ctx.fillStyle='#65e9ff';ctx.fillRect(677,y,15,15);ctx.fillStyle='#d9fbff';ctx.fillRect(681,y+4,7,7);}
       const optionColor=it.enabled?(i===d.selected?'#fff8c9':'#f1f3ff'):'#777d8c';drawPixelText(it.name,705,y-3,20,optionColor,220);
@@ -1250,7 +1257,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.fillStyle = '#a9c0ca'; ctx.font = '11px system-ui';
     ctx.fillText('WASD mover  ·  Ratón disparar  ·  ESPACIO dash', 480, 455);
     ctx.fillStyle = '#66808e'; ctx.font = '9px system-ui'; ctx.fillText('Derrota a las criaturas, cruza las salas y enfrenta al guardián.', 480, 475);
-    ctx.fillText('Demo 0.4 · Diez salas, fuente de curación y progresión.', 480, 503);
+    ctx.fillText('Demo 0.5 · Fuente, diálogos y controles ajustables.', 480, 503);
   }
 
   function drawOverlay(title, subtitle, buttonTitle) {
