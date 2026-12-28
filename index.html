@@ -184,6 +184,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   const TAU = Math.PI * 2;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const TOUCH_PREF_KEY = 'nucleo-errante-touch-preferences';
+  const SAVE_PREFIX = 'nucleo-errante-save-slot-';
   const touchPreferences = (() => {
     try {
       const saved = JSON.parse(localStorage.getItem(TOUCH_PREF_KEY) || '{}');
@@ -233,18 +234,25 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   // Room definitions are data-driven so more rooms can be appended without rewriting the route logic.
   // Normal rooms use three waves: base roster, then +3 random enemies from that room's species pool.
   // Boss rooms use one encounter and never enter the normal wave system.
-  const rooms = [
-    { start: 0, name: 'UMBRAL DE PIEDRA', subtitle: 'La primera señal', enemies: ['base', 'base', 'base'], waves: 3, color: '#203340' },
-    { start: 1440, name: 'GALERÍA ÍGNEA', subtitle: 'El calor no es natural', enemies: ['base', 'lava', 'lava'], waves: 3, color: '#3a2c2a' },
-    { start: 2880, name: 'JARDÍN CORROÍDO', subtitle: 'Algo ha contaminado el lugar', enemies: ['acid', 'acid', 'lava', 'base'], waves: 3, color: '#24372e' },
-    { start: 4320, name: 'CÁMARA DEL GUARDIÁN', subtitle: 'Una presencia bloquea el paso', enemies: ['boss'], waves: 1, color: '#29283f' },
-    { start: 5760, kind: 'fountain', name: 'FUENTE DEL REPOSO', subtitle: 'Un remanso entre las raíces', enemies: [], waves: 1, color: '#172e43' },
-    { start: 7200, name: 'CÁMARA DE LOS ECOS', subtitle: 'Una colonia ocupa las raíces', enemies: ['base', 'base', 'base', 'base', 'base'], waves: 3, color: '#243647' },
-    { start: 8640, name: 'GALERÍA DE BRASA', subtitle: 'El calor se extiende entre las raíces', enemies: ['base', 'base', 'lava', 'lava', 'lava'], waves: 3, color: '#3b2a29' },
-    { start: 10080, name: 'FOSA VERDINEGRA', subtitle: 'El ácido se acumula en el suelo', enemies: ['base', 'base', 'acid', 'acid', 'acid'], waves: 3, color: '#28392e' },
-    { start: 11520, name: 'CRUCE DE RAÍCES', subtitle: 'Tres especies comparten el refugio', enemies: ['base', 'base', 'lava', 'lava', 'acid', 'acid'], waves: 3, color: '#30332e' },
-    { start: 12960, name: 'SANTUARIO GEMELO', subtitle: 'Dos guardianes bloquean el último paso', enemies: ['boss', 'boss'], waves: 1, color: '#29283f' }
+  const mainRooms=[
+    {name:'UMBRAL DE PIEDRA',subtitle:'La primera señal',enemies:['base','base','base'],waves:3,color:'#203340'},
+    {name:'GALERÍA ÍGNEA',subtitle:'El calor no es natural',enemies:['base','lava','lava'],waves:3,color:'#3a2c2a'},
+    {name:'JARDÍN CORROÍDO',subtitle:'Algo ha contaminado el lugar',enemies:['acid','acid','lava','base'],waves:3,color:'#24372e'},
+    {name:'CÁMARA DEL GUARDIÁN',subtitle:'Una presencia bloquea el paso',enemies:['boss'],waves:1,color:'#29283f'},
+    {kind:'fountain',name:'FUENTE DEL REPOSO',subtitle:'Un remanso entre las raíces',enemies:[],waves:1,color:'#172e43'},
+    {name:'CÁMARA DE LOS ECOS',subtitle:'Una colonia ocupa las raíces',enemies:['base','base','base','base','base'],waves:3,color:'#243647'},
+    {name:'GALERÍA DE BRASA',subtitle:'El calor se extiende entre las raíces',enemies:['base','base','lava','lava','lava'],waves:3,color:'#3b2a2a'},
+    {name:'FOSA VERDINEGRA',subtitle:'El ácido se acumula en el suelo',enemies:['base','base','acid','acid','acid'],waves:3,color:'#28392e'},
+    {name:'CRUCE DE RAÍCES',subtitle:'Tres especies comparten el refugio',enemies:['base','base','lava','lava','acid','acid'],waves:3,color:'#30332e'},
+    {name:'SANTUARIO GEMELO',subtitle:'Dos guardianes bloquean el último paso',enemies:['boss','boss'],waves:1,color:'#29283f'}
   ];
+  const rooms=[];
+  mainRooms.forEach((room,i)=>{
+    rooms.push({...room,start:rooms.length*960,kind:room.kind||'combat'});
+    if(i<mainRooms.length-1)rooms.push({start:rooms.length*960,kind:'tunnel',name:'TÚNEL DE RAÍCES',subtitle:'Un paso estrecho entre cámaras',enemies:[],waves:1,color:'#17232d'});
+  });
+  const elderRoomIndex=rooms.findIndex(r=>r.kind==='fountain');
+  const lavaRoomIndex=rooms.findIndex(r=>r.name==='GALERÍA ÍGNEA');
 
   const input = { keys: {}, fireHeld: false, dashPressed: false, moveX: 0, moveY: 0, touchFire: false, mouseX: W * .7, mouseY: H * .5, mouseSeen: false };
   const isTouchDevice = () => matchMedia('(pointer: coarse)').matches || window.innerWidth < 760;
@@ -254,23 +262,25 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     roomCleared: [], roomEntered: [], introTimer: 0, shake: 0, kills: 0, bossDefeated: false,
     waveIndex: 1, waveDelay: 0, dialogue: null, elderX: 0, elderY: 346, elderMet: false,
     progress: { xpUnlocked:false, totalXP:0, availableXP:0,  level:0, mana:0, manaMax:0, basicDamage:9.5, vitalityBought:false, vitality2Bought:false, pendingLevels:[] },
-    levelUpEvent:null, pausePage:'menu', pauseSelected:0, mobile:isTouchDevice()
+    levelUpEvent:null,pausePage:'menu',pauseSelected:0,mobile:isTouchDevice(),
+    cameraY:0,cameraTargetY:0,mapDiscovered:[],selectedSlot:0,activeSaveSlot:0,titlePage:'home',
+    hiddenDoorHits:0,hiddenDoorOpen:false,secretPhase:'main',secretWaveIndex:1,secretBattleCleared:false,secretRewardClaimed:false,
+    spellsUnlocked:[],spellSlots:[null,null],saveMenuSelected:0
   };
 
   function makePlayer() {
-    return { x: 145, y: 270, vx: 0, vy: 0, r: 19, hp: 100, maxHp: 100, speed: 230,
-      shotCd: 0, dashCd: 0, dashTime: 0, dashVx: 0, dashVy: 0, invuln: 0,
-      facing: 0, facingDir: 'down', moving: false, anim: 0, hurtFlash: 0, castTime: 0, specialCharge: 0 };
+    return {x:145,y:270,vx:0,vy:0,r:19,hp:100,maxHp:100,speed:230,shotCd:0,dashCd:0,dashTime:0,dashVx:0,dashVy:0,invuln:0,facing:0,facingDir:'down',moving:false,anim:0,hurtFlash:0,castTime:0,specialCharge:0,shieldHP:0};
   }
 
-  function startGame() {
-    game.state = 'playing'; game.time = 0; game.roomIndex = 0; game.cameraX = 0; game.cameraTargetX = 0;
-    game.player = makePlayer(); game.enemies = []; game.shots = []; game.enemyShots = []; game.hazards = [];
-    game.particles = []; game.texts = []; game.roomCleared = Array(rooms.length).fill(false);
-    game.roomEntered = Array(rooms.length).fill(false); game.kills = 0; game.bossDefeated = false;
-    game.waveIndex=1; game.waveDelay=0; game.dialogue=null; game.elderMet=false;
-    game.progress={xpUnlocked:false,totalXP:0,availableXP:0,level:0,mana:0,manaMax:0,basicDamage:9.5,vitalityBought:false,vitality2Bought:false,pendingLevels:[]}; game.levelUpEvent=null;
-    enterRoom(0); canvas.focus();
+  function startGame(slotIndex=game.selectedSlot) {
+    game.state='playing';game.time=0;game.roomIndex=0;game.cameraX=0;game.cameraTargetX=0;game.cameraY=0;game.cameraTargetY=0;
+    game.player=makePlayer();game.enemies=[];game.shots=[];game.enemyShots=[];game.hazards=[];game.particles=[];game.texts=[];
+    game.roomCleared=Array(rooms.length).fill(false);game.roomEntered=Array(rooms.length).fill(false);game.mapDiscovered=Array(rooms.length).fill(false);
+    game.kills=0;game.bossDefeated=false;game.waveIndex=1;game.waveDelay=0;game.dialogue=null;game.elderMet=false;
+    game.progress={xpUnlocked:false,totalXP:0,availableXP:0,level:0,mana:0,manaMax:0,manaRegenUnlocked:false,manaRegenTimer:0,manaUpgradeBought:false,basicDamage:9.5,vitalityBought:false,vitality2Bought:false,pendingLevels:[]};
+    game.hiddenDoorHits=0;game.hiddenDoorOpen=false;game.secretPhase='main';game.secretWaveIndex=1;game.secretBattleCleared=false;game.secretRewardClaimed=false;
+    game.spellsUnlocked=[];game.spellSlots=[null,null];game.activeSaveSlot=slotIndex;game.levelUpEvent=null;game.elderMet=false;game.titlePage='home';
+    enterRoom(0);canvas.focus();
   }
 
   function enterRoom(index) {
