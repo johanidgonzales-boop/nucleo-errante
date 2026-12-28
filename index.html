@@ -554,7 +554,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     burst(p.x+dx*22,p.y+dy*22,'#7ce7f4',3,50);
     if(game.spellSlots.includes('explosion')&&game.progress.manaMax>0&&game.progress.mana>=5){
       game.progress.mana-=5;
-      const blastX=p.x+dx*58,blastY=p.y+dy*58,blastRadius=1.5*20;
+      const blastX=p.x,blastY=p.y,blastRadius=1.5*20;
       for(const enemy of game.enemies){
         if(!enemy.dead&&dist(blastX,blastY,enemy.x,enemy.y)<=blastRadius+enemy.r){
           enemy.hp-=20;enemy.flash=.16;addText(enemy.x,enemy.y-enemy.r-8,'20','#ffc17c',14);
@@ -1758,7 +1758,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       beginScript([
         {speaker:'Slime de agua anciano:',text:'Para llegar a lo más profundo debes pasar por las 7 secciones del gran árbol'},
         {speaker:'Slime de agua anciano:',text:'Ahora mismo estás en la séptima sección'},
-        {speaker:'Slime de agua anciano:',text:'El anillo de los Anhelos',segments:[{text:'El '},{text:'anillo de los Anhelos',color:'#ef5350'}]},
+        {speaker:'Slime de agua anciano:',text:'El Anillo de los Anhelos',segments:[{text:'El '},{text:'Anillo de los Anhelos',color:'#ef5350'}]},
         {speaker:'Slime de agua anciano:',text:'Debo advertirte que cada anillo tiene su propio guardián que custodia la salida'},
         {speaker:'Slime mago:',text:'Sí, tenía entendido que cada anillo o sección está custodiado por un súper slime, ¿no?'},
         {speaker:'Slime mago:',text:'Pero acabo de derrotar a uno, ¿entonces ya estoy en el sexto anillo?'},
