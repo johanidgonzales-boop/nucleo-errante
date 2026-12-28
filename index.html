@@ -2216,11 +2216,12 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       if(game.spellMenuStage==='slots'){
         if(q.y>=155&&q.y<218){game.spellMenuSelected=0;game.pauseSelected=0;confirmPauseSelection();}
         else if(q.y>=225&&q.y<290){game.spellMenuSelected=1;game.pauseSelected=1;confirmPauseSelection();}
-        else if(q.y>=420&&q.y<485){game.spellMenuSelected=2;game.pauseSelected=2;confirmPauseSelection();}
+        else if(q.y>=438&&q.y<500){game.spellMenuSelected=2;game.pauseSelected=2;confirmPauseSelection();}
       }else{
         const available=availableSpellsToEquip();
-        if(available.length&&q.y>=355&&q.y<415){game.spellMenuSelected=0;game.pauseSelected=0;confirmPauseSelection();}
-        else if(q.y>=420&&q.y<485){game.spellMenuSelected=available.length;game.pauseSelected=available.length;confirmPauseSelection();}
+        const index=Math.floor((q.y-350)/44);
+        if(index>=0&&index<available.length&&q.y<350+available.length*44){game.spellMenuSelected=index;game.pauseSelected=index;confirmPauseSelection();}
+        else if(q.y>=440&&q.y<500){game.spellMenuSelected=available.length;game.pauseSelected=available.length;confirmPauseSelection();}
       }
     }
   }
@@ -2261,18 +2262,23 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       const available=availableSpellsToEquip();
       const spellRowSelected=game.spellMenuStage==='available'&&game.spellMenuSelected<available.length;
       if(available.length){
-        if(spellRowSelected&&nucleusCursorImage.complete&&nucleusCursorImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(nucleusCursorImage,245,365,30,30);}
-        else if(spellRowSelected){ctx.fillStyle='#65e9ff';ctx.fillRect(254,373,14,14);}
-        drawPixelText(available[0]==='manto'?'Manto de Protección':available[0]==='explosion'?'Explosión':available[0],295,384,17,spellRowSelected?'#fff4bd':'#8cefff',390);
+        available.forEach((spell,i)=>{
+          const y=369+i*40,selected=spellRowSelected&&game.spellMenuSelected===i;
+          if(selected&&nucleusCursorImage.complete&&nucleusCursorImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(nucleusCursorImage,235,y-13,29,29);}
+          else if(selected){ctx.fillStyle='#65e9ff';ctx.fillRect(244,y-4,14,14);}
+          const label=spell==='manto'?'Manto de Protección':spell==='explosion'?'Explosión':spell;
+          drawPixelText(label,280,y,16,selected?'#fff4bd':'#8cefff',400);
+        });
       }else{
-        drawPixelText('NO HAY HECHIZOS DISPONIBLES',480,384,14,'#7f94a4',430,'center');
+        drawPixelText('NO HAY HECHIZOS DISPONIBLES',480,388,14,'#7f94a4',430,'center');
       }
-      const backIndex=game.spellMenuStage==='slots'?2:available.length;
+      const backIndex=game.pausePage==='spells'?(game.spellMenuStage==='slots'?2:available.length):0;
       const backSelected=game.spellMenuStage==='slots'?game.spellMenuSelected===2:game.spellMenuSelected===backIndex;
-      if(backSelected&&nucleusCursorImage.complete&&nucleusCursorImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(nucleusCursorImage,435,426,27,27);}
-      drawPixelText(game.spellMenuStage==='slots'?'VOLVER':'VOLVER AL MENÚ',480,447,15,backSelected?'#fff4bd':'#effaff',260,'center');
-      if(game.spellMenuStage==='slots')drawPixelText('ELIGE LA RANURA DONDE COLOCAR EL MANTO',480,474,9,'#9db5c7',480,'center');
-      else drawPixelText('SELECCIONA EL HECHIZO Y DESPUÉS SU RANURA',480,474,9,'#9db5c7',480,'center');
+      const backY=455;
+      if(backSelected&&nucleusCursorImage.complete&&nucleusCursorImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(nucleusCursorImage,394,backY-10,27,27);}
+      drawPixelText(game.spellMenuStage==='slots'?'VOLVER':'VOLVER AL MENÚ',480,backY,15,backSelected?'#fff4bd':'#effaff',260,'center');
+      if(game.spellMenuStage==='slots')drawPixelText('ELIGE LA RANURA DONDE COLOCAR EL HECHIZO',480,492,9,'#9db5c7',480,'center');
+      else drawPixelText('SELECCIONA EL HECHIZO Y DESPUÉS SU RANURA',480,492,9,'#9db5c7',480,'center');
     }
   }
 
