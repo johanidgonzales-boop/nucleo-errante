@@ -1,0 +1,84 @@
+PRIMER ENCUENTRO — SLIME DE AGUA ANCIANO
+Núcleo Errante — Demo 0.4
+
+PRESENTACIÓN DE LA ESCENA
+- Al entrar en la sala de la fuente, el Slime Mago ve al Slime de Agua Anciano y aparece un signo de interrogación (?) sobre el protagonista.
+- Al acercarse e interactuar, comienza la escena de visual novel.
+- El fondo es la fuente en pixel art. El anciano aparece como personaje independiente.
+- Los cuadros de diálogo y el texto usan estilo pixel art/monospace.
+- El texto aparece letra por letra.
+- Se muestra una intervención a la vez. Cada bloque de este documento es una intervención independiente.
+
+DIÁLOGOS
+
+Slime de agua anciano:
+Mmm? Un slime mago en esta zona eso es raro hace muuuucho tiempo que no veía a los de tu especie
+
+Slime mago:
+Quien eres tu?
+
+Slime mago:
+espera puedes hablar???!
+
+Slime de agua anciano:
+Ahh jovencito acaso crees que solo ustedes pueden comunicarse?
+
+Slime mago:
+bueno en mi comunidad siempre nos han dicho que las demás zonas del gran árbol está llena de salvajes
+
+Slime mago:
+Por eso razón casi nadie sale
+
+Slime de agua anciano:
+Bueno es una verdad a medias, su raza se encerró en las raíces más alejadas
+
+Slime de agua anciano:
+No es de extrañar que no conocieran el desarrollo de las demás razas
+
+Slime de agua anciano:
+Y es por eso que es extraño que estés aquí acaso te dirijes a lo más profundo de las raíces?
+
+Slime mago:
+Así es anciano, la razón de este viaje es para encontrar a un slime inusual
+
+Slime de agua anciano:
+A qué te refieres?
+
+Slime mago:
+Un slime gigante con un poder que nunca e visto ni estudiado, atacó mi comunidad, mi aldea
+
+Slime mago:
+No lo pude ver con claridad pero sentí una gran energía viniendo de el
+
+Slime mago:
+Los supervivientes fueron a refugiarse con nuestros similares, pero yo sé que es solo cuestión de tiempo para que ese slime venga nuevamente
+
+Slime de agua anciano:
+Así que tú motivo es cuidar de tu los tuyos
+
+Slime de agua anciano:
+Que motivo tan noble
+
+Slime mago:
+Noble o no eso no cambia el hecho de que debo enfrentarlo
+
+Slime mago:
+Pero solo pasar un par de salas ya me han dejado exhausto
+
+Slime mago:
+Habría algún problema si entro al poso para curarme?
+
+Slime de agua anciano:
+Claro que puedes jovencito
+
+Slime de agua anciano:
+Es más
+
+Slime de agua anciano:
+Tu historia me a conmovido
+
+Slime de agua anciano:
+Tal ves no pueda ayudarte tanto como quisiera pero
+
+Slime de agua anciano:
+Este viejo slime sabe un par de trucos

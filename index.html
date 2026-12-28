@@ -10,7 +10,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Núcleo Errante — Demo 0.3</title>
+  <title>Núcleo Errante — Demo 0.4</title>
   <style>
 :root {
   color-scheme: dark;
@@ -148,7 +148,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     <header class="topbar">
       <div class="brand"><span class="brand-mark">✦</span><span>NÚCLEO ERRANTE</span></div>
       <div class="topbar-tools">
-        <div class="version">DEMO 0.3 · MÓVIL + PC</div>
+        <div class="version">DEMO 0.4 · MÓVIL + PC</div>
         <button id="fullscreen-btn" class="fullscreen-button" type="button" aria-label="Pantalla completa" title="Pantalla completa">⛶</button>
       </div>
     </header>
@@ -184,6 +184,12 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
   const playerDirectionIndex = { right: 0, down_right: 1, down: 2, down_left: 3, left: 4, up_left: 5, up: 6, up_right: 7 };
   const playerBodySheet = new Image();
+  const fountainImage=new Image(), elderImage=new Image(), nucleusCursorImage=new Image();
+  function loadPixelAsset(paths,img){Promise.all(paths.map(p=>fetch(p).then(r=>{if(!r.ok)throw Error(p);return r.text();}))).then(a=>img.src='data:image/webp;base64,'+a.join('').trim()).catch(()=>{});}
+  loadPixelAsset(Array.from({length:5},(_,i)=>'./assets/fountain_bg_'+(i+1)+'.b64'),fountainImage);
+  loadPixelAsset(Array.from({length:4},(_,i)=>'./assets/water_elder_'+(i+1)+'.b64'),elderImage);
+  loadPixelAsset(['./assets/nucleus_cursor.b64'],nucleusCursorImage);
+
   const bodyAtlasParts = [
     ...Array.from({ length: 5 }, (_, i) => './assets/slime_mago_cuerpo_8dir_mod_' + (i + 1) + '.b64'),
     ...Array.from({ length: 7 }, (_, i) => './assets/slime_mago_cuerpo_8dir_' + (i + 2) + '.b64')
@@ -208,11 +214,12 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     { start: 1440, name: 'GALERÍA ÍGNEA', subtitle: 'El calor no es natural', enemies: ['base', 'lava', 'lava'], waves: 3, color: '#3a2c2a' },
     { start: 2880, name: 'JARDÍN CORROÍDO', subtitle: 'Algo ha contaminado el lugar', enemies: ['acid', 'acid', 'lava', 'base'], waves: 3, color: '#24372e' },
     { start: 4320, name: 'CÁMARA DEL GUARDIÁN', subtitle: 'Una presencia bloquea el paso', enemies: ['boss'], waves: 1, color: '#29283f' },
-    { start: 5760, name: 'CÁMARA DE LOS ECOS', subtitle: 'Una colonia ocupa las raíces', enemies: ['base', 'base', 'base', 'base', 'base'], waves: 3, color: '#243647' },
-    { start: 7200, name: 'GALERÍA DE BRASA', subtitle: 'El calor se extiende entre las raíces', enemies: ['base', 'base', 'lava', 'lava', 'lava'], waves: 3, color: '#3b2a29' },
-    { start: 8640, name: 'FOSA VERDINEGRA', subtitle: 'El ácido se acumula en el suelo', enemies: ['base', 'base', 'acid', 'acid', 'acid'], waves: 3, color: '#28392e' },
-    { start: 10080, name: 'CRUCE DE RAÍCES', subtitle: 'Tres especies comparten el refugio', enemies: ['base', 'base', 'lava', 'lava', 'acid', 'acid'], waves: 3, color: '#30332e' },
-    { start: 11520, name: 'SANTUARIO GEMELO', subtitle: 'Dos guardianes bloquean el último paso', enemies: ['boss', 'boss'], waves: 1, color: '#29283f' }
+    { start: 5760, kind: 'fountain', name: 'FUENTE DEL REPOSO', subtitle: 'Un remanso entre las raíces', enemies: [], waves: 1, color: '#172e43' },
+    { start: 7200, name: 'CÁMARA DE LOS ECOS', subtitle: 'Una colonia ocupa las raíces', enemies: ['base', 'base', 'base', 'base', 'base'], waves: 3, color: '#243647' },
+    { start: 8640, name: 'GALERÍA DE BRASA', subtitle: 'El calor se extiende entre las raíces', enemies: ['base', 'base', 'lava', 'lava', 'lava'], waves: 3, color: '#3b2a29' },
+    { start: 10080, name: 'FOSA VERDINEGRA', subtitle: 'El ácido se acumula en el suelo', enemies: ['base', 'base', 'acid', 'acid', 'acid'], waves: 3, color: '#28392e' },
+    { start: 11520, name: 'CRUCE DE RAÍCES', subtitle: 'Tres especies comparten el refugio', enemies: ['base', 'base', 'lava', 'lava', 'acid', 'acid'], waves: 3, color: '#30332e' },
+    { start: 12960, name: 'SANTUARIO GEMELO', subtitle: 'Dos guardianes bloquean el último paso', enemies: ['boss', 'boss'], waves: 1, color: '#29283f' }
   ];
 
   const input = { keys: {}, fireHeld: false, dashPressed: false, moveX: 0, moveY: 0, touchFire: false, mouseX: W * .7, mouseY: H * .5, mouseSeen: false };
@@ -221,8 +228,9 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     state: 'title', last: 0, time: 0, roomIndex: 0, cameraX: 0, cameraTargetX: 0,
     player: null, enemies: [], shots: [], enemyShots: [], hazards: [], particles: [], texts: [],
     roomCleared: [], roomEntered: [], introTimer: 0, shake: 0, kills: 0, bossDefeated: false,
-    waveIndex: 1, waveDelay: 0,
-    mobile: isTouchDevice()
+    waveIndex: 1, waveDelay: 0, dialogue: null, elderX: 0, elderY: 346, elderMet: false,
+    progress: { xpUnlocked:false, totalXP:0, availableXP:0, levelXP:0, level:0, mana:0, manaMax:0, basicDamage:9.5, vitalityBought:false, pendingLevels:[] },
+    levelUpEvent:null, mobile:isTouchDevice()
   };
 
   function makePlayer() {
@@ -236,7 +244,8 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     game.player = makePlayer(); game.enemies = []; game.shots = []; game.enemyShots = []; game.hazards = [];
     game.particles = []; game.texts = []; game.roomCleared = Array(rooms.length).fill(false);
     game.roomEntered = Array(rooms.length).fill(false); game.kills = 0; game.bossDefeated = false;
-    game.waveIndex = 1; game.waveDelay = 0;
+    game.waveIndex=1; game.waveDelay=0; game.dialogue=null; game.elderMet=false;
+    game.progress={xpUnlocked:false,totalXP:0,availableXP:0,levelXP:0,level:0,mana:0,manaMax:0,basicDamage:9.5,vitalityBought:false,pendingLevels:[]}; game.levelUpEvent=null;
     enterRoom(0); canvas.focus();
   }
 
@@ -246,16 +255,16 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     game.player.x = room.start + 115; game.player.y = H * .5; game.player.vx = 0; game.player.vy = 0;
     game.cameraX = room.start; game.cameraTargetX = room.start;
     game.enemies = []; game.enemyShots = []; game.hazards = []; game.shots = [];
-    game.roomEntered[index] = true; game.introTimer = 2.15;
-    game.waveIndex = 1; game.waveDelay = 0;
-    spawnRoomWave(index, 1);
-    if (index === 0) addText(room.start + 470, 125, 'RASTROS DE UNA EXPEDICIÓN', '#8fdce8', 16);
+    game.roomEntered[index]=true; game.introTimer=2.15; game.waveIndex=1; game.waveDelay=0;
+    if(room.kind==='fountain'){game.enemies=[];game.enemyShots=[];game.hazards=[];game.roomCleared[index]=true;game.elderX=room.start+480;game.elderY=346;}
+    else spawnRoomWave(index,1);
+    if(index===0)addText(room.start+470,125,'RASTROS DE UNA EXPEDICIÓN','#8fdce8',16);
   }
 
   function spawnRoomWave(roomIndex, waveNumber) {
-    const room = rooms[roomIndex];
-    game.enemies = []; game.enemyShots = []; game.hazards = [];
-    const isBossRoom = room.enemies.includes('boss');
+    const room=rooms[roomIndex];game.enemies=[];game.enemyShots=[];game.hazards=[];
+    if(room.kind==='fountain'){game.roomCleared[roomIndex]=true;return;}
+    const isBossRoom=room.enemies.includes('boss');
     if (isBossRoom) {
       const bossSpots = room.enemies.length === 1 ? [[720, 270]] : [[625, 165], [770, 375]];
       room.enemies.forEach((type, i) => {
@@ -331,8 +340,12 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   }
 
   function firePlayerShot() {
-    const p = game.player;
-    if (!p || p.shotCd > 0 || game.state !== 'playing') return;
+    const p=game.player;
+    if(game.state==='dialogue'){confirmVisualNovel();return;}
+    if(game.state==='levelup'){closeLevelUp();return;}
+    if(game.state!=='playing'||!p)return;
+    if(game.roomIndex===4&&dist(p.x,p.y,game.elderX,game.elderY)<142){interactWithElder();return;}
+    if(p.shotCd>0)return;
     let tx = input.mouseX + game.cameraX, ty = input.mouseY;
     if (game.mobile && !input.mouseSeen) {
       let target = null, best = Infinity;
@@ -343,7 +356,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     dx /= d; dy /= d; p.facing = Math.atan2(dy, dx);
     p.shotCd = .235; p.castTime = .14;
     // Demo 0.2: daño de disparo reducido exactamente un 50 % (19 -> 9.5).
-    game.shots.push({ x: p.x + dx * 22, y: p.y + dy * 22, vx: dx * 590, vy: dy * 590, r: 7, damage: 9.5, life: 1.15, color: '#91f4ff' });
+    game.shots.push({ x: p.x + dx * 22, y: p.y + dy * 22, vx: dx * 590, vy: dy * 590, r: 7, damage: game.progress.basicDamage, life: 1.15, color: '#91f4ff' });
     burst(p.x + dx * 22, p.y + dy * 22, '#7ce7f4', 3, 50);
   }
 
@@ -379,12 +392,25 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if (p.hp <= 0) game.state = 'gameover';
   }
 
-  function killEnemy(e) {
-    if (e.dead) return;
-    e.dead = true; game.kills++;
-    burst(e.x, e.y, e.type === 'lava' ? '#ff9c54' : e.type === 'acid' ? '#a9eb66' : e.type === 'boss' ? '#c2a9ff' : '#80e6f5', e.type === 'boss' ? 42 : 17, e.type === 'boss' ? 260 : 180);
-    addText(e.x, e.y - e.r - 8, e.type === 'boss' ? 'SUPER SLIME DERROTADO' : '†', '#e9faff', e.type === 'boss' ? 15 : 18);
-    if (e.type === 'boss') game.bossDefeated = true;
+  const XP_REWARDS={base:1,lava:2,acid:2,boss:10}, LEVEL_THRESHOLDS=[20,40,80,160];
+  function awardExperience(e){
+    if(!game.progress.xpUnlocked)return;
+    const xp=XP_REWARDS[e.type]||0;if(!xp)return;
+    game.progress.totalXP+=xp;game.progress.availableXP+=xp;game.progress.levelXP+=xp;addText(e.x,e.y-e.r-25,'+'+xp+' EXP','#a9eaff',13);
+    while(game.progress.level<4&&game.progress.levelXP>=LEVEL_THRESHOLDS[game.progress.level]){
+      const from=game.progress.level,to=from+1,need=LEVEL_THRESHOLDS[from],rewards=[];game.progress.levelXP-=need;game.progress.level=to;
+      if(to===1){game.progress.manaMax=50;game.progress.mana=50;rewards.push('tienes acceso a la magia ( barra de magia tiene 50 puntos)');}
+      if(to===2){game.progress.basicDamage+=3;rewards.push('tu ataque básico hace más daño ( +3 )');}
+      if(to===3){game.progress.basicDamage+=3;rewards.push('tu ataque básico hace más daño (+3)');}
+      if(to===4){game.progress.basicDamage+=3;game.progress.manaMax+=25;game.progress.mana+=25;rewards.push('tu ataque básico hace más daño (+3 )','tu barra de Maná aumenta en 25 puntos');}
+      game.progress.pendingLevels.push({from,to,rewards});
+    }
+  }
+  function killEnemy(e){
+    if(e.dead)return;e.dead=true;game.kills++;awardExperience(e);
+    burst(e.x,e.y,e.type==='lava'?'#ff9c54':e.type==='acid'?'#a9eb66':e.type==='boss'?'#c2a9ff':'#80e6f5',e.type==='boss'?42:17,e.type==='boss'?260:180);
+    addText(e.x,e.y-e.r-8,e.type==='boss'?'SUPER SLIME DERROTADO':'†','#e9faff',e.type==='boss'?15:18);
+    if(e.type==='boss')game.bossDefeated=true;
   }
 
   function enemyShot(x, y, tx, ty, speed, type, damage = 10) {
@@ -631,9 +657,10 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   }
 
   function update(dt) {
-    if (game.state !== 'playing') return;
-    game.time += dt; game.introTimer = Math.max(0, game.introTimer - dt); game.shake = Math.max(0, game.shake - dt * 18);
-    updatePlayer(dt); updateEnemies(dt); updateWaveTransition(dt); updateProjectiles(dt); updateHazards(dt); updateEffects(dt); updateCamera(dt);
+    if(game.state!=='playing')return;
+    game.time+=dt;game.introTimer=Math.max(0,game.introTimer-dt);game.shake=Math.max(0,game.shake-dt*18);
+    updatePlayer(dt);updateEnemies(dt);updateWaveTransition(dt);updateProjectiles(dt);updateHazards(dt);updateEffects(dt);updateCamera(dt);
+    if(game.state==='playing'&&game.progress.pendingLevels.length)showNextLevelUp();
   }
 
   // Pixel-art drawing helpers -------------------------------------------------
@@ -744,8 +771,13 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   function drawRoom(room, idx) {
     const sx = room.start - game.cameraX;
     if (sx > W || sx + 960 < 0) return;
-    ctx.save(); ctx.translate(sx, 0);
-    ctx.fillStyle = room.color; ctx.fillRect(0, 0, 960, H);
+    ctx.save();ctx.translate(sx,0);
+    if(room.kind==='fountain'){
+      ctx.fillStyle='#10263a';ctx.fillRect(0,0,960,H);
+      if(fountainImage.complete&&fountainImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(fountainImage,0,0,960,H);}
+      drawDoor(0,H*.5,false,true);drawDoor(930,H*.5,true,false);ctx.restore();return;
+    }
+    ctx.fillStyle=room.color;ctx.fillRect(0,0,960,H);
     // Brick walls form the chamber backdrop; stone remains visible in the lower floor.
     drawBrickLayer(36, 48, 900, 394, idx, .64);
     ctx.fillStyle = '#18242c'; ctx.fillRect(36, H - 145, 900, 98);
@@ -967,6 +999,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.fillStyle = '#101923'; ctx.fillRect(0, 0, W, H);
     for (let i = 0; i < rooms.length; i++) drawRoom(rooms[i], i);
     drawCorridor();
+    if(game.roomIndex===4)drawWaterElderInRoom();
     // Decorative dust motes.
     for (let i = 0; i < 28; i++) {
       const x = ((i * 137 + Math.floor(game.time * 8) * (i % 3 + 1)) % W);
@@ -1015,6 +1048,17 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.fillStyle = '#d9eef4'; ctx.font = '800 11px system-ui'; ctx.textAlign = 'left'; ctx.fillText('NÚCLEO VITAL', 29, 32);
     drawBar(29, 42, 194, 13, p.hp, p.maxHp, p.hp > 35 ? '#70d7c4' : '#ff777f');
     ctx.fillStyle = '#a8c2cc'; ctx.font = '10px system-ui'; ctx.fillText(`${Math.ceil(p.hp)} / ${p.maxHp}`, 29, 68);
+    if(game.progress.xpUnlocked){
+      panel(16,88,224,47,.82);ctx.textAlign='left';ctx.fillStyle='#d9eefa';ctx.font='bold 10px monospace';ctx.fillText('NIVEL '+game.progress.level,28,105);
+      ctx.fillStyle='#9bc9d7';ctx.fillText('SIG. NIVEL '+game.progress.levelXP+'/'+(game.progress.level<4?LEVEL_THRESHOLDS[game.progress.level]:'MÁX.'),28,120);
+      ctx.textAlign='right';ctx.fillStyle='#9ce7ff';ctx.fillText('PUNTOS '+game.progress.availableXP,228,105);
+      ctx.textAlign='left';ctx.fillStyle='#90c8d8';ctx.fillText('EXP TOTAL '+game.progress.totalXP,28,132);
+    }
+    if(game.progress.manaMax>0){
+      const my=game.progress.xpUnlocked?141:88;panel(16,my,224,32,.82);ctx.textAlign='left';ctx.fillStyle='#b6a8ff';ctx.font='bold 9px monospace';ctx.fillText('MANÁ',28,my+19);
+      drawBar(76,my+10,150,10,game.progress.mana,game.progress.manaMax,'#9b8cff','#26243e');
+    }
+
     panel(754, 14, 190, 66, .82);
     ctx.fillStyle = '#e5f4f8'; ctx.textAlign = 'right'; ctx.font = '800 11px system-ui'; ctx.fillText(`SECTOR ${game.roomIndex + 1} / ${rooms.length}`, 930, 33);
     ctx.fillStyle = '#91afbb'; ctx.font = '10px system-ui'; ctx.fillText(game.roomCleared[game.roomIndex] ? 'ÁREA ASEGURADA' : `${game.enemies.length} AMENAZA${game.enemies.length === 1 ? '' : 'S'}`, 930, 50);
@@ -1051,6 +1095,128 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.textAlign = 'center'; ctx.fillStyle = '#f1fdff'; ctx.font = '900 14px system-ui'; ctx.fillText(title, x + w / 2, y + (subtitle ? 25 : 31));
     if (subtitle) { ctx.fillStyle = '#b9dce3'; ctx.font = '9px system-ui'; ctx.fillText(subtitle, x + w / 2, y + 43); }
   }
+  const FIRST_ELDER_MEETING=[
+    {speaker:'Slime de agua anciano:',text:'Mmm? Un slime mago en esta zona eso es raro hace muuuucho tiempo que no veía a los de tu especie'},
+    {speaker:'Slime mago:',text:'Quien eres tu?'},{speaker:'Slime mago:',text:'espera puedes hablar???!'},
+    {speaker:'Slime de agua anciano:',text:'Ahh jovencito acaso crees que solo ustedes pueden comunicarse?'},
+    {speaker:'Slime mago:',text:'bueno en mi comunidad siempre nos han dicho que las demás zonas del gran árbol está llena de salvajes'},
+    {speaker:'Slime mago:',text:'Por eso razón casi nadie sale'},
+    {speaker:'Slime de agua anciano:',text:'Bueno es una verdad a medias, su raza se encerró en las raíces más alejadas'},
+    {speaker:'Slime de agua anciano:',text:'No es de extrañar que no conocieran el desarrollo de las demás razas'},
+    {speaker:'Slime de agua anciano:',text:'Y es por eso que es extraño que estés aquí acaso te dirijes a lo más profundo de las raíces?'},
+    {speaker:'Slime mago:',text:'Así es anciano, la razón de este viaje es para encontrar a un slime inusual'},
+    {speaker:'Slime de agua anciano:',text:'A qué te refieres?'},
+    {speaker:'Slime mago:',text:'Un slime gigante con un poder que nunca e visto ni estudiado, atacó mi comunidad, mi aldea'},
+    {speaker:'Slime mago:',text:'No lo pude ver con claridad pero sentí una gran energía viniendo de el'},
+    {speaker:'Slime mago:',text:'Los supervivientes fueron a refugiarse con nuestros similares, pero yo sé que es solo cuestión de tiempo para que ese slime venga nuevamente'},
+    {speaker:'Slime de agua anciano:',text:'Así que tú motivo es cuidar de tu los tuyos'},
+    {speaker:'Slime de agua anciano:',text:'Que motivo tan noble'},
+    {speaker:'Slime mago:',text:'Noble o no eso no cambia el hecho de que debo enfrentarlo'},
+    {speaker:'Slime mago:',text:'Pero solo pasar un par de salas ya me han dejado exhausto'},
+    {speaker:'Slime mago:',text:'Habría algún problema si entro al poso para curarme?'},
+    {speaker:'Slime de agua anciano:',text:'Claro que puedes jovencito'},
+    {speaker:'Slime de agua anciano:',text:'Es más'},
+    {speaker:'Slime de agua anciano:',text:'Tu historia me a conmovido'},
+    {speaker:'Slime de agua anciano:',text:'Tal ves no pueda ayudarte tanto como quisiera pero'},
+    {speaker:'Slime de agua anciano:',text:'Este viejo slime sabe un par de trucos'}
+  ];
+  const VITALITY_DIALOGUE=[
+    {speaker:'Slime de agua anciano:',text:'Tu raza proviene de los slimes de luz por eso heredaron su gran vitalidad, y reservas de magia'},
+    {speaker:'Slime de agua anciano:',text:'Pero....'},
+    {speaker:'Slime de agua anciano:',text:'Para esta travesía temo que eso no será suficiente'},
+    {speaker:'',text:'La vida máxima aumento en 25 puntos',color:'#6ebdff'}
+  ];
+  const XP_UNLOCK_DIALOGUE=[
+    {speaker:'Slime de agua anciano:',text:'Tu magia está bloqueada jovencito, ahora mismo no puedo hacer que tú nucleo la acepte'},
+    {speaker:'Slime de agua anciano:',text:'Pero hay otro métodos'},
+    {speaker:'',text:'Ahora eres capas de absorber experiencia',color:'#6ebdff'},
+    {speaker:'Slime de agua anciano:',text:'Al derrotar a los slimes obtendrás algo llamado "experiencia"'},
+    {speaker:'Slime de agua anciano:',text:'Está "experiencia" te fortalecerá y desbloqueara tu poder mágico'}
+  ];
+  function beginScript(lines,afterKey){input.fireHeld=false;input.touchFire=false;input.dashPressed=false;game.dialogue={mode:'script',lines,index:0,visible:0,afterKey};game.state='dialogue';}
+  function openMainMenu(){game.dialogue={mode:'menu',page:'main',selected:0,navCooldown:0};game.state='dialogue';}
+  function openUpgradeMenu(){game.dialogue={mode:'menu',page:'upgrades',selected:0,navCooldown:0};game.state='dialogue';}
+  function interactWithElder(){if(game.roomIndex!==4||game.state!=='playing')return;if(!game.elderMet)beginScript(FIRST_ELDER_MEETING,'firstMeeting');else openMainMenu();}
+  function finishScript(){
+    const a=game.dialogue?.afterKey;game.dialogue=null;
+    if(a==='firstMeeting'){game.elderMet=true;game.player.hp=game.player.maxHp;addText(game.player.x,game.player.y-42,'SALUD RESTAURADA','#87edff',15);openMainMenu();}
+    else if(a==='vitality'){game.player.maxHp+=25;game.player.hp=Math.min(game.player.maxHp,game.player.hp+25);game.progress.vitalityBought=true;openUpgradeMenu();}
+    else if(a==='unlockXP'){game.progress.xpUnlocked=true;openUpgradeMenu();}
+    else if(a==='vitality2'){game.progress.availableXP-=20;game.player.maxHp+=25;game.player.hp=Math.min(game.player.maxHp,game.player.hp+25);openUpgradeMenu();}
+    else openUpgradeMenu();
+  }
+  function menuOptions(){
+    const p=game.progress;if(game.dialogue.page==='main')return [
+      {name:'Mejoras',speaker:'Slime de agua anciano:',description:'Puedo ayudarte para que cumplas tu objetivo sin morir en el intento',action:'upgrades',enabled:true},
+      {name:'Charlas',speaker:'Slime de agua anciano:',description:'Por definir',action:'locked',enabled:false}
+    ];
+    return [
+      {name:p.vitalityBought?'Vitalidad 2':'Vitalidad',speaker:'Slime de agua anciano:',description:p.vitalityBought?'Aumento de vida máxima':'La vitalidad es una característica de tu núcleo. La vida de un slime está definida por su núcleo.',action:p.vitalityBought?'vitality2':'vitality',enabled:true},
+      {name:p.xpUnlocked?'Mejorar magia':'Desbloquear magia',speaker:'Slime de agua anciano:',description:p.xpUnlocked?'aumenta en 25 puntos la barra de magia':'¿Mmm? ¿Un Slime Mago con la magia bloqueada?',action:p.xpUnlocked?'manaUpgrade':'unlockXP',enabled:!p.xpUnlocked||p.manaMax>0}
+    ];
+  }
+  function moveMenuSelection(dir){if(!game.dialogue||game.dialogue.mode!=='menu')return;const n=menuOptions().length;game.dialogue.selected=(game.dialogue.selected+dir+n)%n;}
+  function selectMenuOption(){
+    const d=game.dialogue;if(!d||d.mode!=='menu')return;const o=menuOptions()[d.selected];if(!o||!o.enabled)return;
+    if(o.action==='upgrades'){openUpgradeMenu();return;}
+    if(o.action==='vitality'){beginScript(VITALITY_DIALOGUE,'vitality');return;}
+    if(o.action==='unlockXP'){beginScript(XP_UNLOCK_DIALOGUE,'unlockXP');return;}
+    if(o.action==='vitality2'){
+      if(game.progress.availableXP<20)beginScript([{speaker:'Slime de agua anciano:',text:'Aún no tienes la experiencia suficiente jovencito'}],'backToUpgrades');
+      else beginScript([{speaker:'',text:'La vida máxima aumento en 25 puntos',color:'#6ebdff'}],'vitality2');return;
+    }
+    if(o.action==='manaUpgrade'&&game.progress.manaMax>0){game.progress.manaMax+=25;game.progress.mana+=25;beginScript([{speaker:'',text:'Tu barra de Maná aumenta en 25 puntos',color:'#6ebdff'}],'backToUpgrades');}
+  }
+  function confirmVisualNovel(){
+    const d=game.dialogue;if(!d)return;if(d.mode==='menu'){selectMenuOption();return;}
+    const l=d.lines[d.index];if(d.visible<l.text.length){d.visible=l.text.length;return;}
+    if(d.index<d.lines.length-1){d.index++;d.visible=0;}else finishScript();
+  }
+  function escapeMenu(){if(!game.dialogue||game.dialogue.mode!=='menu')return;if(game.dialogue.page==='upgrades')openMainMenu();else{game.dialogue=null;game.state='playing';}}
+  function updateVisualNovel(dt){
+    const d=game.dialogue;if(!d)return;if(d.mode==='script'){const l=d.lines[d.index];d.visible=Math.min(l.text.length,d.visible+dt*48);}
+    else{d.navCooldown=Math.max(0,d.navCooldown-dt);if(d.navCooldown<=0&&Math.abs(input.moveY)>.58){moveMenuSelection(input.moveY<0?-1:1);d.navCooldown=.22;}}
+  }
+  function drawPixelFrame(x,y,w,h){
+    ctx.fillStyle='#05070b';ctx.fillRect(x,y,w,h);ctx.fillStyle='#dce5f5';
+    ctx.fillRect(x+8,y,w-16,4);ctx.fillRect(x+8,y+h-4,w-16,4);ctx.fillRect(x,y+8,4,h-16);ctx.fillRect(x+w-4,y+8,4,h-16);
+    ctx.fillRect(x+4,y+4,8,4);ctx.fillRect(x+w-12,y+4,8,4);ctx.fillRect(x+4,y+h-8,8,4);ctx.fillRect(x+w-12,y+h-8,8,4);
+    ctx.fillStyle='#63738f';ctx.fillRect(x+12,y+6,w-24,2);ctx.fillRect(x+12,y+h-8,w-24,2);ctx.fillRect(x+6,y+12,2,h-24);ctx.fillRect(x+w-8,y+12,2,h-24);
+  }
+  function wrapDialogue(t,width){ctx.font='bold 17px monospace';const words=t.split(' '),lines=[];let line='';for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>width&&line){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);return lines;}
+  function drawDialogueText(speaker,text,color='#f1f3ff'){
+    let y=354;ctx.textAlign='left';ctx.textBaseline='top';ctx.font='bold 17px monospace';if(speaker){ctx.fillStyle='#f3f3ff';ctx.fillText(speaker,48,y);y+=30;}
+    ctx.fillStyle=color;wrapDialogue(text,550).forEach((line,i)=>ctx.fillText(line,48,y+i*23));
+  }
+  function drawWaterElderInRoom(){
+    const x=game.elderX-game.cameraX;if(elderImage.complete&&elderImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(elderImage,x-145,game.elderY-92,290,177);}
+    else drawBlob(x,game.elderY,190,['#168bd0','#56d8ed','#0644b9'],'water',game.time,0,false);
+    if(!game.elderMet){ctx.fillStyle='#f7fbff';ctx.font='bold 29px monospace';ctx.textAlign='center';ctx.fillText('?',x,game.elderY-118);}
+    if(dist(game.player.x,game.player.y,game.elderX,game.elderY)<142){ctx.fillStyle='#e6f9ff';ctx.font='bold 12px monospace';ctx.textAlign='center';ctx.fillText(game.mobile?'ATACAR PARA HABLAR':'E / ATACAR PARA HABLAR',x,game.elderY-103);}
+  }
+  function drawVisualNovel(){
+    ctx.fillStyle='#09101a';ctx.fillRect(0,0,W,H);if(fountainImage.complete&&fountainImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(fountainImage,0,0,W,H);}
+    ctx.fillStyle='#02061144';ctx.fillRect(0,0,W,H);if(elderImage.complete&&elderImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(elderImage,329,46,302,184);}
+    else drawBlob(480,160,190,['#168bd0','#56d8ed','#0644b9'],'water',game.time,0,false);
+    drawPixelFrame(18,294,620,228);drawPixelFrame(652,294,290,228);const d=game.dialogue;
+    if(d.mode==='script'){const l=d.lines[d.index];drawDialogueText(l.speaker,l.text.slice(0,Math.floor(d.visible)),l.color||'#f1f3ff');ctx.fillStyle='#dce7ff';ctx.font='bold 13px monospace';ctx.textAlign='right';ctx.fillText('▼',614,497);}
+    else{const opts=menuOptions(),o=opts[d.selected];drawDialogueText(o.speaker,o.description);opts.forEach((it,i)=>{const y=368+i*64;
+      if(i===d.selected&&nucleusCursorImage.complete&&nucleusCursorImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(nucleusCursorImage,665,y-12,31,31);}
+      else if(i===d.selected){ctx.fillStyle='#65e9ff';ctx.fillRect(677,y,15,15);ctx.fillStyle='#d9fbff';ctx.fillRect(681,y+4,7,7);}
+      ctx.textAlign='left';ctx.textBaseline='top';ctx.font='bold 20px monospace';ctx.fillStyle=it.enabled?(i===d.selected?'#fff8c9':'#f1f3ff'):'#777d8c';ctx.fillText(it.name,705,y-3);
+    });}
+    ctx.fillStyle='#9bb6c7';ctx.font='11px monospace';ctx.textAlign='right';ctx.fillText(game.mobile?'JOYSTICK · MAGIA: CONFIRMAR':'W/S · F / CLIC: CONFIRMAR',927,536);
+  }
+  function showNextLevelUp(){const ev=game.progress.pendingLevels.shift();if(!ev)return;game.levelUpEvent=ev;game.state='levelup';}
+  function closeLevelUp(){if(game.state!=='levelup')return;game.levelUpEvent=null;game.state='playing';if(game.progress.pendingLevels.length)showNextLevelUp();}
+  function drawLevelUp(){
+    ctx.fillStyle='#020713d9';ctx.fillRect(0,0,W,H);drawPixelFrame(170,112,620,320);const ev=game.levelUpEvent;if(!ev)return;
+    ctx.textAlign='center';ctx.textBaseline='top';ctx.fillStyle='#f5f4ff';ctx.font='bold 26px monospace';ctx.fillText('¡NIVEL AUMENTADO!',480,150);
+    ctx.fillStyle='#8fe7ff';ctx.font='bold 23px monospace';ctx.fillText('Nivel '+ev.from+' ---> nivel '+ev.to,480,198);
+    ctx.textAlign='left';ctx.fillStyle='#f0f3ff';ctx.font='bold 17px monospace';ev.rewards.forEach((r,i)=>ctx.fillText('- '+r,214,260+i*34,530));
+    ctx.textAlign='center';ctx.fillStyle='#aac2d4';ctx.font='12px monospace';ctx.fillText('ATAQUE / F / ENTER PARA CONTINUAR',480,382);
+  }
+
 
   function drawTitle() {
     ctx.fillStyle = '#0d1721'; ctx.fillRect(0, 0, W, H);
@@ -1095,21 +1261,24 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   function render() {
     ctx.save();
     if (game.shake > 0 && game.state === 'playing') ctx.translate(rand(-game.shake, game.shake), rand(-game.shake, game.shake));
-    if (game.state === 'title') drawTitle();
-    else {
-      drawWorld(); drawHUD(); drawIntro();
-      if (game.state === 'paused') drawPaused();
-      if (game.state === 'gameover') drawOverlay('EXPEDICIÓN INTERRUMPIDA', 'El núcleo se ha quedado sin energía vital.', 'REINTENTAR');
-      if (game.state === 'victory') drawOverlay('EXPEDICIÓN COMPLETADA', 'Has superado las nueve salas y derrotado a los dos Super Slimes.', 'VOLVER A JUGAR');
+    if(game.state==='title')drawTitle();
+    else if(game.state==='dialogue')drawVisualNovel();
+    else{
+      drawWorld();drawHUD();drawIntro();
+      if(game.state==='paused')drawPaused();
+      if(game.state==='levelup')drawLevelUp();
+      if(game.state==='gameover')drawOverlay('EXPEDICIÓN INTERRUMPIDA','El núcleo se ha quedado sin energía vital.','REINTENTAR');
+      if(game.state==='victory')drawOverlay('EXPEDICIÓN COMPLETADA','Has superado las diez salas y derrotado a los dos Super Slimes.','VOLVER A JUGAR');
     }
     ctx.restore();
   }
 
   function loop(timestamp) {
     const dt = Math.min(.033, (timestamp - game.last) / 1000 || 0); game.last = timestamp;
-    if (game.state === 'playing') update(dt);
-    else if (game.state === 'title') game.time += dt;
-    render(); requestAnimationFrame(loop);
+    if(game.state==='playing')update(dt);
+    else if(game.state==='dialogue')updateVisualNovel(dt);
+    else if(game.state==='title')game.time+=dt;
+    render();requestAnimationFrame(loop);
   }
 
   function canvasPoint(event) {
@@ -1121,25 +1290,29 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   });
   canvas.addEventListener('pointerdown', e => {
     const q = canvasPoint(e);
-    if (game.state === 'title' && q.x > 350 && q.x < 610 && q.y > 350 && q.y < 435) { startGame(); return; }
-    if ((game.state === 'gameover' || game.state === 'victory') && q.x > 350 && q.x < 610 && q.y > 310 && q.y < 390) { startGame(); return; }
-    if (e.pointerType === 'touch') return;
-    if (game.state === 'playing') { input.fireHeld = true; firePlayerShot(); }
+    if(game.state==='title'&&q.x>350&&q.x<610&&q.y>350&&q.y<435){startGame();return;}
+    if((game.state==='gameover'||game.state==='victory')&&q.x>350&&q.x<610&&q.y>310&&q.y<390){startGame();return;}
+    if(game.state==='dialogue'){if(e.pointerType==='mouse')confirmVisualNovel();return;}
+    if(game.state==='levelup'){if(e.pointerType==='mouse')closeLevelUp();return;}
+    if(e.pointerType==='touch')return;
+    if(game.state==='playing'){input.fireHeld=true;firePlayerShot();}
   });
   window.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') input.fireHeld = false; });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-  window.addEventListener('keydown', e => {
-    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
-    input.keys[e.code] = true;
-    if (e.code === 'Space' && !e.repeat) input.dashPressed = true;
-    if (e.code === 'Escape') {
-      if (game.state === 'playing') game.state = 'paused'; else if (game.state === 'paused') game.state = 'playing';
+  window.addEventListener('keydown',e=>{
+    if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+    if(game.state==='dialogue'){
+      if(['KeyW','ArrowUp'].includes(e.code)&&!e.repeat)moveMenuSelection(-1);
+      else if(['KeyS','ArrowDown'].includes(e.code)&&!e.repeat)moveMenuSelection(1);
+      else if(['KeyF','Enter','Space'].includes(e.code)&&!e.repeat)confirmVisualNovel();
+      else if(e.code==='Escape'&&game.dialogue?.mode==='menu')escapeMenu();return;
     }
-    if (e.code === 'Enter') {
-      if (game.state === 'title' || game.state === 'gameover' || game.state === 'victory') startGame();
-      else if (game.state === 'paused') game.state = 'playing';
-    }
+    if(game.state==='levelup'){if(['KeyF','Enter','Space'].includes(e.code)&&!e.repeat)closeLevelUp();return;}
+    input.keys[e.code]=true;if(e.code==='Space'&&!e.repeat)input.dashPressed=true;
+    if(e.code==='KeyE'&&!e.repeat&&game.state==='playing'&&game.roomIndex===4&&dist(game.player.x,game.player.y,game.elderX,game.elderY)<142){interactWithElder();return;}
+    if(e.code==='Escape'){if(game.state==='playing')game.state='paused';else if(game.state==='paused')game.state='playing';}
+    if(e.code==='Enter'){if(game.state==='title'||game.state==='gameover'||game.state==='victory')startGame();else if(game.state==='paused')game.state='playing';}
   });
   window.addEventListener('keyup', e => { input.keys[e.code] = false; });
   window.addEventListener('blur', () => { input.keys = {}; input.fireHeld = false; input.touchFire = false; });
@@ -1160,11 +1333,11 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   function releaseStick(e) { if (stickPointer === e.pointerId) { stickPointer = null; input.moveX = 0; input.moveY = 0; knob.style.transform = 'translate(0,0)'; } }
   stick.addEventListener('pointerup', releaseStick); stick.addEventListener('pointercancel', releaseStick);
   const magicButton = document.getElementById('touch-magic');
-  magicButton.addEventListener('pointerdown', e => { e.preventDefault(); input.touchFire = true; firePlayerShot(); magicButton.setPointerCapture(e.pointerId); });
+  magicButton.addEventListener('pointerdown',e=>{e.preventDefault();if(game.state==='dialogue'||game.state==='levelup'){firePlayerShot();return;}input.touchFire=true;firePlayerShot();magicButton.setPointerCapture(e.pointerId);});
   magicButton.addEventListener('pointerup', e => { input.touchFire = false; });
   magicButton.addEventListener('pointercancel', () => { input.touchFire = false; });
   const dashButton = document.getElementById('touch-dash');
-  dashButton.addEventListener('pointerdown', e => { e.preventDefault(); input.dashPressed = true; dashButton.setPointerCapture(e.pointerId); });
+  dashButton.addEventListener('pointerdown',e=>{e.preventDefault();if(game.state==='playing')input.dashPressed=true;dashButton.setPointerCapture(e.pointerId);});
   dashButton.addEventListener('pointerup', () => {});
   dashButton.addEventListener('pointercancel', () => {});
 

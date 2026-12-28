@@ -1,0 +1,120 @@
+MENÚ DE MEJORAS — SLIME DE AGUA ANCIANO
+Núcleo Errante — Demo 0.4
+
+MENÚ PRINCIPAL
+Opción: Mejoras
+Previsualización:
+Slime de agua anciano:
+Puedo ayudarte para que cumplas tu objetivo sin morir en el intento
+
+Opción: Charlas
+Estado: Bloqueada por ahora
+Previsualización:
+Slime de agua anciano:
+Por definir
+
+SUBMENÚ DE MEJORAS
+
+Opción: Vitalidad
+Previsualización:
+La vitalidad es una característica de tu núcleo. La vida de un slime está definida por su núcleo.
+
+Al seleccionar Vitalidad, mostrar una intervención por bloque:
+Slime de agua anciano:
+Tu raza proviene de los slimes de luz por eso heredaron su gran vitalidad, y reservas de magia
+
+Slime de agua anciano:
+Pero....
+
+Slime de agua anciano:
+Para esta travesía temo que eso no será suficiente
+
+Mensaje de sistema (azul, una sola línea en el cuadro izquierdo):
+La vida máxima aumento en 25 puntos
+
+Después de aplicarse, volver al submenú mostrando Vitalidad 2.
+Previsualización de Vitalidad 2:
+Aumento de vida máxima
+
+Vitalidad 2 está bloqueada hasta reunir experiencia suficiente. Al seleccionarla sin tener suficientes puntos:
+Slime de agua anciano:
+Aún no tienes la experiencia suficiente jovencito
+
+El costo de Vitalidad 2 indicado por el usuario es 20 puntos de experiencia. En el ejemplo de progresión, al comprarla se descuentan 20 puntos disponibles, el nivel no disminuye y el progreso de nivel no retrocede.
+
+Opción: Desbloquear magia
+Previsualización:
+¿Mmm? ¿Un Slime Mago con la magia bloqueada?
+
+Al seleccionar Desbloquear magia, mostrar una intervención por bloque:
+Slime de agua anciano:
+Tu magia está bloqueada jovencito, ahora mismo no puedo hacer que tú nucleo la acepte
+
+Slime de agua anciano:
+Pero hay otro métodos
+
+Mensaje de sistema (azul, una sola línea en el cuadro izquierdo):
+Ahora eres capas de absorber experiencia
+
+Slime de agua anciano:
+Al derrotar a los slimes obtendrás algo llamado "experiencia"
+
+Slime de agua anciano:
+Está "experiencia" te fortalecerá y desbloqueara tu poder mágico
+
+Después de este diálogo, volver al submenú. Desbloquear magia cambia a Mejorar magia.
+Previsualización:
+aumenta en 25 puntos la barra de magia
+
+Mejorar magia no puede seleccionarse antes de tener una barra de magia.
+
+SISTEMA DE EXPERIENCIA
+
+Los enemigos otorgan experiencia al ser derrotados solo después de desbloquear la absorción de experiencia:
+- Slime Base: 1 punto.
+- Slime de Lava: 2 puntos.
+- Slime de Ácido: 2 puntos.
+- Super Slime: 10 puntos.
+
+Hay dos valores separados:
+- Experiencia total / progreso de nivel: determina el nivel y nunca se reduce al comprar mejoras.
+- Puntos de experiencia disponibles: moneda que el Slime de Agua Anciano puede gastar en mejoras.
+
+Cada nivel necesita una cantidad de experiencia nueva para el siguiente tramo:
+- Nivel 0 → Nivel 1: 20 puntos.
+- Nivel 1 → Nivel 2: 40 puntos.
+- Nivel 2 → Nivel 3: 80 puntos.
+- Nivel 3 → Nivel 4: 160 puntos.
+
+Al subir de nivel, se descuenta el requisito del tramo de progreso de nivel y empieza el siguiente tramo. El saldo de puntos disponibles es independiente.
+Ejemplo del usuario: al alcanzar nivel 2, si se gastan 20 puntos disponibles en Vitalidad 2, se permanece en nivel 2 y hacen falta 40 puntos nuevos para llegar al nivel 3; no se vuelve a calcular desde el saldo de puntos disponible.
+
+RECOMPENSAS
+Nivel 0 → Nivel 1
+- tienes acceso a la magia ( barra de magia tiene 50 puntos)
+
+Nivel 1 → Nivel 2
+- tu ataque básico hace más daño ( +3 )
+
+Nivel 2 → Nivel 3
+- tu ataque básico hace más daño (+3)
+
+Nivel 3 → Nivel 4
+- tu ataque básico hace más daño (+3 )
+- tu barra de Maná aumenta en 25 puntos
+
+Nivel 4 es el nivel máximo definido por ahora. No crear niveles posteriores ni recompensas adicionales sin definirlos primero.
+
+PRESENTACIÓN DE SUBIDA DE NIVEL
+Cada subida de nivel muestra una pantalla independiente con:
+Nivel anterior ---> nivel nuevo
+- lista de recompensas del nuevo nivel
+
+INTERFAZ / CONTROLES
+- Cuadros de texto y opciones con bordes pixel art.
+- Fuente monoespaciada de apariencia pixel art.
+- Núcleo del Slime Mago como cursor.
+- PC: W/S o flechas para mover el núcleo; F/Enter/Space o clic para confirmar.
+- Móvil: joystick para mover el núcleo; botón MAGIA/ATAQUE para confirmar.
+- Mientras el menú está abierto, el jugador no se mueve ni ataca.
+- La previsualización cambia al mover el núcleo. Al confirmar comienza la secuencia de diálogo correspondiente.
