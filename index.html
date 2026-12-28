@@ -1457,10 +1457,10 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     }
     panel(754,14,190,66,.82);ctx.fillStyle='#e5f4f8';ctx.textAlign='right';ctx.font='800 11px system-ui';ctx.fillText('SECTOR '+(game.roomIndex+1)+' / '+rooms.length,930,33);
     ctx.fillStyle='#91afbb';ctx.font='10px system-ui';ctx.fillText(game.roomCleared[game.roomIndex]?'ÁREA ASEGURADA':game.enemies.length+' AMENAZA'+(game.enemies.length===1?'':'S'),930,50);
-    const waveLabel=game.secretPhase==='combat'?'OLEADA '+game.secretWaveIndex+'/2':room.enemies.includes('boss')?'ENCUENTRO DE JEFE':game.waveDelay>0?'PREPARANDO OLEADA '+game.waveIndex+'/'+room.waves:'OLEADA '+game.waveIndex+'/'+room.waves;
+    const waveLabel=game.branchPhase==='upperBattle'?'OLEADA '+game.branchWaveIndex+'/2':game.branchPhase==='lowerBattle1'?'OLEADA '+game.branchWaveIndex+'/3':game.branchPhase==='lowerBattle2'?'OLEADA '+game.branchWaveIndex+'/2':game.secretPhase==='combat'?'OLEADA '+game.secretWaveIndex+'/2':game.branchPhase==='orangeBoss'?'SUPER JEFE':room.enemies.includes('boss')?'ENCUENTRO DE JEFE':game.waveDelay>0?'PREPARANDO OLEADA '+game.waveIndex+'/'+room.waves:'OLEADA '+game.waveIndex+'/'+room.waves;
     ctx.fillText(waveLabel,930,67);
-    panel(336,14,288,42,.72);ctx.textAlign='center';ctx.fillStyle='#d7edf2';ctx.font='800 12px system-ui';ctx.fillText(game.secretPhase==='combat'?'CÁMARA SECRETA':room.name,480,32);
-    ctx.fillStyle='#91aebb';ctx.font='10px system-ui';ctx.fillText(game.secretPhase==='combat'?'Desafío de las raíces':room.subtitle,480,47);
+    panel(336,14,288,42,.72);ctx.textAlign='center';ctx.fillStyle='#d7edf2';ctx.font='800 12px system-ui';ctx.fillText(game.secretPhase==='combat'?'CÁMARA SECRETA':game.branchPhase==='orangeBoss'?'CÁMARA DEL SUPER SLIME NARANJA':game.branchPhase==='hub'?'JUNTA DE RAÍCES':game.branchPhase==='frontReward'?'SANTUARIO DEL ESTALLIDO':room.name,480,32);
+    ctx.fillStyle='#91aebb';ctx.font='10px system-ui';ctx.fillText(game.secretPhase==='combat'?'Desafío de las raíces':game.branchPhase==='hub'?'Tres caminos se abren entre las raíces':game.branchPhase==='orangeBoss'?'Un guardián naranja custodia esta cámara':game.branchPhase==='frontReward'?'Un nuevo hechizo aguarda en el pedestal':room.subtitle,480,47);
     panel(16,H-46,170,30,.72);ctx.textAlign='left';ctx.fillStyle='#9fb8c2';ctx.font='9px system-ui';ctx.fillText('DASH',27,H-27);
     drawBar(68,H-36,105,10,.92-p.dashCd,.92,p.dashCd<=0?'#a48de2':'#5e6a86');
     if(!game.mobile){ctx.textAlign='right';ctx.fillStyle='#78909c';ctx.font='9px system-ui';ctx.fillText('WASD MOVER · RATÓN DISPARAR · ESPACIO DASH · ESC PAUSA',944,H-25);}
@@ -1744,7 +1744,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       drawButton(340,398,280,58,'CARGAR PARTIDA',hasSavedGames()?'CONTINUAR UNA EXPEDICIÓN':'NO HAY PARTIDAS GUARDADAS');
       if(game.titleMenuSelected===0){ctx.strokeStyle='#fff0a8';ctx.lineWidth=3;ctx.strokeRect(336,322,288,66);}
       else{ctx.strokeStyle=hasSavedGames()?'#fff0a8':'#637583';ctx.lineWidth=3;ctx.strokeRect(336,394,288,66);}
-      ctx.fillStyle='#66808e';ctx.font='9px system-ui';ctx.fillText('Demo 0.6.1 · Mazmorra ramificada y hechizos.',480,496);
+      ctx.fillStyle='#66808e';ctx.font='9px system-ui';ctx.fillText('Demo 0.7 · Nuevas rutas, jefes y hechizos.',480,496);
     }else if(game.titlePage==='slots'){
       drawPixelFrame(230,168,500,314);
       drawPixelText(game.titleAction==='load'?'CARGAR PARTIDA':'SELECCIONAR RANURA',480,188,23,'#effaff',460,'center');
@@ -1870,13 +1870,29 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
         {id:'secret-reward',key:'reward',phase:'reward',kind:'reward',dx:0,dy:3}
       ],
       links:[['anchor','secret-stairs'],['secret-stairs','secret-battle'],['secret-battle','secret-reward']]
+    },
+    {
+      id:'post-guardian-branch',anchorRoomName:'JUNTA DE RAÍCES',
+      nodes:[
+        {id:'post-upper-stairs',key:'upperStairs',phase:'upperStairs',source:'branch',kind:'stairs',dx:0,dy:1},
+        {id:'post-upper-battle',key:'upperBattle',phase:'upperBattle',source:'branch',kind:'battle',dx:0,dy:2},
+        {id:'post-orange-boss',key:'orangeBoss',phase:'orangeBoss',source:'branch',kind:'boss',dx:0,dy:3},
+        {id:'post-lower-stairs',key:'lowerStairs',phase:'lowerStairs',source:'branch',kind:'stairs',dx:0,dy:-1},
+        {id:'post-lower-battle-1',key:'lowerBattle1',phase:'lowerBattle1',source:'branch',kind:'battle',dx:0,dy:-2},
+        {id:'post-lower-transition',key:'lowerTransition',phase:'lowerTransition',source:'branch',kind:'stairs',dx:0,dy:-3},
+        {id:'post-lower-battle-2',key:'lowerBattle2',phase:'lowerBattle2',source:'branch',kind:'battle',dx:0,dy:-4}
+      ],
+      links:[
+        ['anchor','post-upper-stairs'],['post-upper-stairs','post-upper-battle'],['post-upper-battle','post-orange-boss'],
+        ['anchor','post-lower-stairs'],['post-lower-stairs','post-lower-battle-1'],['post-lower-battle-1','post-lower-transition'],['post-lower-transition','post-lower-battle-2']
+      ]
     }
   ];
 
   function getDungeonMapModel(){
     const nodes=rooms.map((room,index)=>({
       id:room.mapId||'room-'+index,index,
-      kind:room.kind==='tunnel'?'tunnel':room.kind==='fountain'?'fountain':room.enemies?.includes('boss')?'boss':'room',
+      kind:room.kind==='tunnel'?'tunnel':room.kind==='fountain'?'fountain':room.kind==='branchHub'?'junction':room.kind==='branchSpellReward'?'reward':room.enemies?.includes('boss')?'boss':'room',
       x:room.mapPosition?.x??index,y:room.mapPosition?.y??0,
       discovered:!!game.mapDiscovered[index],
       current:game.secretPhase==='main'&&index===game.roomIndex,
@@ -1903,8 +1919,10 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       const anchor=nodes[anchorIndex];
       const branchNodes={};
       for(const item of branch.nodes){
-        const node={id:item.id,kind:item.kind,x:anchor.x+item.dx,y:anchor.y+item.dy,
-          discovered:!!game.secretMapDiscovered[item.key],current:game.secretPhase===item.phase};
+        const source=item.source||'secret';
+        const discovered=source==='branch'?!!game.branchMapDiscovered[item.key]:!!game.secretMapDiscovered[item.key];
+        const current=source==='branch'?game.branchPhase===item.phase:game.secretPhase===item.phase;
+        const node={id:item.id,kind:item.kind,x:anchor.x+item.dx,y:anchor.y+item.dy,discovered,current};
         nodes.push(node);branchNodes[item.id]=node;
       }
       for(const link of branch.links){
@@ -1969,6 +1987,10 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.stroke();ctx.restore();
   }
   function drawMapRoom(node,x,y){
+    if(node.kind==='junction'){
+      ctx.fillStyle='#8e6e42';ctx.fillRect(x-18,y-15,36,30);ctx.fillStyle='#dfcca0';ctx.fillRect(x-15,y-12,30,24);
+      ctx.fillStyle='#9a7648';ctx.fillRect(x-3,y-11,6,22);ctx.fillRect(x-14,y-3,28,6);ctx.fillStyle='#eedcaf';ctx.fillRect(x-1,y-8,2,16);ctx.fillRect(x-11,y-1,22,2);return;
+    }
     if(node.kind==='tunnel'){
       ctx.fillStyle='#8e6e42';ctx.fillRect(x-10,y-6,20,12);ctx.fillStyle='#d9c28d';ctx.fillRect(x-8,y-4,16,8);ctx.fillStyle='#9d7b4a';ctx.fillRect(x-2,y-4,3,8);return;
     }
@@ -1999,7 +2021,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     drawParchmentMapBase();
     const model=getDungeonMapModel(),visible=model.nodes.filter(n=>n.discovered);
     const allX=model.nodes.map(n=>n.x),allY=model.nodes.map(n=>n.y);
-    const minX=Math.min(-2,...allX),maxX=Math.max(20,...allX),minY=Math.min(-2,...allY),maxY=Math.max(3,...allY);
+    const minX=Math.min(-2,...allX),maxX=Math.max(22,...allX),minY=Math.min(-5,...allY),maxY=Math.max(4,...allY);
     const left=132,right=828,top=104,bottom=386;
     const sx=x=>Math.round(left+(x-minX)/(maxX-minX||1)*(right-left));
     const sy=y=>Math.round(bottom-(y-minY)/(maxY-minY||1)*(bottom-top));
