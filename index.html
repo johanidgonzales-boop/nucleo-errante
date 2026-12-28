@@ -1285,7 +1285,8 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.save(); ctx.translate(x, y);
     const squash = 1 + Math.sin(anim) * .035;
     ctx.scale(size / 64, size / 64 * squash);
-    ctx.rotate(type === 'boss' ? Math.sin(anim * .5) * .025 : 0);
+    const isBossType=type==='boss'||type==='bossOrange';
+    ctx.rotate(isBossType ? Math.sin(anim * .5) * .025 : 0);
     // Every Slime Mage carries a staff; the protagonist also wears the classic pointed hat.
     if (type === 'player') {
       poly([[-36, 23], [-31, 20], [-13, -42], [-18, -44]], '#765334', '#14202a', 3);
@@ -1296,7 +1297,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     const edge = flash ? '#ffffff' : '#101d2a';
     const body = flash ? '#f2ffff' : colors[0], hi = flash ? '#ffffff' : colors[1], core = flash ? '#ffffff' : colors[2];
     const silhouette = [[-27, 9], [-26, -7], [-20, -20], [-9, -26], [10, -27], [22, -18], [27, -5], [28, 10], [23, 22], [12, 27], [-11, 26], [-23, 20]];
-    poly(silhouette, body, edge, type === 'boss' ? 4 : 3);
+    poly(silhouette, body, edge, isBossType ? 4 : 3);
     poly([[-20, -7], [-16, -18], [-7, -23], [8, -23], [16, -17], [5, -14], [-8, -15]], hi);
     if (type === 'base') {
       // A simple, bright water-like silhouette distinguishes the common Base slime.
@@ -1318,14 +1319,14 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       ctx.fillStyle = '#dfff8a'; ctx.fillRect(15, -22, 4, 4); ctx.fillRect(-20, -13, 3, 3);
       ctx.fillStyle = '#315b3c'; ctx.fillRect(-6, 2, 5, 5); ctx.fillRect(9, 1, 4, 4);
       ctx.strokeStyle = '#c8ef73'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-18, 16); ctx.lineTo(-14, 21); ctx.lineTo(-9, 17); ctx.moveTo(12, 17); ctx.lineTo(16, 22); ctx.stroke();
-    } else if (type === 'boss') {
+    } else if (isBossType) {
       poly([[-23, -12], [-19, -31], [-8, -22], [0, -36], [10, -23], [23, -30], [25, -10]], '#6568b5', '#15152c', 2);
       poly([[-20, 11], [-12, 18], [-4, 13], [4, 18], [14, 10]], '#232954');
       poly([[-24, 0], [-31, -11], [-24, -18], [-17, -8]], '#8989db', '#25254b', 2);
       poly([[24, 0], [31, -11], [24, -18], [17, -8]], '#8989db', '#25254b', 2);
       ctx.fillStyle = '#f3c77b'; ctx.fillRect(-17, -3, 9, 5); ctx.fillRect(9, -3, 9, 5);
     }
-    if (type !== 'boss') {
+    if (!isBossType) {
       ctx.fillStyle = '#10232d'; ctx.fillRect(-15, -3, 7, 8); ctx.fillRect(9, -3, 7, 8);
       ctx.fillStyle = '#edffff'; ctx.fillRect(-13, -2, 2, 3); ctx.fillRect(11, -2, 2, 3);
     } else {
