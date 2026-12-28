@@ -1674,7 +1674,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
 
   function getDungeonMapModel(){
     const nodes=rooms.map((room,index)=>({
-      id:'room-'+index,index,
+      id:room.mapId||'room-'+index,index,
       kind:room.kind==='tunnel'?'tunnel':room.kind==='fountain'?'fountain':room.enemies?.includes('boss')?'boss':'room',
       x:room.mapPosition?.x??index,y:room.mapPosition?.y??0,
       discovered:!!game.mapDiscovered[index],
@@ -1682,7 +1682,20 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       room
     }));
     const edges=[];
-    for(let i=0;i<rooms.length-1;i++)edges.push({from:'room-'+i,to:'room-'+(i+1),type:'main'});
+    // The default horizontal route only connects neighbouring rooms on the same map row.
+    for(let i=0;i<rooms.length-1;i++){
+      const a=rooms[i],b=rooms[i+1];
+      const ay=a.mapPosition?.y??0,by=b.mapPosition?.y??0;
+      if(a.mapRoute!=='branch'&&b.mapRoute!=='branch'&&ay===by)edges.push({from:nodes[i].id,to:nodes[i+1].id,type:'main'});
+    }
+    // Extra rooms can declare mapConnections with room ids or numeric room indices.
+    rooms.forEach((room,index)=>{
+      if(!Array.isArray(room.mapConnections))return;
+      for(const target of room.mapConnections){
+        const targetId=typeof target==='number'?(nodes[target]?.id||'room-'+target):target;
+        edges.push({from:nodes[index].id,to:targetId,type:'branch'});
+      }
+    });
     for(const branch of DUNGEON_MAP_BRANCHES){
       const anchorIndex=rooms.findIndex(room=>room.name===branch.anchorRoomName);
       if(anchorIndex<0)continue;
@@ -1698,11 +1711,6 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
         edges.push({from,to:link[1],type:'branch'});
       }
     }
-    // Future room branches can use room.mapPosition and room.mapConnections without changing the renderer.
-    rooms.forEach((room,index)=>{
-      if(!Array.isArray(room.mapConnections))return;
-      for(const target of room.mapConnections)edges.push({from:'room-'+index,to:target,type:'branch'});
-    });
     return {nodes,edges};
   }
   function mapNoise(x,y){const n=Math.sin(x*127.1+y*311.7+19.19)*43758.5453;return n-Math.floor(n);}
