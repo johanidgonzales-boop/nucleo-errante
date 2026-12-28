@@ -279,15 +279,16 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     game.player.x = room.start + 115; game.player.y = H * .5; game.player.vx = 0; game.player.vy = 0;
     game.cameraX = room.start; game.cameraTargetX = room.start;
     game.enemies = []; game.enemyShots = []; game.hazards = []; game.shots = [];
-    game.roomEntered[index]=true; game.introTimer=2.15; game.waveIndex=1; game.waveDelay=0;
+    game.roomEntered[index]=true;game.mapDiscovered[index]=true;game.introTimer=2.15;game.waveIndex=1;game.waveDelay=0;
     if(room.kind==='fountain'){game.enemies=[];game.enemyShots=[];game.hazards=[];game.roomCleared[index]=true;game.elderX=room.start+480;game.elderY=346;if(game.elderMet&&game.player.hp<game.player.maxHp){game.player.hp=game.player.maxHp;addText(game.player.x,game.player.y-42,'SALUD RESTAURADA','#87edff',15);}}
+    else if(room.kind==='tunnel'){game.enemies=[];game.enemyShots=[];game.hazards=[];game.roomCleared[index]=true;}
     else spawnRoomWave(index,1);
     if(index===0)addText(room.start+470,125,'RASTROS DE UNA EXPEDICIÓN','#8fdce8',16);
   }
 
   function spawnRoomWave(roomIndex, waveNumber) {
     const room=rooms[roomIndex];game.enemies=[];game.enemyShots=[];game.hazards=[];
-    if(room.kind==='fountain'){game.roomCleared[roomIndex]=true;return;}
+    if(room.kind==='fountain'||room.kind==='tunnel'){game.roomCleared[roomIndex]=true;return;}
     const isBossRoom=room.enemies.includes('boss');
     if (isBossRoom) {
       const bossSpots = room.enemies.length === 1 ? [[720, 270]] : [[625, 165], [770, 375]];
@@ -796,6 +797,15 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     const sx = room.start - game.cameraX;
     if (sx > W || sx + 960 < 0) return;
     ctx.save();ctx.translate(sx,0);
+    if(room.kind==='tunnel'){
+      ctx.fillStyle='#101923';ctx.fillRect(0,0,960,H);drawBrickLayer(0,0,960,H,idx+11,.86);
+      ctx.fillStyle='#0b151e';ctx.fillRect(0,0,960,118);ctx.fillRect(0,H-118,960,118);
+      drawBrickLayer(0,0,960,118,idx+12,.95);drawBrickLayer(0,H-118,960,118,idx+13,.95);
+      ctx.fillStyle='#263944';ctx.fillRect(0,214,960,112);
+      for(let x=0;x<960;x+=48){ctx.fillStyle=x%96?'#344852':'#415966';ctx.fillRect(x+2,222,44,96);ctx.strokeStyle='#14232d';ctx.strokeRect(x+1,221,46,98);}
+      drawCornerRoots(20,120,1,1,idx,.72);drawCornerRoots(940,120,-1,1,idx+1,.72);drawCornerRoots(20,H-120,1,-1,idx+2,.72);drawCornerRoots(940,H-120,-1,-1,idx+3,.72);
+      drawDoor(0,H*.5,idx>0?game.roomCleared[idx-1]:false,true);drawDoor(930,H*.5,true,false);ctx.restore();return;
+    }
     if(room.kind==='fountain'){
       ctx.fillStyle='#10263a';ctx.fillRect(0,0,960,H);
       if(fountainImage.complete&&fountainImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(fountainImage,0,0,960,H);}
@@ -834,8 +844,17 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     else if (idx === 2) drawCrystal(825, 100, 21, '#73b95a', .32);
     else if (idx === 3) drawCrystal(830, 425, 27, '#9a80df', .35);
     else drawCrystal(820, 104, 17, '#56b6d2', .3);
-    drawDoor(0, H * .5, false, true);
-    drawDoor(930, H * .5, game.roomCleared[idx], false);
+    drawDoor(0,H*.5,idx>0&&game.roomCleared[idx-1],true);
+    drawDoor(930,H*.5,game.roomCleared[idx],false);
+    if(idx===lavaRoomIndex)drawHiddenDoor(room);
+    ctx.restore();
+  }
+
+  function drawHiddenDoor(room){
+    ctx.save();ctx.translate(room.start+480,0);ctx.fillStyle=game.hiddenDoorOpen?'#06131c':'#111b24';ctx.fillRect(-72,0,144,54);
+    ctx.strokeStyle=game.hiddenDoorOpen?'#80f2db':'#637985';ctx.lineWidth=game.hiddenDoorOpen?4:2;ctx.strokeRect(-62,2,124,48);
+    if(!game.hiddenDoorOpen){ctx.strokeStyle='#a2b3bb';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-38,12);ctx.lineTo(-12,27);ctx.lineTo(4,13);ctx.lineTo(28,32);ctx.stroke();ctx.fillStyle='#b7cad1';ctx.fillRect(-4,17,8,8);}
+    else{ctx.fillStyle='#6ef0d544';ctx.fillRect(-52,5,104,42);ctx.fillStyle='#a7fff0';ctx.fillRect(-3,8,6,38);ctx.fillRect(-36,5,72,3);}
     ctx.restore();
   }
 
@@ -855,8 +874,9 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   }
 
   function drawCorridor() {
-    for (let i = 0; i < rooms.length - 1; i++) {
-      const x = rooms[i].start + 960 - game.cameraX;
+    for(let i=0;i<rooms.length-1;i++){
+      if(rooms[i+1].start<=rooms[i].start+960)continue;
+      const x=rooms[i].start+960-game.cameraX;
       if (x > W || x + 480 < 0) continue;
       ctx.fillStyle = '#111b23'; ctx.fillRect(x, 0, 480, H);
       drawBrickLayer(x, 0, 480, H, i + 7, .78);
