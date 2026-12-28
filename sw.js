@@ -1,5 +1,5 @@
-const CACHE_NAME = 'nucleo-errante-demo-0-3-v1';
-const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './assets/slime_mago_cuerpo_8dir_1.b64', './assets/slime_mago_cuerpo_8dir_2.b64', './assets/slime_mago_cuerpo_8dir_3.b64', './assets/slime_mago_cuerpo_8dir_4.b64', './assets/slime_mago_cuerpo_8dir_5.b64', './assets/slime_mago_cuerpo_8dir_6.b64', './assets/slime_mago_cuerpo_8dir_7.b64', './assets/slime_mago_cuerpo_8dir_8.b64'];
+const CACHE_NAME = 'nucleo-errante-demo-0-3-v2';
+const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './assets/slime_mago_cuerpo_8dir_mod_1.b64', './assets/slime_mago_cuerpo_8dir_mod_2.b64', './assets/slime_mago_cuerpo_8dir_mod_3.b64', './assets/slime_mago_cuerpo_8dir_mod_4.b64', './assets/slime_mago_cuerpo_8dir_mod_5.b64', './assets/slime_mago_cuerpo_8dir_2.b64', './assets/slime_mago_cuerpo_8dir_3.b64', './assets/slime_mago_cuerpo_8dir_4.b64', './assets/slime_mago_cuerpo_8dir_5.b64', './assets/slime_mago_cuerpo_8dir_6.b64', './assets/slime_mago_cuerpo_8dir_7.b64', './assets/slime_mago_cuerpo_8dir_8.b64'];
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_FILES)));
   self.skipWaiting();
