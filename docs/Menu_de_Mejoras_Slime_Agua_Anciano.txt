@@ -13,6 +13,13 @@ Previsualización:
 Slime de agua anciano:
 Por definir
 
+Opción: Salir
+Previsualización:
+Slime de agua anciano:
+Volver a la expedición.
+
+Al seleccionar Salir, se cierra la visual novel y se devuelve el control al Slime Mago para continuar la expedición y avanzar a las siguientes salas.
+
 SUBMENÚ DE MEJORAS
 
 Opción: Vitalidad
