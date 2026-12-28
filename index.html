@@ -369,13 +369,9 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     game.secretWaveIndex=waveNumber;game.secretWaveDelay=0;
     addText(rooms[lavaRoomIndex].start+480,-1015,'OLEADA '+waveNumber+'/2','#9feeff',18);
   }
-  function enterSecretCombat(){
-    game.secretPhase='combat';game.player.y=-560;game.player.x=rooms[lavaRoomIndex].start+480;
-    if(game.secretBattleCleared){
-      game.enemies=[];game.enemyShots=[];game.hazards=[];
-      addText(game.player.x,-1045,'CAMINO DESPEJADO','#9ff1d5',16);
-      return;
-    }
+  function enterSecretCombat(fromReward=false){
+    game.secretPhase='combat';game.player.y=fromReward?-1040:-560;game.player.x=rooms[lavaRoomIndex].start+480;
+    if(game.secretBattleCleared){game.enemies=[];game.enemyShots=[];game.hazards=[];return;}
     game.secretWaveIndex=1;game.secretWaveDelay=0;
     spawnSecretWave(1);addText(game.player.x,-1045,'DESAFÍO DE LAS RAÍCES','#9ff1d5',17);
   }
@@ -442,9 +438,8 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(game.secretPhase==='reward'&&!game.secretRewardClaimed&&dist(p.x,p.y,game.roomsSecretX||rooms[lavaRoomIndex].start+480,-1350)<104){collectMantoReward();p.shotCd=.25;return;}
     if(game.secretPhase==='main'&&game.roomIndex===lavaRoomIndex&&Math.abs(p.x-(rooms[lavaRoomIndex].start+480))<112&&p.y<86&&!game.hiddenDoorOpen){
       p.shotCd=.25;game.hiddenDoorHits=Math.min(7,game.hiddenDoorHits+1);
-      addText(p.x,p.y-34,'GOLPE '+game.hiddenDoorHits+'/7','#d6efff',14);
       burst(rooms[lavaRoomIndex].start+480,40,'#b5d8e6',6,60);
-      if(game.hiddenDoorHits>=7){game.hiddenDoorOpen=true;addText(p.x,p.y-65,'¡PASADIZO DESCUBIERTO!','#8cf4dc',16);game.mapDiscovered.push(true);}
+      if(game.hiddenDoorHits>=7){game.hiddenDoorOpen=true;game.mapDiscovered.push(true);}
       return;
     }
     let tx=input.mouseX+game.cameraX,ty=input.mouseY+game.cameraY;
@@ -975,10 +970,10 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   }
 
   function drawHiddenDoor(room){
-    ctx.save();ctx.translate(480,0);ctx.fillStyle=game.hiddenDoorOpen?'#06131c':'#111b24';ctx.fillRect(-72,0,144,54);
-    ctx.strokeStyle=game.hiddenDoorOpen?'#80f2db':'#637985';ctx.lineWidth=game.hiddenDoorOpen?4:2;ctx.strokeRect(-62,2,124,48);
-    if(!game.hiddenDoorOpen){ctx.strokeStyle='#a2b3bb';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-38,12);ctx.lineTo(-12,27);ctx.lineTo(4,13);ctx.lineTo(28,32);ctx.stroke();ctx.fillStyle='#b7cad1';ctx.fillRect(-4,17,8,8);}
-    else{ctx.fillStyle='#6ef0d544';ctx.fillRect(-52,5,104,42);ctx.fillStyle='#a7fff0';ctx.fillRect(-3,8,6,38);ctx.fillRect(-36,5,72,3);}
+    if(!game.hiddenDoorOpen)return;
+    ctx.save();ctx.translate(480,0);ctx.fillStyle='#06131c';ctx.fillRect(-72,0,144,54);
+    ctx.strokeStyle='#80f2db';ctx.lineWidth=4;ctx.strokeRect(-62,2,124,48);
+    ctx.fillStyle='#6ef0d544';ctx.fillRect(-52,5,104,42);ctx.fillStyle='#a7fff0';ctx.fillRect(-3,8,6,38);ctx.fillRect(-36,5,72,3);
     ctx.restore();
   }
 
@@ -986,6 +981,15 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(leftIndex<0||leftIndex>=rooms.length-1)return false;
     const nextIndex=leftIndex+1;
     return !!game.roomCleared[leftIndex]&&!(game.roomIndex===nextIndex&&!game.roomCleared[nextIndex]);
+  }
+
+  function drawHorizontalPortal(x,y,open){
+    ctx.save();ctx.translate(x,y);
+    ctx.fillStyle=open?'#06131c':'#111923';ctx.fillRect(-72,-13,144,26);
+    ctx.strokeStyle=open?'#83efd8':'#516b79';ctx.lineWidth=4;ctx.strokeRect(-70,-11,140,22);
+    if(open){ctx.fillStyle='#6edecb33';ctx.fillRect(-57,-7,114,14);ctx.fillStyle='#aaffef';ctx.fillRect(-2,-7,4,14);}
+    else{ctx.fillStyle='#465b68';ctx.fillRect(-55,-7,110,14);ctx.fillStyle='#94aab4';ctx.fillRect(-3,-7,6,14);}
+    ctx.restore();
   }
 
   function drawDoor(x, y, open, entrance) {
@@ -1173,13 +1177,41 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   function drawWorld() {  function drawSecretArea(){
     if(!game.hiddenDoorOpen&&game.roomIndex!==lavaRoomIndex)return;
     const x=rooms[lavaRoomIndex].start+480;
-    // Stairs rising through the tree roots.
+    // Vertical stair passage, with the hidden doorway at its lower end.
     ctx.save();ctx.translate(rooms[lavaRoomIndex].start-game.cameraX,0);
-    ctx.fillStyle='#111c27';ctx.fillRect(350,-560,260,570);
-    drawBrickLayer(350,-560,260,570,41,.84);
+    ctx.fillStyle='#111c27';ctx.fillRect(350,-560,260,560);
+    drawBrickLayer(350,-560,260,560,41,.84);
     ctx.fillStyle='#253947';ctx.fillRect(408,-555,144,555);
     for(let y=-520;y<0;y+=34){ctx.fillStyle=y%68?'#48616d':'#607783';ctx.fillRect(408,y,144,7);ctx.fillStyle='#182731';ctx.fillRect(408,y+7,144,7);}
     drawCornerRoots(365,-525,1,1,3,.58);drawCornerRoots(595,-525,-1,1,4,.58);
+    drawHorizontalPortal(480,-552,game.secretPhase!=='combat'||game.secretBattleCleared);
+    drawHorizontalPortal(480,-4,true);
+    ctx.restore();
+    // Secret combat chamber. Both vertical doors seal while its waves are active.
+    ctx.save();ctx.translate(rooms[lavaRoomIndex].start-game.cameraX,-1080);
+    ctx.fillStyle='#1a2935';ctx.fillRect(0,0,960,540);drawBrickLayer(0,0,960,540,72,.82);
+    ctx.fillStyle='#17232d';ctx.fillRect(0,0,960,42);ctx.fillRect(0,498,960,42);
+    drawCornerRoots(28,32,1,1,7,.82);drawCornerRoots(932,32,-1,1,8,.82);drawCornerRoots(28,508,1,-1,9,.82);drawCornerRoots(932,508,-1,-1,10,.82);
+    drawHorizontalPortal(480,2,game.secretBattleCleared);
+    drawHorizontalPortal(480,538,game.secretPhase==='stair'||game.secretBattleCleared);
+    ctx.restore();
+    // Reward chamber: the lower doorway always leads back to the cleared battle room.
+    ctx.save();ctx.translate(rooms[lavaRoomIndex].start-game.cameraX,-1620);
+    ctx.fillStyle='#162a3a';ctx.fillRect(0,0,960,540);drawBrickLayer(0,0,960,540,93,.82);
+    ctx.fillStyle='#1a3040';ctx.fillRect(0,0,960,46);ctx.fillRect(0,494,960,46);
+    drawCornerRoots(28,34,1,1,11,.8);drawCornerRoots(932,34,-1,1,12,.8);
+    drawHorizontalPortal(480,538,true);
+    ctx.fillStyle='#07131e';ctx.fillRect(365,180,230,180);
+    ctx.strokeStyle='#6edfec';ctx.lineWidth=5;ctx.strokeRect(367,182,226,176);
+    ctx.fillStyle=game.secretRewardClaimed?'#355c68':'#204f66';ctx.fillRect(405,226,150,105);
+    ctx.fillStyle='#bdf7ff';ctx.fillRect(470,208,20,24);ctx.fillStyle='#8cefff';ctx.fillRect(450,192,60,10);
+    if(!game.secretRewardClaimed)drawCrystal(480,270,36,'#8cefff',.9);
+    else drawPixelText('MANTO OBTENIDO',480,310,15,'#a5f2ff',240,'center');
+    ctx.restore();
+    if(game.secretPhase==='reward'&&!game.secretRewardClaimed){
+      const d=dist(game.player.x,game.player.y,x,-1380);
+      if(d<130)drawPixelText('ATACA PARA RECOGER EL HECHIZO',480,-1190,13,'#d9faff',500,'center');
+    }
     ctx.restore();
     // Upper battle chamber.
     ctx.save();ctx.translate(rooms[lavaRoomIndex].start-game.cameraX,-1080);
@@ -1215,9 +1247,6 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.save();ctx.translate(0,-game.cameraY);
     drawSecretArea();
     for (let i = 0; i < rooms.length; i++) drawRoom(rooms[i], i);
-    if(game.secretPhase==='main'&&game.roomIndex===lavaRoomIndex&&!game.hiddenDoorOpen&&Math.abs(game.player.x-(rooms[lavaRoomIndex].start+480))<130&&game.player.y<135){
-      drawPixelText('ATACA PARA GOLPEAR · '+game.hiddenDoorHits+'/7',480,78,13,'#e3f7ff',360,'center');
-    }
     drawCorridor();
     if(game.roomIndex===elderRoomIndex)drawWaterElderInRoom();
     // Decorative dust motes.
