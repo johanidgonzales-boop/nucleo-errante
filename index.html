@@ -1398,6 +1398,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   canvas.addEventListener('pointerdown', e => {
     const q = canvasPoint(e);
     if(game.state==='paused'){handlePausePointer(q);return;}
+    if(e.pointerType==='touch'&&touchPreferences.joystickOnTouchOnly&&stickPointer!==e.pointerId&&q.x<W*.55&&(game.state==='playing'||game.state==='dialogue')){activateFloatingJoystick(e);return;}
     if(game.state==='title'&&q.x>350&&q.x<610&&q.y>350&&q.y<435){startGame();return;}
     if((game.state==='gameover'||game.state==='victory')&&q.x>350&&q.x<610&&q.y>310&&q.y<390){startGame();return;}
     if(game.state==='dialogue'){if(e.pointerType==='mouse')confirmVisualNovel();return;}
@@ -1438,9 +1439,26 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     input.moveX = dx; input.moveY = dy;
     knob.style.transform = `translate(${dx * 33}px, ${dy * 33}px)`;
   }
+  function updateStick(e) {
+    const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+    let dx=(e.clientX-cx)/(r.width*.34),dy=(e.clientY-cy)/(r.height*.34);
+    const d=Math.hypot(dx,dy);if(d>1){dx/=d;dy/=d;}
+    input.moveX=dx;input.moveY=dy;knob.style.transform=`translate(${dx*33}px, ${dy*33}px)`;
+  }
+  function activateFloatingJoystick(e) {
+    const bounds=touchUI.getBoundingClientRect(),size=stick.offsetWidth;
+    const left=clamp(e.clientX-bounds.left-size/2,8,bounds.width-size-8);
+    const top=clamp(e.clientY-bounds.top-size/2,8,bounds.height-size-8);
+    stick.style.left=left+'px';stick.style.right='auto';stick.style.top=top+'px';stick.style.bottom='auto';
+    stick.classList.add('active');stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);updateStick(e);
+  }
+  function resetFloatingJoystick() {
+    stick.style.left='';stick.style.right='';stick.style.top='';stick.style.bottom='';
+  }
+
   stick.addEventListener('pointerdown', e => { e.preventDefault(); stick.classList.add('active'); stickPointer = e.pointerId; stick.setPointerCapture(e.pointerId); updateStick(e); });
   stick.addEventListener('pointermove', e => { if (stickPointer === e.pointerId) updateStick(e); });
-  function releaseStick(e) { if (stickPointer === e.pointerId) { stickPointer = null; input.moveX = 0; input.moveY = 0; knob.style.transform = 'translate(0,0)'; stick.classList.remove('active'); } }
+  function releaseStick(e) { if (stickPointer === e.pointerId) { stickPointer = null; input.moveX = 0; input.moveY = 0; knob.style.transform = 'translate(0,0)'; stick.classList.remove('active'); if(touchPreferences.joystickOnTouchOnly)resetFloatingJoystick(); } }
   stick.addEventListener('pointerup', releaseStick); stick.addEventListener('pointercancel', releaseStick);
   const magicButton = document.getElementById('touch-magic');
   magicButton.addEventListener('pointerdown',e=>{e.preventDefault();if(game.state==='dialogue'||game.state==='levelup'){firePlayerShot();return;}input.touchFire=true;firePlayerShot();magicButton.setPointerCapture(e.pointerId);});
