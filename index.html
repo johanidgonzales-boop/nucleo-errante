@@ -184,10 +184,13 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
   const playerDirectionIndex = { right: 0, down_right: 1, down: 2, down_left: 3, left: 4, up_left: 5, up: 6, up_right: 7 };
   const playerBodySheet = new Image();
-  fetch('./assets/slime_mago_cuerpo_8dir.png.b64')
-    .then(response => { if (!response.ok) throw new Error('No se pudo cargar el atlas del Slime Mago'); return response.text(); })
-    .then(encoded => { playerBodySheet.src = 'data:image/png;base64,' + encoded.trim(); })
-    .catch(() => { /* Fallback: se conserva el dibujo procedural si el atlas no está disponible. */ });
+  Promise.all(Array.from({ length: 8 }, (_, i) =>
+    fetch('./assets/slime_mago_cuerpo_8dir_' + (i + 1) + '.b64')
+      .then(response => { if (!response.ok) throw new Error('No se pudo cargar parte del atlas'); return response.text(); })
+  )).then(parts => {
+    const encodedAtlas = parts.join('').trim();
+    playerBodySheet.src = 'data:image/png;base64,' + encodedAtlas;
+  }).catch(() => { /* Fallback procedural if a sprite fragment is unavailable. */ });
   function directionFromVector(dx, dy) {
     const angle = Math.atan2(dy, dx);
     const clockwise = Math.round(angle / (Math.PI / 4));
