@@ -273,24 +273,44 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     waveIndex: 1, waveDelay: 0, dialogue: null, elderX: 0, elderY: 346, elderMet: false,
     progress: { xpUnlocked:false, totalXP:0, availableXP:0,  level:0, mana:0, manaMax:0, basicDamage:9.5, vitalityBought:false, vitality2Bought:false, pendingLevels:[] },
     levelUpEvent:null,pausePage:'menu',pauseSelected:0,mobile:isTouchDevice(),titleSelected:0,
-    cameraY:0,cameraTargetY:0,mapDiscovered:[],selectedSlot:0,activeSaveSlot:0,titlePage:'home',
+    cameraY:0,cameraTargetY:0,mapDiscovered:[],selectedSlot:0,activeSaveSlot:0,titlePage:'home',titleAction:'new',titleMenuSelected:0,titleOverwriteSlot:null,
     hiddenDoorHits:0,hiddenDoorOpen:false,secretPhase:'main',secretWaveIndex:1,secretWaveDelay:0,secretBattleCleared:false,secretRewardClaimed:false,
-    spellsUnlocked:[],spellSlots:[null,null],saveMenuSelected:0
+    spellsUnlocked:[],spellSlots:[null,null],spellMenuStage:'available',spellMenuSelected:0,saveMenuSelected:0
   };
 
   function makePlayer() {
     return {x:145,y:270,vx:0,vy:0,r:19,hp:100,maxHp:100,speed:230,shotCd:0,dashCd:0,dashTime:0,dashVx:0,dashVy:0,invuln:0,facing:0,facingDir:'down',moving:false,anim:0,hurtFlash:0,castTime:0,specialCharge:0,shieldHP:0};
   }
 
+  function hasSavedGames(){return [0,1,2].some(i=>!!getSavedSlot(i));}
+  function chooseTitleMenuOption(){
+    if(game.titleMenuSelected===0){game.titleAction='new';game.titlePage='slots';game.titleSelected=0;}
+    else{
+      if(!hasSavedGames())return;
+      game.titleAction='load';game.titlePage='slots';game.titleSelected=0;
+    }
+  }
   function activateTitleSlot(slot){
     game.selectedSlot=slot;
     const existing=getSavedSlot(slot);
-    if(existing){loadGameFromSlot(slot);return;}
+    if(game.titleAction==='load'){
+      if(existing)loadGameFromSlot(slot);
+      return;
+    }
+    if(existing){game.titleOverwriteSlot=slot;game.titleMenuSelected=0;game.titlePage='overwrite';return;}
     startGame(slot);
   }
+  function confirmTitleOverwrite(overwrite){
+    const slot=game.titleOverwriteSlot;
+    if(overwrite&&Number.isInteger(slot)){
+      try{localStorage.removeItem(SAVE_PREFIX+slot);}catch(_){}
+      startGame(slot);
+    }else{game.titlePage='slots';game.titleSelected=slot??0;}
+    game.titleOverwriteSlot=null;
+  }
 
-  function startGame(slotIndex=game.selectedSlot) {
-    game.selectedSlot=slotIndex;game.state='playing';game.time=0;game.lastBackNotice=-99;game.roomIndex=0;game.cameraX=0;game.cameraTargetX=0;game.cameraY=0;game.cameraTargetY=0;
+    function startGame(slotIndex=game.selectedSlot) {
+    game.selectedSlot=slotIndex;game.titlePage='home';game.titleMenuSelected=0;game.titleOverwriteSlot=null;game.state='playing';game.time=0;game.lastBackNotice=-99;game.roomIndex=0;game.cameraX=0;game.cameraTargetX=0;game.cameraY=0;game.cameraTargetY=0;
     game.player=makePlayer();game.enemies=[];game.shots=[];game.enemyShots=[];game.hazards=[];game.particles=[];game.texts=[];
     game.roomCleared=Array(rooms.length).fill(false);game.roomEntered=Array(rooms.length).fill(false);game.mapDiscovered=Array(rooms.length).fill(false);
     game.kills=0;game.bossDefeated=false;game.waveIndex=1;game.waveDelay=0;game.dialogue=null;game.elderMet=false;
@@ -1527,25 +1547,36 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.fillStyle='#0d1721';ctx.fillRect(0,0,W,H);
     for(let i=0;i<10;i++){const x=65+i*92;ctx.fillStyle=i%2?'#1a2d3a':'#1d3340';ctx.fillRect(x,105,52,320);ctx.fillStyle='#385465';ctx.fillRect(x-4,105,60,7);ctx.fillRect(x-4,418,60,7);drawCrystal(x+27,150+(i%3)*95,12+(i%2)*5,i%3===0?'#74dbea':'#a18be2',.4);}
     ctx.fillStyle='#08121cae';ctx.fillRect(0,0,W,H);
-    drawBlob(480,game.titlePage==='home'?248:145,game.titlePage==='home'?120:82,['#479bb8','#8ce5eb','#f5ffff'],'player',game.time*2,0,false);
+    drawBlob(480,game.titlePage==='home'?218:145,game.titlePage==='home'?108:82,['#479bb8','#8ce5eb','#f5ffff'],'player',game.time*2,0,false);
     ctx.textAlign='center';ctx.shadowColor='#60e5f7';ctx.shadowBlur=20;ctx.fillStyle='#e9fbff';ctx.font='900 42px system-ui';ctx.fillText('NÚCLEO ERRANTE',480,64);ctx.shadowBlur=0;
     ctx.fillStyle='#9dc5d0';ctx.font='italic 14px Georgia';ctx.fillText('Ecos de una expedición perdida',480,90);
     if(game.titlePage==='home'){
-      ctx.fillStyle='#7fa5b2';ctx.font='10px system-ui';ctx.fillText('UNA DEMO DE ACCIÓN Y EXPLORACIÓN',480,342);
-      drawButton(370,365,220,56,'INICIAR EXPEDICIÓN','SELECCIONAR RANURA');
-      ctx.fillStyle='#a9c0ca';ctx.font='11px system-ui';ctx.fillText('WASD mover · Ratón disparar · ESPACIO dash',480,455);
-      ctx.fillStyle='#66808e';ctx.font='9px system-ui';ctx.fillText('Demo 0.6 · Mazmorra ramificada y hechizos.',480,503);
-    }else{
-      drawPixelFrame(230,168,500,314);drawPixelText('SELECCIONAR PARTIDA',480,188,23,'#effaff',460,'center');
+      ctx.fillStyle='#7fa5b2';ctx.font='10px system-ui';ctx.fillText('UNA DEMO DE ACCIÓN Y EXPLORACIÓN',480,302);
+      drawButton(340,326,280,58,'NUEVA EXPEDICIÓN','SELECCIONAR RANURA');
+      drawButton(340,398,280,58,'CARGAR PARTIDA',hasSavedGames()?'CONTINUAR UNA EXPEDICIÓN':'NO HAY PARTIDAS GUARDADAS');
+      if(game.titleMenuSelected===0){ctx.strokeStyle='#fff0a8';ctx.lineWidth=3;ctx.strokeRect(336,322,288,66);}
+      else{ctx.strokeStyle=hasSavedGames()?'#fff0a8':'#637583';ctx.lineWidth=3;ctx.strokeRect(336,394,288,66);}
+      ctx.fillStyle='#66808e';ctx.font='9px system-ui';ctx.fillText('Demo 0.6.1 · Mazmorra ramificada y hechizos.',480,496);
+    }else if(game.titlePage==='slots'){
+      drawPixelFrame(230,168,500,314);
+      drawPixelText(game.titleAction==='load'?'CARGAR PARTIDA':'SELECCIONAR RANURA',480,188,23,'#effaff',460,'center');
       for(let i=0;i<3;i++){
         const y=240+i*70,data=getSavedSlot(i),active=i===game.titleSelected;
         ctx.fillStyle=active?'#15394a':'#0b1722';ctx.fillRect(280,y,400,56);
         ctx.strokeStyle=active?'#77e9fa':'#496170';ctx.strokeRect(280.5,y+.5,399,55);
         drawPixelText('RANURA '+(i+1),302,y+8,15,active?'#fff4bd':'#effaff',150);
         drawPixelText(data?('Nivel '+(data.progress?.level??0)+' · EXP '+(data.progress?.totalXP??0)):'PARTIDA VACÍA',490,y+8,13,data?'#9fe9f2':'#91a3b0',270);
-        drawPixelText(data?'CARGAR':'NUEVA PARTIDA',490,y+30,10,'#8199a8',230);
+        drawPixelText(game.titleAction==='load'?(data?'CARGAR':'SIN PARTIDA GUARDADA'):(data?'NUEVA PARTIDA · SOBRESCRIBIR':'NUEVA PARTIDA'),490,y+30,10,data?'#8199a8':'#8199a8',270);
       }
       drawPixelText('W/S O FLECHAS · ENTER PARA SELECCIONAR · ESC VOLVER',480,460,11,'#9db5c7',480,'center');
+    }else{
+      drawPixelFrame(230,168,500,270);
+      drawPixelText('¿SOBRESCRIBIR PARTIDA?',480,222,24,'#effaff',460,'center');
+      drawPixelText('La ranura '+((game.titleOverwriteSlot??0)+1)+' contiene una expedición guardada.',480,270,13,'#a9c5d2',450,'center');
+      drawButton(300,316,150,58,'SÍ','NUEVA EXPEDICIÓN');
+      drawButton(510,316,150,58,'NO','VOLVER');
+      ctx.strokeStyle='#fff0a8';ctx.lineWidth=3;ctx.strokeRect(game.titleMenuSelected===0?296:506,312,158,66);
+      drawPixelText('A / D O FLECHAS · ENTER CONFIRMAR · ESC CANCELAR',480,420,11,'#9db5c7',460,'center');
     }
   }
 
@@ -1568,7 +1599,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     input.keys={}; input.moveX=0; input.moveY=0; input.fireHeld=false; input.touchFire=false; input.dashPressed=false;
   }
   function resumeFromPause() { game.state='playing'; input.keys={}; input.moveX=0; input.moveY=0; input.fireHeld=false; input.touchFire=false; }
-  function returnToTitle() { game.dialogue=null; game.levelUpEvent=null; game.titlePage='home'; game.state='title'; input.keys={}; input.moveX=0; input.moveY=0; input.fireHeld=false; input.touchFire=false; }
+  function returnToTitle() { game.dialogue=null; game.levelUpEvent=null; game.titlePage='home';game.titleMenuSelected=0;game.titleOverwriteSlot=null;game.state='title'; input.keys={}; input.moveX=0; input.moveY=0; input.fireHeld=false; input.touchFire=false; }
   function saveTouchPreferences() {
     try { localStorage.setItem(TOUCH_PREF_KEY, JSON.stringify(touchPreferences)); } catch (_) {}
     applyTouchPreferences();
