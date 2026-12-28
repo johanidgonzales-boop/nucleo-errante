@@ -10,7 +10,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Núcleo Errante — Demo 0.6.2</title>
+  <title>Núcleo Errante — Demo 0.7</title>
   <style>
 :root {
   color-scheme: dark;
@@ -1775,7 +1775,18 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     }
   }
 
-    function drawOverlay(title, subtitle, buttonTitle) {
+    function drawDemoNotice(){
+    ctx.fillStyle='#07111bdc';ctx.fillRect(0,0,W,H);
+    drawPixelFrame(205,162,550,220);
+    drawPixelText('Mejoras en camino',480,236,30,'#f4e4bd',490,'center');
+    drawPixelText('La expedición continuará en una próxima actualización.',480,278,13,'#b8c5cb',480,'center');
+    ctx.fillStyle='#745633';ctx.fillRect(392,315,176,48);
+    ctx.fillStyle='#dfc796';ctx.fillRect(396,319,168,40);
+    drawPixelText('CERRAR',480,331,16,'#654729',155,'center');
+    drawPixelText('PULSA ENTER, ESC O TOCA PARA CONTINUAR',480,397,11,'#a8b5bb',440,'center');
+  }
+
+  function drawOverlay(title, subtitle, buttonTitle) {
     ctx.fillStyle = '#06101bc9'; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = 'center'; ctx.fillStyle = '#f0fbff'; ctx.font = '900 34px system-ui'; ctx.fillText(title, 480, 205);
     ctx.fillStyle = '#a8c7d2'; ctx.font = '14px system-ui'; ctx.fillText(subtitle, 480, 239);
@@ -2132,7 +2143,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     function render() {
     touchUI.classList.toggle('controls-paused',game.state==='paused');
     touchUI.classList.toggle('controls-map',game.state==='paused'&&game.pausePage==='map');
-    touchUI.classList.toggle('controls-dialogue',game.state==='dialogue'||game.state==='levelup'||game.state==='title'||game.state==='gameover'||game.state==='victory');
+    touchUI.classList.toggle('controls-dialogue',game.state==='dialogue'||game.state==='levelup'||game.state==='title'||game.state==='gameover'||game.state==='victory'||game.state==='demoNotice');
     ctx.save();
     if (game.shake > 0 && game.state === 'playing') ctx.translate(rand(-game.shake, game.shake), rand(-game.shake, game.shake));
     if(game.state==='title')drawTitle();
@@ -2141,6 +2152,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       drawWorld();drawHUD();drawIntro();
       if(game.state==='paused'){if(game.pausePage==='map')drawDungeonMap();else drawPaused();}
       if(game.state==='levelup')drawLevelUp();
+      if(game.state==='demoNotice')drawDemoNotice();
       if(game.state==='gameover')drawOverlay('EXPEDICIÓN INTERRUMPIDA','El núcleo se ha quedado sin energía vital.','REINTENTAR');
       if(game.state==='victory')drawOverlay('EXPEDICIÓN COMPLETADA','Has superado la ruta principal y derrotado a los dos Super Slimes.','VOLVER A JUGAR');
     }
@@ -2171,6 +2183,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   canvas.addEventListener('pointerdown',e=>{
     const q=canvasPoint(e);
     if(game.state==='paused'){handlePausePointer(q);return;}
+    if(game.state==='demoNotice'){game.demoNoticeShown=true;game.state='playing';input.keys={};input.fireHeld=false;input.touchFire=false;return;}
     if(game.state==='dialogue'){
       if(game.dialogue?.mode==='script'){confirmVisualNovel();return;}
       if(q.x>=652&&q.x<=942&&q.y>=325&&q.y<325+menuOptions().length*44){
@@ -2208,6 +2221,10 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   window.addEventListener('keydown',e=>{
     if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
     if(game.state==='paused'){handlePauseKey(e);return;}
+    if(game.state==='demoNotice'){
+      if(['Enter','Space','Escape','KeyF'].includes(e.code)){game.demoNoticeShown=true;game.state='playing';input.keys={};input.fireHeld=false;input.touchFire=false;}
+      return;
+    }
     if(game.state==='title'){
       if(game.titlePage==='home'){
         if(['KeyW','ArrowUp'].includes(e.code)&&!e.repeat)game.titleMenuSelected=0;
