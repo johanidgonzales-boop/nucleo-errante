@@ -18,7 +18,7 @@ DISTRIBUCIÓN
 - La ruta principal continúa horizontal.
 - La escalera secreta, la cámara de combate y la sala de recompensa se representan en una rama vertical anclada a la GALERÍA ÍGNEA.
 - El orden vertical, desde la ruta principal hacia arriba, es: ESCALERAS → CÁMARA DE COMBATE → SALA DE RECOMPENSA.
-- La sala de recompensa queda directamente encima de la cámara de combate.
+- La sala de recompensa queda directamente encima de la cámara de combate. En las coordenadas del mapa, valores y positivos se dibujan más arriba y valores y negativos se dibujan más abajo.
 - Los tres nodos secretos se descubren por separado al entrar en cada zona; abrir el paso oculto sin entrar todavía no añade salas al registro.
 
 ARQUITECTURA AMPLIABLE
@@ -29,7 +29,9 @@ ARQUITECTURA AMPLIABLE
 - Una habitación puede declarar mapId para tener un identificador estable.
 - Una habitación puede declarar mapConnections con identificadores o índices numéricos de otras salas para crear conexiones propias.
 - Las ramificaciones especiales como la ruta superior se declaran en DUNGEON_MAP_BRANCHES: cada rama define una sala ancla, nodos con desplazamientos dx/dy, una clave de descubrimiento y sus enlaces.
-- El renderizador calcula los límites de coordenadas a partir de los nodos, de modo que puede reajustar el mapa cuando se añadan ramificaciones fuera de la ruta actual.
+- El renderizador calcula los límites de coordenadas a partir de los nodos y reserva espacio vertical por encima y por debajo de la ruta principal, de modo que puede reajustar el mapa cuando se añadan ramificaciones fuera de la ruta actual.
+- Los nodos de las ramas declaran por separado su clave de descubrimiento y su fase activa, para que el marcador amarillo siga correctamente al jugador por las escaleras, la cámara de combate y la recompensa.
+- Los enlaces especiales toman el identificador estable de la habitación ancla; así funcionan aunque la habitación use un mapId personalizado.
 - Las líneas solo se dibujan cuando ambos extremos están descubiertos.
 
 GUARDADO
