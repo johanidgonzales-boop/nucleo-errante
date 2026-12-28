@@ -1761,7 +1761,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       beginScript([
         {speaker:'Slime de agua anciano:',text:'Para llegar a lo más profundo debes pasar por las 7 secciones del gran árbol'},
         {speaker:'Slime de agua anciano:',text:'Ahora mismo estás en la séptima sección'},
-        {speaker:'Slime de agua anciano:',text:'El Anillo de los Anhelos',segments:[{text:'El '},{text:'Anillo de los Anhelos',color:'#ef5350'}]},
+        {speaker:'Slime de agua anciano:',text:'El anillo de los Anhelos',segments:[{text:'El '},{text:'anillo de los Anhelos',color:'#ef5350'}]},
         {speaker:'Slime de agua anciano:',text:'Debo advertirte que cada anillo tiene su propio guardián que custodia la salida'},
         {speaker:'Slime mago:',text:'Sí, tenía entendido que cada anillo o sección está custodiado por un súper slime, ¿no?'},
         {speaker:'Slime mago:',text:'Pero acabo de derrotar a uno, ¿entonces ya estoy en el sexto anillo?'},
@@ -2252,8 +2252,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       const slotYs=[183,254];
       for(let i=0;i<2;i++){
         const y=slotYs[i],spell=game.spellSlots[i],selected=game.spellMenuStage==='slots'&&game.spellMenuSelected===i;
-        if(selected&&nucleusCursorImage.complete&&nucleusCursorImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(nucleusCursorImage,205,y-17,30,30);}
-        else if(selected){ctx.fillStyle='#65e9ff';ctx.fillRect(215,y-5,14,14);}
+        if(selected)drawBlob(220,y+1,32,['#479bb8','#8ce5eb','#f5ffff'],'player',game.time,0,false);
         drawPixelText('HECHIZO '+(i+1),255,y,17,selected?'#fff4bd':'#effaff',180);
         drawPixelText(spell==='manto'?'MANTO DE PROTECCIÓN':spell==='explosion'?'EXPLOSIÓN':'Ranura vacía',490,y,15,spell?'#8cefff':'#8799a6',270);
       }
@@ -2264,8 +2263,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       if(available.length){
         available.forEach((spell,i)=>{
           const y=369+i*40,selected=spellRowSelected&&game.spellMenuSelected===i;
-          if(selected&&nucleusCursorImage.complete&&nucleusCursorImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(nucleusCursorImage,235,y-13,29,29);}
-          else if(selected){ctx.fillStyle='#65e9ff';ctx.fillRect(244,y-4,14,14);}
+          if(selected)drawBlob(250,y+1,30,['#479bb8','#8ce5eb','#f5ffff'],'player',game.time,0,false);
           const label=spell==='manto'?'Manto de Protección':spell==='explosion'?'Explosión':spell;
           drawPixelText(label,280,y,16,selected?'#fff4bd':'#8cefff',400);
         });
@@ -2275,7 +2273,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       const backIndex=game.pausePage==='spells'?(game.spellMenuStage==='slots'?2:available.length):0;
       const backSelected=game.spellMenuStage==='slots'?game.spellMenuSelected===2:game.spellMenuSelected===backIndex;
       const backY=455;
-      if(backSelected&&nucleusCursorImage.complete&&nucleusCursorImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(nucleusCursorImage,394,backY-10,27,27);}
+      if(backSelected)drawBlob(408,backY,27,['#479bb8','#8ce5eb','#f5ffff'],'player',game.time,0,false);
       drawPixelText(game.spellMenuStage==='slots'?'VOLVER':'VOLVER AL MENÚ',480,backY,15,backSelected?'#fff4bd':'#effaff',260,'center');
       if(game.spellMenuStage==='slots')drawPixelText('ELIGE LA RANURA DONDE COLOCAR EL HECHIZO',480,492,9,'#9db5c7',480,'center');
       else drawPixelText('SELECCIONA EL HECHIZO Y DESPUÉS SU RANURA',480,492,9,'#9db5c7',480,'center');
