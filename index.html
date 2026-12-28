@@ -35,6 +35,10 @@ body { min-height: 100svh; display: grid; place-items: center; overflow: hidden;
 canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; outline: none; touch-action: none; }
 .bottombar { font-size: 10px; letter-spacing: .08em; }
 #touch-ui { display: none; position: absolute; inset: 0; pointer-events: none; user-select:none; -webkit-user-select:none; }
+#touch-ui.joystick-auto-hide .stick:not(.active) { opacity: 0 !important; visibility: hidden; pointer-events: none; }
+#touch-ui.controls-paused .stick, #touch-ui.controls-paused .touch-actions { visibility: hidden; pointer-events: none; }
+.stick, .touch-button { transition: opacity .14s ease, visibility .14s ease; }
+
 .stick { position: absolute; left: clamp(10px, 3vw, 26px); bottom: clamp(10px, 3vw, 24px); width: clamp(84px, 13vw, 116px); height: clamp(84px, 13vw, 116px); border: 2px solid #c6f4ff55; border-radius: 50%; background: #0d1823a8; box-shadow: inset 0 0 24px #5bdcf022; pointer-events: auto; touch-action: none; }
 .stick::after { content: ''; position: absolute; inset: 25px; border: 1px dashed #c6f4ff35; border-radius: 50%; }
 .stick-knob { position: absolute; width: 38%; height: 38%; left: 31%; top: 31%; border-radius: 50%; background: linear-gradient(145deg, #a6eff8, #39879d); border: 2px solid #d8fbff; box-shadow: 0 3px 12px #0008; z-index: 1; }
@@ -179,6 +183,13 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   const H = canvas.height;
   const TAU = Math.PI * 2;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const TOUCH_PREF_KEY = 'nucleo-errante-touch-preferences';
+  const touchPreferences = (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(TOUCH_PREF_KEY) || '{}');
+      return { opacity: clamp(Number(saved.opacity ?? 0.46), 0.15, 1), joystickOnTouchOnly: !!saved.joystickOnTouchOnly };
+    } catch (_) { return { opacity: 0.46, joystickOnTouchOnly: false }; }
+  })();
   const lerp = (a, b, t) => a + (b - a) * t;
   const rand = (a, b) => a + Math.random() * (b - a);
   const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
@@ -243,7 +254,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     roomCleared: [], roomEntered: [], introTimer: 0, shake: 0, kills: 0, bossDefeated: false,
     waveIndex: 1, waveDelay: 0, dialogue: null, elderX: 0, elderY: 346, elderMet: false,
     progress: { xpUnlocked:false, totalXP:0, availableXP:0,  level:0, mana:0, manaMax:0, basicDamage:9.5, vitalityBought:false, vitality2Bought:false, pendingLevels:[] },
-    levelUpEvent:null, mobile:isTouchDevice()
+    levelUpEvent:null, pausePage:'menu', pauseSelected:0, mobile:isTouchDevice()
   };
 
   function makePlayer() {
@@ -1273,13 +1284,88 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.fillStyle = '#829ba8'; ctx.font = '10px system-ui'; ctx.fillText('Pulsa ENTER o selecciona el botón', 480, 410);
   }
 
+  function openPauseMenu() {
+    if (game.state !== 'playing') return;
+    game.state='paused'; game.pausePage='menu'; game.pauseSelected=0;
+    input.keys={}; input.moveX=0; input.moveY=0; input.fireHeld=false; input.touchFire=false; input.dashPressed=false;
+  }
+  function resumeFromPause() { game.state='playing'; input.keys={}; input.moveX=0; input.moveY=0; input.fireHeld=false; input.touchFire=false; }
+  function returnToTitle() { game.dialogue=null; game.levelUpEvent=null; game.state='title'; input.keys={}; input.moveX=0; input.moveY=0; input.fireHeld=false; input.touchFire=false; }
+  function saveTouchPreferences() {
+    try { localStorage.setItem(TOUCH_PREF_KEY, JSON.stringify(touchPreferences)); } catch (_) {}
+    applyTouchPreferences();
+  }
+  function changeTouchOpacity(delta) {
+    touchPreferences.opacity=clamp(Math.round((touchPreferences.opacity+delta)*20)/20,.15,1);
+    saveTouchPreferences();
+  }
+  function toggleJoystickVisibility() {
+    touchPreferences.joystickOnTouchOnly=!touchPreferences.joystickOnTouchOnly;
+    saveTouchPreferences();
+  }
+  function pauseMoveSelection(direction) {
+    game.pauseSelected=(game.pauseSelected+direction+3)%3;
+  }
+  function confirmPauseSelection() {
+    if(game.pausePage==='menu') {
+      if(game.pauseSelected===0) resumeFromPause();
+      else if(game.pauseSelected===1) { game.pausePage='settings'; game.pauseSelected=0; }
+      else if(game.pauseSelected===2) returnToTitle();
+    } else {
+      if(game.pauseSelected===1) toggleJoystickVisibility();
+      else if(game.pauseSelected===2) { game.pausePage='menu'; game.pauseSelected=1; }
+    }
+  }
+  function handlePauseKey(e) {
+    if(['KeyW','ArrowUp'].includes(e.code)&&!e.repeat) pauseMoveSelection(-1);
+    else if(['KeyS','ArrowDown'].includes(e.code)&&!e.repeat) pauseMoveSelection(1);
+    else if(game.pausePage==='settings'&&game.pauseSelected===0&&['KeyA','ArrowLeft'].includes(e.code)) changeTouchOpacity(-.05);
+    else if(game.pausePage==='settings'&&game.pauseSelected===0&&['KeyD','ArrowRight'].includes(e.code)) changeTouchOpacity(.05);
+    else if(game.pausePage==='settings'&&game.pauseSelected===1&&['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(e.code)) toggleJoystickVisibility();
+    else if(['Enter','Space','KeyF'].includes(e.code)&&!e.repeat) confirmPauseSelection();
+    else if(e.code==='Escape') {
+      if(game.pausePage==='settings') { game.pausePage='menu'; game.pauseSelected=1; }
+      else resumeFromPause();
+    }
+  }
+  function handlePausePointer(q) {
+    if(game.pausePage==='menu') {
+      if(q.y>=206&&q.y<270) { game.pauseSelected=0; confirmPauseSelection(); }
+      else if(q.y>=274&&q.y<338) { game.pauseSelected=1; confirmPauseSelection(); }
+      else if(q.y>=342&&q.y<408) { game.pauseSelected=2; confirmPauseSelection(); }
+    } else {
+      if(q.y>=238&&q.y<304) { game.pauseSelected=0; const ratio=clamp((q.x-324)/312,0,1); touchPreferences.opacity=.15+ratio*.85; saveTouchPreferences(); }
+      else if(q.y>=312&&q.y<376) { game.pauseSelected=1; toggleJoystickVisibility(); }
+      else if(q.y>=382&&q.y<442) { game.pauseSelected=2; game.pausePage='menu'; game.pauseSelected=1; }
+    }
+  }
   function drawPaused() {
-    ctx.fillStyle = '#07111bc9'; ctx.fillRect(0, 0, W, H);
-    ctx.textAlign = 'center'; ctx.fillStyle = '#effaff'; ctx.font = '900 30px system-ui'; ctx.fillText('PAUSA', 480, 235);
-    ctx.fillStyle = '#a8c4cf'; ctx.font = '13px system-ui'; ctx.fillText('Pulsa ESC para continuar', 480, 270);
+    ctx.fillStyle='#07111bdc';ctx.fillRect(0,0,W,H);
+    drawPixelFrame(220,88,520,364);
+    drawPixelText(game.pausePage==='menu'?'PAUSA':'CONFIGURACIÓN',480,118,29,'#effaff',480,'center');
+    if(game.pausePage==='menu') {
+      const labels=['Continuar','Configuración','Salir al menú principal'];
+      labels.forEach((label,i)=>{
+        const y=216+i*68;
+        if(i===game.pauseSelected) { ctx.fillStyle='#6be8ff';ctx.fillRect(292,y+7,16,16);ctx.fillStyle='#dffaff';ctx.fillRect(297,y+12,6,6); }
+        drawPixelText(label,330,y,20,i===game.pauseSelected?'#fff4bd':'#effaff',380);
+      });
+      drawPixelText('W/S O FLECHAS · ATAQUE / ENTER PARA ELEGIR',480,414,12,'#9db5c7',500,'center');
+    } else {
+      drawPixelText('TRANSPARENCIA DE LOS CONTROLES',274,205,15,'#effaff',410);
+      const bx=324,by=260,bw=312,bh=14,ratio=(touchPreferences.opacity-.15)/.85;
+      ctx.fillStyle='#172936';ctx.fillRect(bx,by,bw,bh);ctx.fillStyle='#59cde7';ctx.fillRect(bx,by,bw*ratio,bh);
+      ctx.fillStyle='#d9faff';ctx.fillRect(bx+bw*ratio-4,by-5,8,bh+10);
+      drawPixelText(Math.round(touchPreferences.opacity*100)+'%',662,251,18,'#aeeeff',68,'center');
+      drawPixelText('JOYSTICK: '+(touchPreferences.joystickOnTouchOnly?'SOLO AL TOCAR':'SIEMPRE VISIBLE'),480,322,15,game.pauseSelected===1?'#fff4bd':'#effaff',490,'center');
+      drawPixelText('VOLVER',480,388,18,game.pauseSelected===2?'#fff4bd':'#effaff',180,'center');
+      if(game.pauseSelected===0) { ctx.strokeStyle='#8be9fb';ctx.lineWidth=2;ctx.strokeRect(bx-5,by-12,bw+10,38); }
+      drawPixelText('TOCA LA BARRA PARA AJUSTAR · A/D O FLECHAS',480,426,11,'#9db5c7',500,'center');
+    }
   }
 
   function render() {
+    touchUI.classList.toggle('controls-paused',game.state==='paused');
     ctx.save();
     if (game.shake > 0 && game.state === 'playing') ctx.translate(rand(-game.shake, game.shake), rand(-game.shake, game.shake));
     if(game.state==='title')drawTitle();
@@ -1311,6 +1397,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   });
   canvas.addEventListener('pointerdown', e => {
     const q = canvasPoint(e);
+    if(game.state==='paused'){handlePausePointer(q);return;}
     if(game.state==='title'&&q.x>350&&q.x<610&&q.y>350&&q.y<435){startGame();return;}
     if((game.state==='gameover'||game.state==='victory')&&q.x>350&&q.x<610&&q.y>310&&q.y<390){startGame();return;}
     if(game.state==='dialogue'){if(e.pointerType==='mouse')confirmVisualNovel();return;}
@@ -1323,6 +1410,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
 
   window.addEventListener('keydown',e=>{
     if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+    if(game.state==='paused'){handlePauseKey(e);return;}
     if(game.state==='dialogue'){
       if(['KeyW','ArrowUp'].includes(e.code)&&!e.repeat)moveMenuSelection(-1);
       else if(['KeyS','ArrowDown'].includes(e.code)&&!e.repeat)moveMenuSelection(1);
@@ -1332,13 +1420,14 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(game.state==='levelup'){if(['KeyF','Enter','Space'].includes(e.code)&&!e.repeat)closeLevelUp();return;}
     input.keys[e.code]=true;if(e.code==='Space'&&!e.repeat)input.dashPressed=true;
     if(e.code==='KeyE'&&!e.repeat&&game.state==='playing'&&game.roomIndex===4&&dist(game.player.x,game.player.y,game.elderX,game.elderY)<142){interactWithElder();return;}
-    if(e.code==='Escape'){if(game.state==='playing')game.state='paused';else if(game.state==='paused')game.state='playing';}
+    if(e.code==='Escape'&&game.state==='playing')openPauseMenu();
     if(e.code==='Enter'){if(game.state==='title'||game.state==='gameover'||game.state==='victory')startGame();else if(game.state==='paused')game.state='playing';}
   });
   window.addEventListener('keyup', e => { input.keys[e.code] = false; });
   window.addEventListener('blur', () => { input.keys = {}; input.fireHeld = false; input.touchFire = false; });
 
   // Touch controls: virtual joystick, continuous magic and dash.
+  const touchUI = document.getElementById('touch-ui');
   const stick = document.getElementById('stick');
   const knob = document.getElementById('stick-knob');
   let stickPointer = null;
@@ -1349,26 +1438,34 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     input.moveX = dx; input.moveY = dy;
     knob.style.transform = `translate(${dx * 33}px, ${dy * 33}px)`;
   }
-  stick.addEventListener('pointerdown', e => { e.preventDefault(); stickPointer = e.pointerId; stick.setPointerCapture(e.pointerId); updateStick(e); });
+  stick.addEventListener('pointerdown', e => { e.preventDefault(); stick.classList.add('active'); stickPointer = e.pointerId; stick.setPointerCapture(e.pointerId); updateStick(e); });
   stick.addEventListener('pointermove', e => { if (stickPointer === e.pointerId) updateStick(e); });
-  function releaseStick(e) { if (stickPointer === e.pointerId) { stickPointer = null; input.moveX = 0; input.moveY = 0; knob.style.transform = 'translate(0,0)'; } }
+  function releaseStick(e) { if (stickPointer === e.pointerId) { stickPointer = null; input.moveX = 0; input.moveY = 0; knob.style.transform = 'translate(0,0)'; stick.classList.remove('active'); } }
   stick.addEventListener('pointerup', releaseStick); stick.addEventListener('pointercancel', releaseStick);
   const magicButton = document.getElementById('touch-magic');
   magicButton.addEventListener('pointerdown',e=>{e.preventDefault();if(game.state==='dialogue'||game.state==='levelup'){firePlayerShot();return;}input.touchFire=true;firePlayerShot();magicButton.setPointerCapture(e.pointerId);});
   magicButton.addEventListener('pointerup', e => { input.touchFire = false; });
   magicButton.addEventListener('pointercancel', () => { input.touchFire = false; });
   const dashButton = document.getElementById('touch-dash');
+  function applyTouchPreferences() {
+    const opacity=String(touchPreferences.opacity);
+    stick.style.opacity=opacity; magicButton.style.opacity=opacity; dashButton.style.opacity=opacity;
+    touchUI.classList.toggle('joystick-auto-hide',touchPreferences.joystickOnTouchOnly);
+    if(touchPreferences.joystickOnTouchOnly&&stickPointer===null)stick.classList.remove('active');
+  }
+
   dashButton.addEventListener('pointerdown',e=>{e.preventDefault();if(game.state==='playing')input.dashPressed=true;dashButton.setPointerCapture(e.pointerId);});
   dashButton.addEventListener('pointerup', () => {});
   dashButton.addEventListener('pointercancel', () => {});
 
   // Accessible pause control for touch screens.
   const pauseButton = document.getElementById('touch-pause');
-  pauseButton.addEventListener('pointerdown', e => {
+  pauseButton.addEventListener('pointerdown',e=>{
     e.preventDefault();
-    if (game.state === 'playing') game.state = 'paused';
-    else if (game.state === 'paused') game.state = 'playing';
+    if(game.state==='playing')openPauseMenu();
+    else if(game.state==='paused')resumeFromPause();
   });
+  applyTouchPreferences();
 
   // Fullscreen is optional; the game remains playable when the browser disallows it.
   const fullscreenButton = document.getElementById('fullscreen-btn');
