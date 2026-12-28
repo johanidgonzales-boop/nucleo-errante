@@ -911,7 +911,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(room.kind==='fountain'){
       ctx.fillStyle='#10263a';ctx.fillRect(0,0,960,H);
       if(fountainImage.complete&&fountainImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(fountainImage,0,0,960,H);}
-      drawDoor(0,H*.5,false,true);drawDoor(930,H*.5,true,false);ctx.restore();return;
+      drawDoor(0,H*.5,idx>0&&game.roomCleared[idx-1],true);drawDoor(930,H*.5,true,false);ctx.restore();return;
     }
     ctx.fillStyle=room.color;ctx.fillRect(0,0,960,H);
     // Brick walls form the chamber backdrop; stone remains visible in the lower floor.
