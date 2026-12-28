@@ -1618,16 +1618,21 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     items.push({name:'Configuración',action:'settings'},{name:'Salir al menú principal',action:'title'});
     return items;
   }
+  function availableSpellsToEquip(){return game.spellsUnlocked.filter(spell=>!game.spellSlots.includes(spell));}
   function pauseMoveSelection(direction){
-    const count=game.pausePage==='menu'?pauseMenuItems().length:game.pausePage==='settings'?3:game.pausePage==='spells'?3:1;
+    let count=1;
+    if(game.pausePage==='menu')count=pauseMenuItems().length;
+    else if(game.pausePage==='settings')count=3;
+    else if(game.pausePage==='spells')count=game.spellMenuStage==='slots'?3:availableSpellsToEquip().length+1;
     game.pauseSelected=(game.pauseSelected+direction+count)%count;
+    if(game.pausePage==='spells')game.spellMenuSelected=game.pauseSelected;
   }
   function confirmPauseSelection(){
     if(game.pausePage==='menu'){
       const item=pauseMenuItems()[game.pauseSelected];
       if(item?.action==='resume')resumeFromPause();
       else if(item?.action==='map'){game.pausePage='map';game.pauseSelected=0;}
-      else if(item?.action==='spells'){game.pausePage='spells';game.pauseSelected=0;}
+      else if(item?.action==='spells'){game.pausePage='spells';game.spellMenuStage='available';game.spellMenuSelected=0;game.pendingSpell=null;game.pauseSelected=0;}
       else if(item?.action==='settings'){game.pausePage='settings';game.pauseSelected=0;}
       else if(item?.action==='title')returnToTitle();
     }else if(game.pausePage==='settings'){
@@ -1636,9 +1641,22 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     }else if(game.pausePage==='map'){
       game.pausePage='menu';game.pauseSelected=1;
     }else if(game.pausePage==='spells'){
-      if(game.pauseSelected===0)game.spellSlots[0]=game.spellsUnlocked[0]||null;
-      else if(game.pauseSelected===1)game.spellSlots[1]=game.spellsUnlocked[0]||null;
-      else{game.pausePage='menu';game.pauseSelected=Math.min(2,pauseMenuItems().length-1);}
+      if(game.spellMenuStage==='available'){
+        const available=availableSpellsToEquip();
+        if(game.spellMenuSelected<available.length){
+          game.pendingSpell=available[game.spellMenuSelected];game.spellMenuStage='slots';game.spellMenuSelected=0;game.pauseSelected=0;
+        }else{
+          game.pausePage='menu';game.pauseSelected=2;
+        }
+      }else{
+        if(game.spellMenuSelected===0||game.spellMenuSelected===1){
+          const slot=game.spellMenuSelected;
+          if(game.pendingSpell&&!game.spellSlots.includes(game.pendingSpell))game.spellSlots[slot]=game.pendingSpell;
+          game.pendingSpell=null;game.spellMenuStage='available';game.spellMenuSelected=0;game.pauseSelected=0;
+        }else{
+          game.pendingSpell=null;game.spellMenuStage='available';game.spellMenuSelected=0;game.pauseSelected=0;
+        }
+      }
     }
   }
 
@@ -1674,7 +1692,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     drawPixelText('EXPEDICIÓN',480,y+82,14,'#eaf9ff',220,'center');
     drawPixelText('SALAS EXPLORADAS: '+game.mapDiscovered.filter(Boolean).length,480,y+108,11,'#9bb6c7',360,'center');
   }
-  function handlePausePointer(q) {
+  function handlePausePointer(q){
     if(game.pausePage==='menu'){
       const index=Math.floor((q.y-172)/48);
       if(q.y>=188&&index>=0&&index<pauseMenuItems().length){game.pauseSelected=index;confirmPauseSelection();}
@@ -1682,14 +1700,22 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       if(q.y>=238&&q.y<304){game.pauseSelected=0;const ratio=clamp((q.x-324)/312,0,1);touchPreferences.opacity=.15+ratio*.85;saveTouchPreferences();}
       else if(q.y>=312&&q.y<376){game.pauseSelected=1;toggleJoystickVisibility();}
       else if(q.y>=382&&q.y<442){game.pauseSelected=2;confirmPauseSelection();}
-    }else if(game.pausePage==='map'){if(q.y>440){game.pausePage='menu';game.pauseSelected=1;}}
-    else if(game.pausePage==='spells'){
-      if(q.y>=195&&q.y<280){game.pauseSelected=0;confirmPauseSelection();}
-      else if(q.y>=282&&q.y<367){game.pauseSelected=1;confirmPauseSelection();}
-      else if(q.y>=368&&q.y<438){game.pauseSelected=2;confirmPauseSelection();}
+    }else if(game.pausePage==='map'){
+      if(q.y>440){game.pausePage='menu';game.pauseSelected=1;}
+    }else if(game.pausePage==='spells'){
+      if(game.spellMenuStage==='slots'){
+        if(q.y>=155&&q.y<218){game.spellMenuSelected=0;game.pauseSelected=0;confirmPauseSelection();}
+        else if(q.y>=225&&q.y<290){game.spellMenuSelected=1;game.pauseSelected=1;confirmPauseSelection();}
+        else if(q.y>=420&&q.y<485){game.spellMenuSelected=2;game.pauseSelected=2;confirmPauseSelection();}
+      }else{
+        const available=availableSpellsToEquip();
+        if(available.length&&q.y>=355&&q.y<415){game.spellMenuSelected=0;game.pauseSelected=0;confirmPauseSelection();}
+        else if(q.y>=420&&q.y<485){game.spellMenuSelected=available.length;game.pauseSelected=available.length;confirmPauseSelection();}
+      }
     }
   }
-  function drawPaused() {
+
+    function drawPaused() {
     ctx.fillStyle='#07111bdc';ctx.fillRect(0,0,W,H);
     drawPixelFrame(150,56,660,428);
     const heading=game.pausePage==='menu'?'PAUSA':game.pausePage==='settings'?'CONFIGURACIÓN':game.pausePage==='map'?'MAPA DE LA MAZMORRA':'HECHIZOS';
@@ -1712,15 +1738,31 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       drawDungeonMap();
       drawPixelText('ENTER / ATAQUE / TOQUE PARA VOLVER',480,450,11,'#9db5c7',520,'center');
     }else{
+      const slotYs=[183,254];
       for(let i=0;i<2;i++){
-        const y=190+i*92,spell=game.spellSlots[i];
-        if(i===game.pauseSelected){ctx.fillStyle='#6be8ff';ctx.fillRect(240,y+8,14,14);}
-        drawPixelText('HECHIZO '+(i+1),275,y,17,i===game.pauseSelected?'#fff4bd':'#effaff',180);
-        drawPixelText(spell==='manto'?'MANTO DE PROTECCIÓN':'Ranura vacía',475,y,15,spell?'#8cefff':'#8799a6',280);
+        const y=slotYs[i],spell=game.spellSlots[i],selected=game.spellMenuStage==='slots'&&game.spellMenuSelected===i;
+        if(selected&&nucleusCursorImage.complete&&nucleusCursorImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(nucleusCursorImage,205,y-17,30,30);}
+        else if(selected){ctx.fillStyle='#65e9ff';ctx.fillRect(215,y-5,14,14);}
+        drawPixelText('HECHIZO '+(i+1),255,y,17,selected?'#fff4bd':'#effaff',180);
+        drawPixelText(spell==='manto'?'MANTO DE PROTECCIÓN':'Ranura vacía',490,y,15,spell?'#8cefff':'#8799a6',270);
       }
-      if(game.pauseSelected===2)ctx.fillStyle='#6be8ff';
-      drawPixelText('VOLVER',480,386,17,game.pauseSelected===2?'#fff4bd':'#effaff',180,'center');
-      drawPixelText('SELECCIONA UNA RANURA PARA EQUIPAR EL MANTO',480,438,10,'#9db5c7',540,'center');
+      ctx.fillStyle='#536b7c';ctx.fillRect(220,300,520,2);
+      drawPixelText('ESCOGE UN HECHIZO PARA EQUIPAR',480,330,14,'#b9dce8',470,'center');
+      const available=availableSpellsToEquip();
+      const spellRowSelected=game.spellMenuStage==='available'&&game.spellMenuSelected<available.length;
+      if(available.length){
+        if(spellRowSelected&&nucleusCursorImage.complete&&nucleusCursorImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(nucleusCursorImage,245,365,30,30);}
+        else if(spellRowSelected){ctx.fillStyle='#65e9ff';ctx.fillRect(254,373,14,14);}
+        drawPixelText(available[0]==='manto'?'Manto de Protección':available[0],295,384,17,spellRowSelected?'#fff4bd':'#8cefff',390);
+      }else{
+        drawPixelText('NO HAY HECHIZOS DISPONIBLES',480,384,14,'#7f94a4',430,'center');
+      }
+      const backIndex=game.spellMenuStage==='slots'?2:available.length;
+      const backSelected=game.spellMenuStage==='slots'?game.spellMenuSelected===2:game.spellMenuSelected===backIndex;
+      if(backSelected&&nucleusCursorImage.complete&&nucleusCursorImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(nucleusCursorImage,435,426,27,27);}
+      drawPixelText(game.spellMenuStage==='slots'?'VOLVER':'VOLVER AL MENÚ',480,447,15,backSelected?'#fff4bd':'#effaff',260,'center');
+      if(game.spellMenuStage==='slots')drawPixelText('ELIGE LA RANURA DONDE COLOCAR EL MANTO',480,474,9,'#9db5c7',480,'center');
+      else drawPixelText('SELECCIONA EL HECHIZO Y DESPUÉS SU RANURA',480,474,9,'#9db5c7',480,'center');
     }
   }
 
