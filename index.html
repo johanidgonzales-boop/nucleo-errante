@@ -2051,7 +2051,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       kind:room.kind==='tunnel'?'tunnel':room.kind==='fountain'?'fountain':room.kind==='branchHub'?'junction':room.kind==='branchSpellReward'?'reward':room.enemies?.includes('boss')?'boss':'room',
       x:room.mapPosition?.x??index,y:room.mapPosition?.y??0,
       discovered:!!game.mapDiscovered[index],
-      current:game.secretPhase==='main'&&index===game.roomIndex,
+      current:game.secretPhase==='main'&&index===game.roomIndex&&!(index===branchHubIndex&&['upperStairs','upperBattle','orangeBoss','lowerStairs','lowerBattle1','lowerTransition','lowerBattle2'].includes(game.branchPhase)),
       room
     }));
     const edges=[];
