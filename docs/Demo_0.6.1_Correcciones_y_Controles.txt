@@ -1,0 +1,60 @@
+NÚCLEO ERRANTE — DEMO 0.6.1
+CORRECCIONES DE PUERTAS, CARGA DE PARTIDAS Y SELECTOR DE HECHIZOS
+
+1. MENÚ PRINCIPAL Y PARTIDAS GUARDADAS
+- El menú principal muestra dos opciones: NUEVA EXPEDICIÓN y CARGAR PARTIDA.
+- Cargar partida abre las tres ranuras y permite cargar una ranura ocupada desde el navegador/dispositivo donde fue guardada.
+- Una ranura vacía no puede cargarse.
+- Nueva expedición abre las tres ranuras.
+- Si el jugador intenta comenzar una nueva expedición en una ranura ocupada, se solicita confirmación de sobrescritura antes de borrar la partida existente.
+- Los guardados continúan siendo locales al navegador mediante localStorage; no se sincronizan automáticamente entre dispositivos.
+- La fuente del Slime de Agua Anciano continúa siendo el punto de guardado de la expedición.
+
+2. PUERTAS DE LAS HABITACIONES PRINCIPALES
+- El cambio de habitación exige cruzar el hueco de la puerta lateral correspondiente.
+- Cruzar el borde izquierdo/derecho fuera de la altura de la puerta no cambia de habitación; la pared bloquea al personaje.
+- La conexión entre dos habitaciones se considera abierta cuando la habitación anterior está despejada, salvo mientras el jugador está dentro de la habitación siguiente y esta todavía tiene enemigos.
+- Durante un combate, ambas puertas de la sala actual permanecen cerradas.
+- La puerta de salida de la sala anterior también se muestra cerrada mientras la habitación siguiente está en combate.
+- Al asegurar la sala, se abren ambas puertas.
+- La primera sala mantiene la salida trasera visualmente abierta una vez despejada, pero no tiene habitación anterior. Intentar regresar muestra exactamente: “Eso no tiene sentido ahora”.
+- Regresar por una puerta abierta no vuelve a generar enemigos en salas ya despejadas.
+- Los túneles completos mantienen su camino estrecho y solo permiten atravesar la conexión lateral por la abertura central.
+
+3. PUERTA OCULTA DE GALERÍA ÍGNEA
+- La puerta cerrada está completamente camuflada con la pared. No se dibuja marco, grieta ni indicador de puerta.
+- No se muestra el texto “ATACA PARA GOLPEAR”, ningún contador de golpes ni un mensaje de descubrimiento.
+- Los impactos se contabilizan internamente. Al alcanzar siete golpes, se muestra el portal abierto y luminoso.
+- La entrada solo se puede atravesar después de abrir el portal y asegurar la Galería Ígnea.
+
+4. CONEXIONES DE LA RUTA SECRETA
+- La entrada desde Galería Ígnea lleva a las escaleras.
+- Desde las escaleras se entra a la cámara de combate únicamente por la abertura central superior.
+- Durante las dos oleadas, las puertas superior e inferior de la cámara de combate están cerradas.
+- Al asegurar la cámara, se abren ambas conexiones: abajo hacia las escaleras y arriba hacia la recompensa.
+- La sala de recompensa tiene una única conexión inferior que devuelve a la cámara de combate.
+- Volver a la cámara de combate o a las escaleras no repite las oleadas ya completadas.
+- Las transiciones verticales requieren alinear al personaje con las aberturas centrales; las paredes laterales no permiten salir.
+
+5. MENÚ PRINCIPAL DE GUARDADO
+- Tras guardar en una ranura desde la fuente, la partida aparece en CARGAR PARTIDA del menú principal.
+- Las partidas conservan vida, progresión, experiencia, salas despejadas, mapa descubierto, puerta secreta, recompensa, hechizos desbloqueados y ranuras equipadas.
+
+6. VISUAL NOVEL EN MÓVIL Y PC
+- Al interactuar con el Slime de Agua Anciano, se ocultan joystick, botones de magia, dash, hechizos y pausa para no tapar los textos ni las opciones.
+- En móvil, tocar una opción en el panel derecho la selecciona directamente. Durante un diálogo, tocar el panel avanza el texto.
+- En PC, el ratón mueve el cursor sobre las opciones y un clic selecciona la opción. En los diálogos, el clic avanza el texto.
+- Las opciones del menú de diálogo no se confirman accidentalmente al tocar el panel de descripción.
+
+7. SELECTOR DE HECHIZOS
+- La página HECHIZOS muestra en la parte superior Hechizo 1 y Hechizo 2 con su estado (Ranura vacía o Manto de Protección).
+- Debajo aparece “ESCOGE UN HECHIZO PARA EQUIPAR”.
+- El cursor visual es la imagen del Slime Mago.
+- Al abrir el menú, el cursor empieza sobre Manto de Protección en la lista de hechizos disponibles.
+- Al seleccionar el Manto, el cursor pasa a Hechizo 1 y Hechizo 2 para elegir dónde equiparlo.
+- Tras equiparlo en una ranura, desaparece de la lista de disponibles.
+- Una misma copia del hechizo no puede ocupar las dos ranuras.
+- Al cargar partidas de versiones anteriores, si el mismo hechizo aparece duplicado en ambas ranuras, se conserva únicamente la primera copia.
+
+8. CACHÉ
+- El service worker utiliza un nombre de caché específico para Demo 0.6.1 para forzar la actualización de los archivos del juego.
