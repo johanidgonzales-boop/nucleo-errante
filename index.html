@@ -43,6 +43,9 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
 .stick::after { content: ''; position: absolute; inset: 25px; border: 1px dashed #c6f4ff35; border-radius: 50%; }
 .stick-knob { position: absolute; width: 38%; height: 38%; left: 31%; top: 31%; border-radius: 50%; background: linear-gradient(145deg, #a6eff8, #39879d); border: 2px solid #d8fbff; box-shadow: 0 3px 12px #0008; z-index: 1; }
 .touch-actions { position: absolute; right: clamp(10px, 3vw, 24px); bottom: clamp(10px, 3vw, 24px); display: flex; align-items: end; gap: clamp(8px, 2vw, 14px); pointer-events: auto; }
+.touch-action-stack { display:flex; flex-direction:column; align-items:center; gap:7px; }
+.touch-button.spell { width:clamp(50px,7vw,62px);height:clamp(50px,7vw,62px);font-size:8px;letter-spacing:.03em;background:#263d65d1;border-color:#8bbce7aa; }
+
 .touch-button { border: 2px solid #c2f7ff88; border-radius: 50%; width: clamp(64px, 10vw, 82px); height: clamp(64px, 10vw, 82px); color: #eafcff; font-size: 10px; font-weight: 900; letter-spacing: .08em; background: #15445abf; box-shadow: 0 4px 16px #0008, inset 0 0 18px #7deaff22; touch-action: none; }
 .touch-button.dash { width: clamp(54px, 8vw, 68px); height: clamp(54px, 8vw, 68px); background: #573c75c9; border-color: #dfbdff88; }
 .touch-button:active, .touch-pause:active { transform: scale(.94); filter: brightness(1.25); }
@@ -162,8 +165,14 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       <div id="touch-ui">
         <div id="stick" class="stick" aria-label="Joystick de movimiento"><div id="stick-knob" class="stick-knob"></div></div>
         <div class="touch-actions">
-          <button id="touch-magic" class="touch-button magic" type="button">MAGIA</button>
-          <button id="touch-dash" class="touch-button dash" type="button">DASH</button>
+          <div class="touch-action-stack">
+            <button id="touch-spell-1" class="touch-button spell" type="button">HECHIZO 1</button>
+            <button id="touch-magic" class="touch-button magic" type="button">MAGIA</button>
+          </div>
+          <div class="touch-action-stack">
+            <button id="touch-spell-2" class="touch-button spell" type="button">HECHIZO 2</button>
+            <button id="touch-dash" class="touch-button dash" type="button">DASH</button>
+          </div>
         </div>
         <button id="touch-pause" class="touch-pause" type="button" aria-label="Pausar o continuar">Ⅱ</button>
       </div>
@@ -1534,7 +1543,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     else if(game.pausePage==='settings'&&game.pauseSelected===1&&['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(e.code)) toggleJoystickVisibility();
     else if(['Enter','Space','KeyF'].includes(e.code)&&!e.repeat) confirmPauseSelection();
     else if(e.code==='Escape') {
-      if(game.pausePage==='settings') { game.pausePage='menu'; game.pauseSelected=1; }
+      if(game.pausePage==='settings'||game.pausePage==='map'||game.pausePage==='spells') { game.pausePage='menu'; game.pauseSelected=0; }
       else resumeFromPause();
     }
   }
@@ -1644,6 +1653,13 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   canvas.addEventListener('pointerdown', e => {
     const q = canvasPoint(e);
     if(game.state==='paused'){handlePausePointer(q);return;}
+    if(game.state==='title'){
+      if(game.titlePage==='home'&&q.x>350&&q.x<610&&q.y>350&&q.y<435){game.titlePage='slots';game.titleSelected=0;return;}
+      if(game.titlePage==='slots'){
+        if(q.x>260&&q.x<700&&q.y>=230&&q.y<450){const slot=clamp(Math.floor((q.y-240)/70),0,2);game.titleSelected=slot;activateTitleSlot(slot);}
+        return;
+      }
+    }
     if(e.pointerType==='touch'&&touchPreferences.joystickOnTouchOnly&&stickPointer!==e.pointerId&&q.x<W*.55&&(game.state==='playing'||game.state==='dialogue')){activateFloatingJoystick(e);return;}
     if(game.state==='title'&&q.x>350&&q.x<610&&q.y>350&&q.y<435){startGame();return;}
     if((game.state==='gameover'||game.state==='victory')&&q.x>350&&q.x<610&&q.y>310&&q.y<390){startGame();return;}
@@ -1658,6 +1674,16 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   window.addEventListener('keydown',e=>{
     if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
     if(game.state==='paused'){handlePauseKey(e);return;}
+    if(game.state==='title'){
+      if(game.titlePage==='home'&&['Enter','Space','KeyF'].includes(e.code)&&!e.repeat){game.titlePage='slots';game.titleSelected=0;return;}
+      if(game.titlePage==='slots'){
+        if(['KeyW','ArrowUp'].includes(e.code)&&!e.repeat)game.titleSelected=(game.titleSelected+2)%3;
+        else if(['KeyS','ArrowDown'].includes(e.code)&&!e.repeat)game.titleSelected=(game.titleSelected+1)%3;
+        else if(['Enter','Space','KeyF'].includes(e.code)&&!e.repeat)activateTitleSlot(game.titleSelected);
+        else if(e.code==='Escape')game.titlePage='home';
+        return;
+      }
+    }
     if(game.state==='dialogue'){
       if(['KeyW','ArrowUp'].includes(e.code)&&!e.repeat)moveMenuSelection(-1);
       else if(['KeyS','ArrowDown'].includes(e.code)&&!e.repeat)moveMenuSelection(1);
@@ -1668,7 +1694,9 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     input.keys[e.code]=true;if(e.code==='Space'&&!e.repeat)input.dashPressed=true;
     if(e.code==='KeyE'&&!e.repeat&&game.state==='playing'&&game.roomIndex===elderRoomIndex&&dist(game.player.x,game.player.y,game.elderX,game.elderY)<142){interactWithElder();return;}
     if(e.code==='Escape'&&game.state==='playing')openPauseMenu();
-    if(e.code==='Enter'){if(game.state==='title'||game.state==='gameover'||game.state==='victory')startGame();else if(game.state==='paused')game.state='playing';}
+    if(e.code==='Enter'&&(game.state==='gameover'||game.state==='victory'))startGame();
+    if(e.code==='Digit1'||e.code==='Numpad1')castSpell(0);
+    if(e.code==='Digit2'||e.code==='Numpad2')castSpell(1);
   });
   window.addEventListener('keyup', e => { input.keys[e.code] = false; });
   window.addEventListener('blur', () => { input.keys = {}; input.fireHeld = false; input.touchFire = false; });
@@ -1711,9 +1739,13 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   magicButton.addEventListener('pointerup', e => { input.touchFire = false; });
   magicButton.addEventListener('pointercancel', () => { input.touchFire = false; });
   const dashButton = document.getElementById('touch-dash');
+  const spell1Button = document.getElementById('touch-spell-1');
+  const spell2Button = document.getElementById('touch-spell-2');
+  spell1Button.addEventListener('pointerdown',e=>{e.preventDefault();castSpell(0);spell1Button.setPointerCapture(e.pointerId);});
+  spell2Button.addEventListener('pointerdown',e=>{e.preventDefault();castSpell(1);spell2Button.setPointerCapture(e.pointerId);});
   function applyTouchPreferences() {
     const opacity=String(touchPreferences.opacity);
-    stick.style.opacity=opacity; magicButton.style.opacity=opacity; dashButton.style.opacity=opacity;
+    stick.style.opacity=opacity; magicButton.style.opacity=opacity; dashButton.style.opacity=opacity; spell1Button.style.opacity=opacity; spell2Button.style.opacity=opacity;
     touchUI.classList.toggle('joystick-auto-hide',touchPreferences.joystickOnTouchOnly);
     if(touchPreferences.joystickOnTouchOnly&&stickPointer===null)stick.classList.remove('active');
   }
