@@ -816,7 +816,37 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     }
   }
 
-    function updateHazards(dt) {
+    function updateProjectiles(dt){
+    for(const shot of game.shots){
+      shot.x+=shot.vx*dt;shot.y+=shot.vy*dt;shot.life-=dt;
+      for(const e of game.enemies){
+        if(!e.dead&&dist(shot.x,shot.y,e.x,e.y)<shot.r+e.r){
+          e.hp-=shot.damage;e.flash=.12;addText(e.x,e.y-e.r-5,''+shot.damage,'#e6fdff',11);
+          burst(shot.x,shot.y,e.type==='lava'?'#ffae62':e.type==='acid'?'#c5ef7b':e.type==='bossOrange'?'#ffad54':'#8aefff',5,75);
+          shot.life=0;if(e.hp<=0)killEnemy(e);break;
+        }
+      }
+    }
+    let minY=-50,maxY=H+50;
+    if(game.secretPhase==='combat'){minY=-1200;maxY=80;}
+    else if(game.branchPhase==='upperBattle'){minY=-1200;maxY=-500;}
+    else if(game.branchPhase==='orangeBoss'){minY=-1740;maxY=-1000;}
+    else if(game.branchPhase==='lowerBattle1'){minY=1000;maxY=1700;}
+    else if(game.branchPhase==='lowerBattle2'){minY=2080;maxY=2780;}
+    game.shots=game.shots.filter(s=>s.life>0&&s.x>game.cameraX-100&&s.x<game.cameraX+W+100&&s.y>minY&&s.y<maxY);
+    const p=game.player;
+    for(const shot of game.enemyShots){
+      shot.x+=shot.vx*dt;shot.y+=shot.vy*dt;shot.life-=dt;
+      if(dist(shot.x,shot.y,p.x,p.y)<shot.r+p.r){
+        hurtPlayer(shot.damage,shot.x,shot.y);shot.life=0;
+        if(shot.type==='acid')game.hazards.push({x:shot.x,y:shot.y,r:40,life:2.5,max:2.5,damage:7,type:'acid',tick:.5});
+      }
+      if(shot.type==='acid'&&shot.life<=0)game.hazards.push({x:shot.x,y:shot.y,r:42,life:2.9,max:2.9,damage:7,type:'acid',tick:.5});
+    }
+    game.enemyShots=game.enemyShots.filter(s=>s.life>0&&s.x>game.cameraX-130&&s.x<game.cameraX+W+130&&s.y>minY-50&&s.y<maxY+50);
+  }
+
+  function updateHazards(dt) {
     for (const h of game.hazards) {
       h.life -= dt; h.tick -= dt;
       if (h.tick <= 0 && dist(game.player.x, game.player.y, h.x, h.y) < h.r + game.player.r * .35) {
