@@ -1205,8 +1205,8 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   function drawWaterElderInRoom(){
     const x=game.elderX-game.cameraX;if(elderImage.complete&&elderImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(elderImage,x-145,game.elderY-92,290,177);}
     else drawBlob(x,game.elderY,190,['#168bd0','#56d8ed','#0644b9'],'water',game.time,0,false);
-    if(!game.elderMet){ctx.fillStyle='#f7fbff';ctx.font='bold 29px monospace';ctx.textAlign='center';ctx.fillText('?',x,game.elderY-118);}
-    if(dist(game.player.x,game.player.y,game.elderX,game.elderY)<142){ctx.fillStyle='#e6f9ff';ctx.font='bold 12px monospace';ctx.textAlign='center';ctx.fillText(game.mobile?'ATACAR PARA HABLAR':'E / ATACAR PARA HABLAR',x,game.elderY-103);}
+    if(!game.elderMet)drawPixelText('?',x,game.elderY-130,26,'#f7fbff',80,'center');
+    if(dist(game.player.x,game.player.y,game.elderX,game.elderY)<142)drawPixelText(game.mobile?'ATACAR PARA HABLAR':'E / ATACAR PARA HABLAR',x,game.elderY+94,12,'#e6f9ff',320,'center');
   }
   function drawVisualNovel(){
     ctx.fillStyle='#09101a';ctx.fillRect(0,0,W,H);if(fountainImage.complete&&fountainImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(fountainImage,0,0,W,H);}
