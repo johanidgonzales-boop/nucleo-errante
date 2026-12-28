@@ -229,7 +229,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     player: null, enemies: [], shots: [], enemyShots: [], hazards: [], particles: [], texts: [],
     roomCleared: [], roomEntered: [], introTimer: 0, shake: 0, kills: 0, bossDefeated: false,
     waveIndex: 1, waveDelay: 0, dialogue: null, elderX: 0, elderY: 346, elderMet: false,
-    progress: { xpUnlocked:false, totalXP:0, availableXP:0,  level:0, mana:0, manaMax:0, basicDamage:9.5, vitalityBought:false, pendingLevels:[] },
+    progress: { xpUnlocked:false, totalXP:0, availableXP:0,  level:0, mana:0, manaMax:0, basicDamage:9.5, vitalityBought:false, vitality2Bought:false, pendingLevels:[] },
     levelUpEvent:null, mobile:isTouchDevice()
   };
 
@@ -245,7 +245,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     game.particles = []; game.texts = []; game.roomCleared = Array(rooms.length).fill(false);
     game.roomEntered = Array(rooms.length).fill(false); game.kills = 0; game.bossDefeated = false;
     game.waveIndex=1; game.waveDelay=0; game.dialogue=null; game.elderMet=false;
-    game.progress={xpUnlocked:false,totalXP:0,availableXP:0,levelXP:0,level:0,mana:0,manaMax:0,basicDamage:9.5,vitalityBought:false,vitality2Bought:false,pendingLevels:[]}; game.levelUpEvent=null;
+    game.progress={xpUnlocked:false,totalXP:0,availableXP:0,level:0,mana:0,manaMax:0,basicDamage:9.5,vitalityBought:false,vitality2Bought:false,pendingLevels:[]}; game.levelUpEvent=null;
     enterRoom(0); canvas.focus();
   }
 
@@ -1236,7 +1236,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.fillStyle = '#a9c0ca'; ctx.font = '11px system-ui';
     ctx.fillText('WASD mover  ·  Ratón disparar  ·  ESPACIO dash', 480, 455);
     ctx.fillStyle = '#66808e'; ctx.font = '9px system-ui'; ctx.fillText('Derrota a las criaturas, cruza las salas y enfrenta al guardián.', 480, 475);
-    ctx.fillText('Demo 0.3 · Nueve salas, oleadas crecientes y movimiento direccional.', 480, 503);
+    ctx.fillText('Demo 0.4 · Diez salas, fuente de curación y progresión.', 480, 503);
   }
 
   function drawOverlay(title, subtitle, buttonTitle) {
