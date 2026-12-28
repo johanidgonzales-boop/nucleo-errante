@@ -1551,9 +1551,12 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   function makeSaveSnapshot(){
     return {version:1,savedAt:Date.now(),roomIndex:game.roomIndex,player:{...game.player},
       roomCleared:game.roomCleared.slice(),roomEntered:game.roomEntered.slice(),mapDiscovered:game.mapDiscovered.slice(),
-      progress:{...game.progress,pendingLevels:[]},secretMapDiscovered:{...game.secretMapDiscovered},kills:game.kills,bossDefeated:game.bossDefeated,elderMet:game.elderMet,
+      progress:{...game.progress,pendingLevels:[]},secretMapDiscovered:{...game.secretMapDiscovered},branchMapDiscovered:{...game.branchMapDiscovered},
+      branchFlags:{...game.branchFlags},branchPhase:game.branchPhase,explosionRewardClaimed:game.explosionRewardClaimed,
+      elderChatDeepRootsDone:game.elderChatDeepRootsDone,elderChatWhyDone:game.elderChatWhyDone,elderChatSpellHintDone:game.elderChatSpellHintDone,
+      kills:game.kills,bossDefeated:game.bossDefeated,elderMet:game.elderMet,
       hiddenDoorHits:game.hiddenDoorHits,hiddenDoorOpen:game.hiddenDoorOpen,secretBattleCleared:game.secretBattleCleared,
-      secretRewardClaimed:game.secretRewardClaimed,explosionRewardClaimed:game.explosionRewardClaimed,spellsUnlocked:game.spellsUnlocked.slice(),spellSlots:game.spellSlots.slice()};
+      secretRewardClaimed:game.secretRewardClaimed,spellsUnlocked:game.spellsUnlocked.slice(),spellSlots:game.spellSlots.slice()};
   }
   function saveGameToSlot(slot){
     if(game.roomIndex!==elderRoomIndex||game.state!=='dialogue')return false;
@@ -1568,6 +1571,10 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     game.progress={...game.progress,...data.progress,pendingLevels:[]};game.kills=data.kills||0;game.bossDefeated=!!data.bossDefeated;game.elderMet=!!data.elderMet;
     game.hiddenDoorHits=data.hiddenDoorHits||0;game.hiddenDoorOpen=!!data.hiddenDoorOpen;game.secretPhase='main';
     game.secretBattleCleared=!!data.secretBattleCleared;game.secretRewardClaimed=!!data.secretRewardClaimed;game.explosionRewardClaimed=!!data.explosionRewardClaimed;
+    game.branchFlags={upperBattle:!!data.branchFlags?.upperBattle,orangeBoss:!!data.branchFlags?.orangeBoss,lowerBattle1:!!data.branchFlags?.lowerBattle1,lowerBattle2:!!data.branchFlags?.lowerBattle2};
+    game.branchMapDiscovered={upperStairs:!!data.branchMapDiscovered?.upperStairs,upperBattle:!!data.branchMapDiscovered?.upperBattle,orangeBoss:!!data.branchMapDiscovered?.orangeBoss,lowerStairs:!!data.branchMapDiscovered?.lowerStairs,lowerBattle1:!!data.branchMapDiscovered?.lowerBattle1,lowerTransition:!!data.branchMapDiscovered?.lowerTransition,lowerBattle2:!!data.branchMapDiscovered?.lowerBattle2};
+    game.branchPhase='none';game.branchWaveIndex=1;game.branchWaveDelay=0;
+    game.elderChatDeepRootsDone=!!data.elderChatDeepRootsDone;game.elderChatWhyDone=!!data.elderChatWhyDone;game.elderChatSpellHintDone=!!data.elderChatSpellHintDone;
     game.secretMapDiscovered={stairs:!!(data.secretMapDiscovered?.stairs||data.secretBattleCleared||data.secretRewardClaimed),combat:!!(data.secretMapDiscovered?.combat||data.secretBattleCleared||data.secretRewardClaimed),reward:!!(data.secretMapDiscovered?.reward||data.secretRewardClaimed)};
     game.spellsUnlocked=Array.isArray(data.spellsUnlocked)?data.spellsUnlocked.slice():[];
     game.spellSlots=Array.isArray(data.spellSlots)?data.spellSlots.slice(0,2):[null,null];
