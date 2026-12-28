@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Núcleo Errante — Demo 0.3",
+  "name": "Núcleo Errante — Demo 0.7",
   "short_name": "Núcleo Errante",
-  "description": "Demo 0.3: acción 2D para celular y PC, con nueve salas, oleadas crecientes y movimiento direccional del Slime Mago.",
+  "description": "Demo 0.7: expansión del Gran Árbol con rutas ramificadas, nuevos guardianes y hechizos.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
