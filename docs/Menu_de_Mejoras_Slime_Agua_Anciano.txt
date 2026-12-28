@@ -80,14 +80,18 @@ Hay dos valores separados:
 - Experiencia total / progreso de nivel: determina el nivel y nunca se reduce al comprar mejoras.
 - Puntos de experiencia disponibles: moneda que el Slime de Agua Anciano puede gastar en mejoras.
 
-Cada nivel necesita una cantidad de experiencia nueva para el siguiente tramo:
-- Nivel 0 → Nivel 1: 20 puntos.
-- Nivel 1 → Nivel 2: 40 puntos.
-- Nivel 2 → Nivel 3: 80 puntos.
-- Nivel 3 → Nivel 4: 160 puntos.
+Los niveles se calculan con la experiencia total acumulada. Los umbrales son acumulados:
+- Nivel 0 → Nivel 1: al llegar a 20 puntos totales.
+- Nivel 1 → Nivel 2: al llegar a 40 puntos totales.
+- Nivel 2 → Nivel 3: al llegar a 80 puntos totales.
+- Nivel 3 → Nivel 4: al llegar a 160 puntos totales.
 
-Al subir de nivel, se descuenta el requisito del tramo de progreso de nivel y empieza el siguiente tramo. El saldo de puntos disponibles es independiente.
-Ejemplo del usuario: al alcanzar nivel 2, si se gastan 20 puntos disponibles en Vitalidad 2, se permanece en nivel 2 y hacen falta 40 puntos nuevos para llegar al nivel 3; no se vuelve a calcular desde el saldo de puntos disponible.
+La experiencia total acumulada nunca disminuye al comprar mejoras. No se descuentan puntos del contador de nivel.
+Ejemplo del usuario: al alcanzar el nivel 2 se han acumulado 40 puntos y hay 40 puntos disponibles. Si se compra Vitalidad 2 por 20 puntos, se permanece en nivel 2 y quedan 20 puntos disponibles. Para llegar al nivel 3 la experiencia total debe alcanzar 80, por lo que hacen falta 40 puntos nuevos, no 60.
+
+Se mantienen dos contadores separados:
+- Experiencia total acumulada: determina el nivel y no se gasta.
+- Puntos de experiencia disponibles: moneda para comprar mejoras; aumenta al derrotar slimes y disminuye al adquirir mejoras.
 
 RECOMPENSAS
 Nivel 0 → Nivel 1
