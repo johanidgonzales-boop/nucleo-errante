@@ -1,0 +1,40 @@
+NÚCLEO ERRANTE — DEMO 0.6.2
+MAPA DEL EXPLORADOR EN PERGAMINO PIXEL ART
+
+APARIENCIA
+- El mapa abre ocupando toda el área de juego; deja de aparecer dentro de una caja negra del menú de pausa.
+- El fondo del mapa se dibuja en Canvas con bloques pixelados: papel envejecido, textura moteada, borde irregular, marco de tinta, adornos discretos y extremos enrollados.
+- La distribución de habitaciones se dibuja encima del pergamino con trazos de tinta y salas esquemáticas hechas de píxeles.
+- La esquina superior derecha contiene el botón “X VOLVER”. Al pulsarlo, se regresa al menú de pausa, no al juego directamente.
+- Mientras se ve el mapa se ocultan los controles táctiles normales y el botón flotante de pausa, para que no cubran el botón de regreso.
+
+REVELACIÓN Y POSICIÓN
+- El mapa solo representa habitaciones y conexiones registradas por el Slime Mago.
+- El indicador amarillo conserva la función de mostrar la habitación/área actual.
+- No se dibujan nombres, etiquetas ni mensajes que revelen la ruta secreta.
+- Los túneles aparecen como conexiones estrechas; las cámaras como pequeños planos de habitaciones y la fuente con un símbolo de agua.
+
+DISTRIBUCIÓN
+- La ruta principal continúa horizontal.
+- La escalera secreta, la cámara de combate y la sala de recompensa se representan en una rama vertical anclada a la GALERÍA ÍGNEA.
+- El orden vertical, desde la ruta principal hacia arriba, es: ESCALERAS → CÁMARA DE COMBATE → SALA DE RECOMPENSA.
+- La sala de recompensa queda directamente encima de la cámara de combate.
+- Los tres nodos secretos se descubren por separado al entrar en cada zona; abrir el paso oculto sin entrar todavía no añade salas al registro.
+
+ARQUITECTURA AMPLIABLE
+- Cada habitación tiene mapPosition:{x,y}; las coordenadas determinan su ubicación en el mapa, no su posición del mundo de combate.
+- La ruta principal usa por defecto coordenadas horizontales consecutivas (x incremental, y=0).
+- Las habitaciones futuras pueden declarar mapPosition para colocarse arriba, abajo o a los lados.
+- Una habitación puede declarar mapRoute:'branch' para no añadirse automáticamente a la ruta principal.
+- Una habitación puede declarar mapId para tener un identificador estable.
+- Una habitación puede declarar mapConnections con identificadores o índices numéricos de otras salas para crear conexiones propias.
+- Las ramificaciones especiales como la ruta superior se declaran en DUNGEON_MAP_BRANCHES: cada rama define una sala ancla, nodos con desplazamientos dx/dy, una clave de descubrimiento y sus enlaces.
+- El renderizador calcula los límites de coordenadas a partir de los nodos, de modo que puede reajustar el mapa cuando se añadan ramificaciones fuera de la ruta actual.
+- Las líneas solo se dibujan cuando ambos extremos están descubiertos.
+
+GUARDADO
+- El descubrimiento de escaleras, cámara secreta y recompensa se conserva dentro de cada partida guardada mediante secretMapDiscovered.
+- Al cargar una partida anterior que no contenga este campo, el estado se recupera a partir de la batalla secreta y la recompensa ya completadas.
+
+ACTUALIZACIÓN WEB
+- El service worker utiliza el nombre de caché nucleo-errante-demo-0-6-2-v1 para forzar la actualización de la versión.
