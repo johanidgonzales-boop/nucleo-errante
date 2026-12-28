@@ -10,7 +10,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Núcleo Errante — Demo 0.5.1</title>
+  <title>Núcleo Errante — Demo 0.6</title>
   <style>
 :root {
   color-scheme: dark;
@@ -155,7 +155,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     <header class="topbar">
       <div class="brand"><span class="brand-mark">✦</span><span>NÚCLEO ERRANTE</span></div>
       <div class="topbar-tools">
-        <div class="version">DEMO 0.5.1 · MÓVIL + PC</div>
+        <div class="version">DEMO 0.6 · MÓVIL + PC</div>
         <button id="fullscreen-btn" class="fullscreen-button" type="button" aria-label="Pantalla completa" title="Pantalla completa">⛶</button>
       </div>
     </header>
@@ -1152,6 +1152,10 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.fillStyle='#17232d';ctx.fillRect(0,0,960,42);ctx.fillRect(0,498,960,42);
     drawCornerRoots(28,32,1,1,7,.82);drawCornerRoots(932,32,-1,1,8,.82);drawCornerRoots(28,508,1,-1,9,.82);drawCornerRoots(932,508,-1,-1,10,.82);
     drawDoor(0,270,true,true);drawDoor(930,270,game.secretBattleCleared,false);
+    ctx.fillStyle='#0b1722';ctx.fillRect(420,0,120,25);ctx.fillRect(420,515,120,25);
+    ctx.strokeStyle=game.secretBattleCleared?'#83efd8':'#566d7d';ctx.lineWidth=4;ctx.strokeRect(420,0,120,25);ctx.strokeRect(420,515,120,25);
+    if(game.secretBattleCleared)drawPixelText('HACIA EL HECHIZO',480,12,9,'#9ff1d5',130,'center');
+    drawPixelText('ESCALERAS',480,518,9,'#b4dce5',120,'center');
     ctx.restore();
     // Spell reward chamber.
     ctx.save();ctx.translate(rooms[lavaRoomIndex].start-game.cameraX,-1620);
@@ -1159,6 +1163,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.fillStyle='#1a3040';ctx.fillRect(0,0,960,46);ctx.fillRect(0,494,960,46);
     drawCornerRoots(28,34,1,1,11,.8);drawCornerRoots(932,34,-1,1,12,.8);
     drawDoor(0,270,true,true);
+    ctx.fillStyle='#0b1722';ctx.fillRect(420,0,120,25);ctx.strokeStyle='#83efd8';ctx.lineWidth=4;ctx.strokeRect(420,0,120,25);
     ctx.fillStyle='#07131e';ctx.fillRect(365,180,230,180);
     ctx.strokeStyle='#6edfec';ctx.lineWidth=5;ctx.strokeRect(367,182,226,176);
     ctx.fillStyle=game.secretRewardClaimed?'#355c68':'#204f66';ctx.fillRect(405,226,150,105);
@@ -1372,7 +1377,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       return {name:'Ranura '+(i+1),speaker:'Slime de agua anciano:',description:data?('Partida guardada · Nivel '+(data.progress?.level??0)+' · EXP '+(data.progress?.totalXP??0)):'Ranura vacía · Guardar aquí',action:'saveSlot',slot:i,enabled:true};
     }).concat([{name:'Volver',speaker:'Slime de agua anciano:',description:'Regresar al menú anterior.',action:'backMain',enabled:true}]);
     return [
-      {name:p.vitalityBought?'Vitalidad 2':'Vitalidad',speaker:'Slime de agua anciano:',description:p.vitalityBought?'Aumento de vida máxima':'La vitalidad es una característica de tu núcleo. La vida de un slime está definida por su núcleo.',action:p.vitalityBought?'vitality2':'vitality',enabled:!p.vitalityBought||(!p.vitality2Bought&&p.availableXP>=20)},
+      {name:p.vitalityBought?'Vitalidad 2':'Vitalidad',speaker:'Slime de agua anciano:',description:p.vitalityBought?'Aumento de vida máxima':'La vitalidad es una característica de tu núcleo. La vida de un slime está definida por su núcleo.',action:p.vitalityBought?'vitality2':'vitality',enabled:!p.vitalityBought||!p.vitality2Bought},
       {name:p.xpUnlocked?'Mejorar magia':'Desbloquear magia',speaker:'Slime de agua anciano:',description:p.xpUnlocked?'Aumenta en 25 puntos la capacidad maxima de la barra de maná además de regeneración de mana, 1 punto por cada 2 segundos. Coste: 20 puntos de experiencia':'¿Mmm? ¿Un Slime Mago con la magia bloqueada?',action:p.xpUnlocked?'manaUpgrade':'unlockXP',enabled:!p.xpUnlocked||(p.manaMax>0&&!p.manaUpgradeBought)},
       {name:'Volver',speaker:'Slime de agua anciano:',description:'Regresar al menú anterior.',action:'back',enabled:true}
     ];
@@ -1567,7 +1572,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     const lavaX=x0+lavaRoomIndex*gap;
     if(game.hiddenDoorOpen){
       ctx.strokeStyle='#70cfe4';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(lavaX,y-12);ctx.lineTo(lavaX,y-86);ctx.lineTo(lavaX+52,y-86);ctx.stroke();
-      [-1,0,1].forEach((v,i)=>{ctx.fillStyle=i===2&&game.secretRewardClaimed?'#8defff':i===1&&game.secretBattleCleared?'#8defff':i===0&&game.hiddenDoorOpen?'#8defff':'#344450';ctx.fillRect(lavaX+46+i*23,y-94,14,14);});
+      [-1,0,1].forEach((v,i)=>{const active=(i===0&&game.secretPhase==='stair')||(i===1&&game.secretPhase==='combat')||(i===2&&game.secretPhase==='reward');ctx.fillStyle=active?'#f6d77e':i===2&&game.secretRewardClaimed?'#8defff':i===1&&game.secretBattleCleared?'#8defff':i===0&&game.hiddenDoorOpen?'#8defff':'#344450';ctx.fillRect(lavaX+46+i*23,y-94,14,14);});
       drawPixelText('RUTA SECRETA',lavaX+52,y-130,11,'#9feeff',160,'center');
     }else{
       drawPixelText('RUTA OCULTA',lavaX,y-54,10,'#758d9c',120,'center');
@@ -1639,7 +1644,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       if(game.state==='paused')drawPaused();
       if(game.state==='levelup')drawLevelUp();
       if(game.state==='gameover')drawOverlay('EXPEDICIÓN INTERRUMPIDA','El núcleo se ha quedado sin energía vital.','REINTENTAR');
-      if(game.state==='victory')drawOverlay('EXPEDICIÓN COMPLETADA','Has superado las diez salas y derrotado a los dos Super Slimes.','VOLVER A JUGAR');
+      if(game.state==='victory')drawOverlay('EXPEDICIÓN COMPLETADA','Has superado la ruta principal y derrotado a los dos Super Slimes.','VOLVER A JUGAR');
     }
     ctx.restore();
   }
