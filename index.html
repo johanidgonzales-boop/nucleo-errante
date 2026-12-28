@@ -1157,8 +1157,8 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.strokeStyle='#6edfec';ctx.lineWidth=5;ctx.strokeRect(367,182,226,176);
     ctx.fillStyle=game.secretRewardClaimed?'#355c68':'#204f66';ctx.fillRect(405,226,150,105);
     ctx.fillStyle='#bdf7ff';ctx.fillRect(470,208,20,24);ctx.fillStyle='#8cefff';ctx.fillRect(450,192,60,10);
-    if(!game.secretRewardClaimed)drawCrystal(480,-1380,36,'#8cefff',.9);
-    else drawPixelText('MANTO OBTENIDO',480,-1310,15,'#a5f2ff',240,'center');
+    if(!game.secretRewardClaimed)drawCrystal(480,270,36,'#8cefff',.9);
+    else drawPixelText('MANTO OBTENIDO',480,310,15,'#a5f2ff',240,'center');
     ctx.restore();
     if(game.secretPhase==='reward'&&!game.secretRewardClaimed){
       const d=dist(game.player.x,game.player.y,x,-1380);
@@ -1561,7 +1561,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     const lavaX=x0+lavaRoomIndex*gap;
     if(game.hiddenDoorOpen){
       ctx.strokeStyle='#70cfe4';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(lavaX,y-12);ctx.lineTo(lavaX,y-86);ctx.lineTo(lavaX+52,y-86);ctx.stroke();
-      [-1,0,1].forEach((v,i)=>{ctx.fillStyle=i===2&&game.secretRewardClaimed?'#8defff':i===1&&game.secretBattleCleared?'#8defff':'#344450';ctx.fillRect(lavaX+46+i*23,y-94,14,14);});
+      [-1,0,1].forEach((v,i)=>{ctx.fillStyle=i===2&&game.secretRewardClaimed?'#8defff':i===1&&game.secretBattleCleared?'#8defff':i===0&&game.hiddenDoorOpen?'#8defff':'#344450';ctx.fillRect(lavaX+46+i*23,y-94,14,14);});
       drawPixelText('RUTA SECRETA',lavaX+52,y-130,11,'#9feeff',160,'center');
     }else{
       drawPixelText('RUTA OCULTA',lavaX,y-54,10,'#758d9c',120,'center');
@@ -1572,7 +1572,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   }
   function handlePausePointer(q) {
     if(game.pausePage==='menu'){
-      const index=Math.floor((q.y-190)/48);
+      const index=Math.floor((q.y-172)/48);
       if(q.y>=188&&index>=0&&index<pauseMenuItems().length){game.pauseSelected=index;confirmPauseSelection();}
     }else if(game.pausePage==='settings'){
       if(q.y>=238&&q.y<304){game.pauseSelected=0;const ratio=clamp((q.x-324)/312,0,1);touchPreferences.opacity=.15+ratio*.85;saveTouchPreferences();}
