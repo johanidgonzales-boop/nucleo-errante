@@ -299,20 +299,25 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     enterRoom(0);canvas.focus();
   }
 
-  function enterRoom(index) {
-    game.roomIndex = index;
-    const room = rooms[index];
-    game.player.x = room.start + 115; game.player.y = H * .5; game.player.vx = 0; game.player.vy = 0;
-    game.cameraX = room.start; game.cameraTargetX = room.start;
-    game.enemies = []; game.enemyShots = []; game.hazards = []; game.shots = [];
-    game.roomEntered[index]=true;game.mapDiscovered[index]=true;game.introTimer=2.15;game.waveIndex=1;game.waveDelay=0;
-    if(room.kind==='fountain'){game.enemies=[];game.enemyShots=[];game.hazards=[];game.roomCleared[index]=true;game.elderX=room.start+480;game.elderY=346;if(game.elderMet&&game.player.hp<game.player.maxHp){game.player.hp=game.player.maxHp;addText(game.player.x,game.player.y-42,'SALUD RESTAURADA','#87edff',15);}}
-    else if(room.kind==='tunnel'){game.enemies=[];game.enemyShots=[];game.hazards=[];game.roomCleared[index]=true;}
-    else spawnRoomWave(index,1);
-    if(index===0)addText(room.start+470,125,'RASTROS DE UNA EXPEDICIÓN','#8fdce8',16);
+  function enterRoom(index,fromRight=false) {
+    game.roomIndex=index;
+    const room=rooms[index];
+    game.player.x=room.start+(fromRight?845:115);game.player.y=H*.5;game.player.vx=0;game.player.vy=0;game.player.dashTime=0;
+    game.cameraX=room.start;game.cameraTargetX=room.start;game.cameraY=0;game.cameraTargetY=0;
+    game.enemies=[];game.enemyShots=[];game.hazards=[];game.shots=[];
+    game.roomEntered[index]=true;game.mapDiscovered[index]=true;game.introTimer=1.2;game.waveIndex=1;game.waveDelay=0;
+    if(game.roomCleared[index]){
+      game.enemies=[];game.enemyShots=[];game.hazards=[];
+    }else if(room.kind==='fountain'){
+      game.roomCleared[index]=true;game.elderX=room.start+480;game.elderY=346;
+      if(game.elderMet&&game.player.hp<game.player.maxHp){game.player.hp=game.player.maxHp;addText(game.player.x,game.player.y-42,'SALUD RESTAURADA','#87edff',15);}
+    }else if(room.kind==='tunnel'){
+      game.roomCleared[index]=true;
+    }else spawnRoomWave(index,1);
+    if(index===0&&!fromRight)addText(room.start+470,125,'RASTROS DE UNA EXPEDICIÓN','#8fdce8',16);
   }
 
-  function spawnRoomWave(roomIndex, waveNumber) {
+    function spawnRoomWave(roomIndex, waveNumber) {
     const room=rooms[roomIndex];game.enemies=[];game.enemyShots=[];game.hazards=[];
     if(room.kind==='fountain'||room.kind==='tunnel'){game.roomCleared[roomIndex]=true;return;}
     const isBossRoom=room.enemies.includes('boss');
@@ -542,7 +547,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       const canEnterSecret=game.roomIndex===lavaRoomIndex&&game.hiddenDoorOpen&&game.roomCleared[game.roomIndex]&&Math.abs(p.x-centerX)<112;
       p.y=clamp(p.y,canEnterSecret?-535:73,H-73);
       if(canEnterSecret&&p.y<55){game.secretPhase='stair';p.x=centerX;p.y=-8;addText(centerX,30,'ESCALERAS DESCUBIERTAS','#8cefff',15);}
-      if(p.x<room.start+43){p.x=room.start+43;if(game.roomIndex===0&&nx<-.1&&game.time-(game.lastBackNotice||-99)>1.4){addText(p.x+45,p.y-40,'Eso no tiene sentido ahora','#f0e6ce',14);game.lastBackNotice=game.time;}}
+      if(p.x<room.start+43){if(game.roomIndex===0){p.x=room.start+43;if(nx<-.1&&game.time-(game.lastBackNotice||-99)>1.4){addText(p.x+45,p.y-40,'Eso no tiene sentido ahora','#f0e6ce',14);game.lastBackNotice=game.time;}}else if(!game.roomCleared[game.roomIndex-1])p.x=room.start+43;}
       if(!game.roomCleared[game.roomIndex]&&p.x>room.start+900)p.x=room.start+900;
     }else if(game.secretPhase==='stair'){
       p.x=clamp(p.x,centerX-105,centerX+105);p.y=clamp(p.y,-530,H-73);
@@ -762,16 +767,20 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       return;
     }
     game.cameraY=lerp(game.cameraY,0,Math.min(1,dt*5));game.cameraTargetY=0;
+    if(game.roomIndex>0&&p.x<room.start+28&&game.roomCleared[game.roomIndex-1]){
+      enterRoom(game.roomIndex-1,true);
+      return;
+    }
     const inCorridor=p.x>room.start+960&&game.roomIndex<rooms.length-1;
     if(inCorridor){
       const nextStart=rooms[game.roomIndex+1].start;
       game.cameraTargetX=clamp(p.x-W*.5,room.start+960,nextStart);
       game.cameraX=lerp(game.cameraX,game.cameraTargetX,Math.min(1,dt*5));
-      if(p.x>=nextStart+28)enterRoom(game.roomIndex+1);
+      if(p.x>=nextStart+28)enterRoom(game.roomIndex+1,false);
     }else{game.cameraTargetX=room.start;game.cameraX=room.start;}
   }
 
-  function update(dt) {
+    function update(dt) {
     if(game.state!=='playing')return;
     game.time+=dt;game.introTimer=Math.max(0,game.introTimer-dt);game.shake=Math.max(0,game.shake-dt*18);
     updatePlayer(dt);updateEnemies(dt);updateWaveTransition(dt);updateProjectiles(dt);updateHazards(dt);updateEffects(dt);updateCamera(dt);
