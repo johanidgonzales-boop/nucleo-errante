@@ -1411,7 +1411,10 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     game.mapDiscovered=Array.from({length:rooms.length},(_,i)=>!!data.mapDiscovered?.[i]);
     game.progress={...game.progress,...data.progress,pendingLevels:[]};game.kills=data.kills||0;game.bossDefeated=!!data.bossDefeated;game.elderMet=!!data.elderMet;
     game.hiddenDoorHits=data.hiddenDoorHits||0;game.hiddenDoorOpen=!!data.hiddenDoorOpen;game.secretPhase='main';
-    game.secretBattleCleared=!!data.secretBattleCleared;game.secretRewardClaimed=!!data.secretRewardClaimed;game.spellsUnlocked=data.spellsUnlocked||[];game.spellSlots=data.spellSlots||[null,null];
+    game.secretBattleCleared=!!data.secretBattleCleared;game.secretRewardClaimed=!!data.secretRewardClaimed;
+    game.spellsUnlocked=Array.isArray(data.spellsUnlocked)?data.spellsUnlocked.slice():[];
+    game.spellSlots=Array.isArray(data.spellSlots)?data.spellSlots.slice(0,2):[null,null];
+    if(game.spellSlots[0]&&game.spellSlots[0]===game.spellSlots[1])game.spellSlots[1]=null;
     game.activeSaveSlot=slot;game.selectedSlot=slot;game.titlePage='home';game.dialogue=null;game.levelUpEvent=null;game.enemies=[];game.shots=[];game.enemyShots=[];game.hazards=[];game.particles=[];game.texts=[];
     game.waveIndex=1;game.waveDelay=0;game.roomIndex=Math.min(data.roomIndex??elderRoomIndex,rooms.length-1);
     game.player.x=rooms[game.roomIndex].start+440;game.player.y=H*.5;game.player.vx=0;game.player.vy=0;game.player.dashTime=0;
