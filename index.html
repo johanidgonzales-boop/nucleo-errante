@@ -37,6 +37,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
 #touch-ui { display: none; position: absolute; inset: 0; pointer-events: none; user-select:none; -webkit-user-select:none; }
 #touch-ui.joystick-auto-hide .stick:not(.active) { opacity: 0 !important; visibility: visible; pointer-events: auto; }
 #touch-ui.controls-paused .stick, #touch-ui.controls-paused .touch-actions { visibility: hidden; pointer-events: none; }
+#touch-ui.controls-dialogue .stick, #touch-ui.controls-dialogue .touch-actions, #touch-ui.controls-dialogue .touch-pause { visibility:hidden; pointer-events:none; }
 .stick, .touch-button { transition: opacity .14s ease, visibility .14s ease; }
 
 .stick { position: absolute; left: clamp(10px, 3vw, 26px); bottom: clamp(10px, 3vw, 24px); width: clamp(84px, 13vw, 116px); height: clamp(84px, 13vw, 116px); border: 2px solid #c6f4ff55; border-radius: 50%; background: #0d1823a8; box-shadow: inset 0 0 24px #5bdcf022; pointer-events: auto; touch-action: none; }
@@ -1637,6 +1638,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
 
     function render() {
     touchUI.classList.toggle('controls-paused',game.state==='paused');
+    touchUI.classList.toggle('controls-dialogue',game.state==='dialogue'||game.state==='levelup'||game.state==='title'||game.state==='gameover'||game.state==='victory');
     ctx.save();
     if (game.shake > 0 && game.state === 'playing') ctx.translate(rand(-game.shake, game.shake), rand(-game.shake, game.shake));
     if(game.state==='title')drawTitle();
@@ -1679,8 +1681,15 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(e.pointerType==='touch'&&touchPreferences.joystickOnTouchOnly&&stickPointer!==e.pointerId&&q.x<W*.55&&(game.state==='playing'||game.state==='dialogue')){activateFloatingJoystick(e);return;}
     if(game.state==='title'&&q.x>350&&q.x<610&&q.y>350&&q.y<435){startGame();return;}
     if((game.state==='gameover'||game.state==='victory')&&q.x>350&&q.x<610&&q.y>310&&q.y<390){startGame();return;}
-    if(game.state==='dialogue'){if(e.pointerType==='mouse')confirmVisualNovel();return;}
-    if(game.state==='levelup'){if(e.pointerType==='mouse')closeLevelUp();return;}
+    if(game.state==='dialogue'){
+      if(e.pointerType==='touch'){
+        if(game.dialogue?.mode==='menu'&&q.x>=652&&q.x<=942&&q.y>=325&&q.y<512){
+          const options=menuOptions();game.dialogue.selected=clamp(Math.floor((q.y-336)/44),0,options.length-1);selectMenuOption();
+        }else confirmVisualNovel();
+      }else confirmVisualNovel();
+      return;
+    }
+    if(game.state==='levelup'){closeLevelUp();return;}
     if(e.pointerType==='touch')return;
     if(game.state==='playing'){input.fireHeld=true;firePlayerShot();}
   });
