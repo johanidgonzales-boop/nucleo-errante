@@ -1294,7 +1294,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   function beginScript(lines,afterKey){input.fireHeld=false;input.touchFire=false;input.dashPressed=false;game.dialogue={mode:'script',lines,index:0,visible:0,afterKey};game.state='dialogue';}
   function openMainMenu(){game.dialogue={mode:'menu',page:'main',selected:0,navCooldown:0};game.state='dialogue';}
   function openUpgradeMenu(){game.dialogue={mode:'menu',page:'upgrades',selected:0,navCooldown:0};game.state='dialogue';}
-  function interactWithElder(){if(game.roomIndex!==4||game.state!=='playing')return;if(!game.elderMet)beginScript(FIRST_ELDER_MEETING,'firstMeeting');else openMainMenu();}
+  function interactWithElder(){if(game.roomIndex!==elderRoomIndex||game.state!=='playing')return;if(!game.elderMet)beginScript(FIRST_ELDER_MEETING,'firstMeeting');else openMainMenu();}
   function leaveElderDialogue(){
     game.dialogue=null;game.state='playing';
     input.fireHeld=false;input.touchFire=false;input.dashPressed=false;input.moveX=0;input.moveY=0;input.keys={};
@@ -1306,35 +1306,86 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     else if(a==='vitality'){game.player.maxHp+=25;game.player.hp=Math.min(game.player.maxHp,game.player.hp+25);game.progress.vitalityBought=true;openUpgradeMenu();}
     else if(a==='unlockXP'){game.progress.xpUnlocked=true;openUpgradeMenu();}
     else if(a==='vitality2'){game.progress.availableXP-=20;game.progress.vitality2Bought=true;game.player.maxHp+=25;game.player.hp=Math.min(game.player.maxHp,game.player.hp+25);openUpgradeMenu();}
+    else if(a==='manaUpgrade'){game.progress.availableXP-=20;game.progress.manaMax+=25;game.progress.mana=Math.min(game.progress.manaMax,game.progress.mana+25);game.progress.manaRegenUnlocked=true;game.progress.manaUpgradeBought=true;game.progress.manaRegenTimer=0;openUpgradeMenu();}
+    else if(a==='savedGame'){openMainMenu();}
     else openUpgradeMenu();
   }
+
+    function getSavedSlot(slot){try{return JSON.parse(localStorage.getItem(SAVE_PREFIX+slot)||'null');}catch(_){return null;}}
+  function makeSaveSnapshot(){
+    return {version:1,savedAt:Date.now(),roomIndex:game.roomIndex,player:{...game.player},
+      roomCleared:game.roomCleared.slice(),roomEntered:game.roomEntered.slice(),mapDiscovered:game.mapDiscovered.slice(),
+      progress:{...game.progress,pendingLevels:[]},kills:game.kills,bossDefeated:game.bossDefeated,elderMet:game.elderMet,
+      hiddenDoorHits:game.hiddenDoorHits,hiddenDoorOpen:game.hiddenDoorOpen,secretBattleCleared:game.secretBattleCleared,
+      secretRewardClaimed:game.secretRewardClaimed,spellsUnlocked:game.spellsUnlocked.slice(),spellSlots:game.spellSlots.slice()};
+  }
+  function saveGameToSlot(slot){
+    if(game.roomIndex!==elderRoomIndex||game.state!=='dialogue')return false;
+    try{localStorage.setItem(SAVE_PREFIX+slot,JSON.stringify(makeSaveSnapshot()));return true;}catch(_){return false;}
+  }
+  function loadGameFromSlot(slot){
+    const data=getSavedSlot(slot);if(!data)return false;
+    game.state='playing';game.time=0;game.player={...makePlayer(),...(data.player||{})};
+    game.roomCleared=Array.from({length:rooms.length},(_,i)=>!!data.roomCleared?.[i]);
+    game.roomEntered=Array.from({length:rooms.length},(_,i)=>!!data.roomEntered?.[i]);
+    game.mapDiscovered=Array.from({length:rooms.length},(_,i)=>!!data.mapDiscovered?.[i]);
+    game.progress={...game.progress,...data.progress,pendingLevels:[]};game.kills=data.kills||0;game.bossDefeated=!!data.bossDefeated;game.elderMet=!!data.elderMet;
+    game.hiddenDoorHits=data.hiddenDoorHits||0;game.hiddenDoorOpen=!!data.hiddenDoorOpen;game.secretPhase='main';
+    game.secretBattleCleared=!!data.secretBattleCleared;game.secretRewardClaimed=!!data.secretRewardClaimed;game.spellsUnlocked=data.spellsUnlocked||[];game.spellSlots=data.spellSlots||[null,null];
+    game.activeSaveSlot=slot;game.dialogue=null;game.levelUpEvent=null;game.enemies=[];game.shots=[];game.enemyShots=[];game.hazards=[];game.particles=[];game.texts=[];
+    game.waveIndex=1;game.waveDelay=0;game.roomIndex=Math.min(data.roomIndex??elderRoomIndex,rooms.length-1);
+    game.player.x=rooms[game.roomIndex].start+440;game.player.y=H*.5;
+    game.cameraX=rooms[game.roomIndex].start;game.cameraTargetX=game.cameraX;game.cameraY=0;game.cameraTargetY=0;
+    game.elderX=rooms[elderRoomIndex].start+480;game.elderY=346;game.roomEntered[game.roomIndex]=true;
+    game.roomCleared[elderRoomIndex]=true;game.mapDiscovered[elderRoomIndex]=true;return true;
+  }
+  function openSaveSlotsMenu(){game.dialogue={mode:'menu',page:'saveSlots',selected:0,navCooldown:0};game.state='dialogue';}
   function menuOptions(){
-    const p=game.progress;if(game.dialogue.page==='main')return [
+    const p=game.progress;
+    if(game.dialogue.page==='main')return [
       {name:'Mejoras',speaker:'Slime de agua anciano:',description:'Puedo ayudarte para que cumplas tu objetivo sin morir en el intento',action:'upgrades',enabled:true},
       {name:'Charlas',speaker:'Slime de agua anciano:',description:'Por definir',action:'locked',enabled:false},
+      {name:'Guardar',speaker:'Slime de agua anciano:',description:'Guarda tu expedición en una de las tres ranuras.',action:'save',enabled:true},
       {name:'Salir',speaker:'Slime de agua anciano:',description:'Volver a la expedición.',action:'exit',enabled:true}
     ];
+    if(game.dialogue.page==='saveSlots')return [0,1,2].map(i=>{
+      const data=getSavedSlot(i);
+      return {name:'Ranura '+(i+1),speaker:'Slime de agua anciano:',description:data?('Partida guardada · Nivel '+(data.progress?.level??0)+' · EXP '+(data.progress?.totalXP??0)):'Ranura vacía · Guardar aquí',action:'saveSlot',slot:i,enabled:true};
+    }).concat([{name:'Volver',speaker:'Slime de agua anciano:',description:'Regresar al menú anterior.',action:'backMain',enabled:true}]);
     return [
       {name:p.vitalityBought?'Vitalidad 2':'Vitalidad',speaker:'Slime de agua anciano:',description:p.vitalityBought?'Aumento de vida máxima':'La vitalidad es una característica de tu núcleo. La vida de un slime está definida por su núcleo.',action:p.vitalityBought?'vitality2':'vitality',enabled:!p.vitalityBought||(!p.vitality2Bought&&p.availableXP>=20)},
-      {name:p.xpUnlocked?'Mejorar magia':'Desbloquear magia',speaker:'Slime de agua anciano:',description:p.xpUnlocked?'aumenta en 25 puntos la barra de magia':'¿Mmm? ¿Un Slime Mago con la magia bloqueada?',action:p.xpUnlocked?'manaUpgrade':'unlockXP',enabled:!p.xpUnlocked||p.manaMax>0},
+      {name:p.xpUnlocked?'Mejorar magia':'Desbloquear magia',speaker:'Slime de agua anciano:',description:p.xpUnlocked?'Aumenta en 25 puntos la capacidad maxima de la barra de maná además de regeneración de mana, 1 punto por cada 2 segundos. Coste: 20 puntos de experiencia':'¿Mmm? ¿Un Slime Mago con la magia bloqueada?',action:p.xpUnlocked?'manaUpgrade':'unlockXP',enabled:!p.xpUnlocked||(p.manaMax>0&&!p.manaUpgradeBought)},
       {name:'Volver',speaker:'Slime de agua anciano:',description:'Regresar al menú anterior.',action:'back',enabled:true}
     ];
   }
-  function moveMenuSelection(dir){if(!game.dialogue||game.dialogue.mode!=='menu')return;const n=menuOptions().length;game.dialogue.selected=(game.dialogue.selected+dir+n)%n;}
+
+    function moveMenuSelection(dir){if(!game.dialogue||game.dialogue.mode!=='menu')return;const n=menuOptions().length;game.dialogue.selected=(game.dialogue.selected+dir+n)%n;}
   function selectMenuOption(){
-    const d=game.dialogue;if(!d||d.mode!=='menu')return;const o=menuOptions()[d.selected];if(!o)return;if(!o.enabled&&o.action!=='vitality2')return;if(o.action==='vitality2'&&game.progress.vitality2Bought)return;
+    const d=game.dialogue;if(!d||d.mode!=='menu')return;
+    const o=menuOptions()[d.selected];if(!o||!o.enabled)return;
     if(o.action==='exit'){leaveElderDialogue();return;}
-    if(o.action==='back'){openMainMenu();return;}
+    if(o.action==='back'||o.action==='backMain'){openMainMenu();return;}
     if(o.action==='upgrades'){openUpgradeMenu();return;}
+    if(o.action==='save'){openSaveSlotsMenu();return;}
+    if(o.action==='saveSlot'){
+      if(saveGameToSlot(o.slot))beginScript([{speaker:'',text:'Partida guardada en la ranura '+(o.slot+1),color:'#6ebdff'}],'savedGame');
+      else beginScript([{speaker:'Slime de agua anciano:',text:'No he podido guardar la expedición. Comprueba el espacio disponible.'}],'savedGame');
+      return;
+    }
     if(o.action==='vitality'){beginScript(VITALITY_DIALOGUE,'vitality');return;}
     if(o.action==='unlockXP'){beginScript(XP_UNLOCK_DIALOGUE,'unlockXP');return;}
     if(o.action==='vitality2'){
       if(game.progress.availableXP<20)beginScript([{speaker:'Slime de agua anciano:',text:'Aún no tienes la experiencia suficiente jovencito'}],'backToUpgrades');
-      else beginScript([{speaker:'',text:'La vida máxima aumento en 25 puntos',color:'#6ebdff'}],'vitality2');return;
+      else beginScript([{speaker:'',text:'La vida máxima aumento en 25 puntos',color:'#6ebdff'}],'vitality2');
+      return;
     }
-    if(o.action==='manaUpgrade'&&game.progress.manaMax>0){game.progress.manaMax+=25;game.progress.mana+=25;beginScript([{speaker:'',text:'Tu barra de Maná aumenta en 25 puntos',color:'#6ebdff'}],'backToUpgrades');}
+    if(o.action==='manaUpgrade'){
+      if(game.progress.availableXP<20){beginScript([{speaker:'Slime de agua anciano:',text:'Aún no tienes la experiencia suficiente jovencito'}],'backToUpgrades');return;}
+      beginScript([{speaker:'',text:'Mejora de magia adquirida',color:'#6ebdff'}],'manaUpgrade');return;
+    }
   }
-  function confirmVisualNovel(){
+
+    function confirmVisualNovel(){
     const d=game.dialogue;if(!d)return;if(d.mode==='menu'){selectMenuOption();return;}
     const l=d.lines[d.index];if(d.visible<l.text.length){d.visible=l.text.length;return;}
     if(d.index<d.lines.length-1){d.index++;d.visible=0;}else finishScript();
@@ -1368,7 +1419,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     else drawBlob(480,160,190,['#168bd0','#56d8ed','#0644b9'],'water',game.time,0,false);
     drawPixelFrame(18,294,620,228);drawPixelFrame(652,294,290,228);const d=game.dialogue;
     if(d.mode==='script'){const l=d.lines[d.index];drawDialogueText(l.speaker,l.text.slice(0,Math.floor(d.visible)),l.color||'#f1f3ff');ctx.fillStyle='#dce7ff';ctx.font='bold 13px monospace';ctx.textAlign='right';ctx.fillText('▼',614,497);}
-    else{const opts=menuOptions(),o=opts[d.selected];drawDialogueText(o.speaker,o.description);opts.forEach((it,i)=>{const y=354+i*54;
+    else{const opts=menuOptions(),o=opts[d.selected];drawDialogueText(o.speaker,o.description);opts.forEach((it,i)=>{const y=336+i*44;
       if(i===d.selected&&nucleusCursorImage.complete&&nucleusCursorImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(nucleusCursorImage,665,y-12,31,31);}
       else if(i===d.selected){ctx.fillStyle='#65e9ff';ctx.fillRect(677,y,15,15);ctx.fillStyle='#d9fbff';ctx.fillRect(681,y+4,7,7);}
       const optionColor=it.enabled?(i===d.selected?'#fff8c9':'#f1f3ff'):'#777d8c';drawPixelText(it.name,705,y-3,20,optionColor,220);
@@ -1556,7 +1607,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     }
     if(game.state==='levelup'){if(['KeyF','Enter','Space'].includes(e.code)&&!e.repeat)closeLevelUp();return;}
     input.keys[e.code]=true;if(e.code==='Space'&&!e.repeat)input.dashPressed=true;
-    if(e.code==='KeyE'&&!e.repeat&&game.state==='playing'&&game.roomIndex===4&&dist(game.player.x,game.player.y,game.elderX,game.elderY)<142){interactWithElder();return;}
+    if(e.code==='KeyE'&&!e.repeat&&game.state==='playing'&&game.roomIndex===elderRoomIndex&&dist(game.player.x,game.player.y,game.elderX,game.elderY)<142){interactWithElder();return;}
     if(e.code==='Escape'&&game.state==='playing')openPauseMenu();
     if(e.code==='Enter'){if(game.state==='title'||game.state==='gameover'||game.state==='victory')startGame();else if(game.state==='paused')game.state='playing';}
   });
