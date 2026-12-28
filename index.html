@@ -264,7 +264,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     progress: { xpUnlocked:false, totalXP:0, availableXP:0,  level:0, mana:0, manaMax:0, basicDamage:9.5, vitalityBought:false, vitality2Bought:false, pendingLevels:[] },
     levelUpEvent:null,pausePage:'menu',pauseSelected:0,mobile:isTouchDevice(),
     cameraY:0,cameraTargetY:0,mapDiscovered:[],selectedSlot:0,activeSaveSlot:0,titlePage:'home',
-    hiddenDoorHits:0,hiddenDoorOpen:false,secretPhase:'main',secretWaveIndex:1,secretBattleCleared:false,secretRewardClaimed:false,
+    hiddenDoorHits:0,hiddenDoorOpen:false,secretPhase:'main',secretWaveIndex:1,secretWaveDelay:0,secretBattleCleared:false,secretRewardClaimed:false,
     spellsUnlocked:[],spellSlots:[null,null],saveMenuSelected:0
   };
 
@@ -278,7 +278,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     game.roomCleared=Array(rooms.length).fill(false);game.roomEntered=Array(rooms.length).fill(false);game.mapDiscovered=Array(rooms.length).fill(false);
     game.kills=0;game.bossDefeated=false;game.waveIndex=1;game.waveDelay=0;game.dialogue=null;game.elderMet=false;
     game.progress={xpUnlocked:false,totalXP:0,availableXP:0,level:0,mana:0,manaMax:0,manaRegenUnlocked:false,manaRegenTimer:0,manaUpgradeBought:false,basicDamage:9.5,vitalityBought:false,vitality2Bought:false,pendingLevels:[]};
-    game.hiddenDoorHits=0;game.hiddenDoorOpen=false;game.secretPhase='main';game.secretWaveIndex=1;game.secretBattleCleared=false;game.secretRewardClaimed=false;
+    game.hiddenDoorHits=0;game.hiddenDoorOpen=false;game.secretPhase='main';game.secretWaveIndex=1;game.secretWaveDelay=0;game.secretBattleCleared=false;game.secretRewardClaimed=false;
     game.spellsUnlocked=[];game.spellSlots=[null,null];game.activeSaveSlot=slotIndex;game.levelUpEvent=null;game.elderMet=false;game.titlePage='home';
     enterRoom(0);canvas.focus();
   }
@@ -337,10 +337,41 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     game.waveDelay = 0;
   }
 
+  function spawnSecretWave(waveNumber){
+    game.enemies=[];game.enemyShots=[];game.hazards=[];
+    const types=['lava','acid','lava','acid'];
+    if(waveNumber===2){const pool=['lava','acid'];for(let i=0;i<3;i++)types.push(pool[Math.floor(Math.random()*pool.length)]);}
+    const spots=[[250,-875],[430,-920],[625,-820],[790,-900],[320,-690],[555,-675],[760,-710]];
+    types.forEach((type,i)=>{const [x,y]=spots[i];game.enemies.push(makeEnemy(type,rooms[lavaRoomIndex].start+x,y));});
+    game.secretWaveIndex=waveNumber;game.secretWaveDelay=0;
+    addText(rooms[lavaRoomIndex].start+480,-1015,'OLEADA '+waveNumber+'/2','#9feeff',18);
+  }
+  function enterSecretCombat(){
+    game.secretPhase='combat';game.secretWaveIndex=1;game.secretWaveDelay=0;game.secretBattleCleared=false;
+    game.player.y=-560;game.player.x=rooms[lavaRoomIndex].start+480;
+    spawnSecretWave(1);addText(game.player.x,-1045,'DESAFÍO DE LAS RAÍCES','#9ff1d5',17);
+  }
+  function enterSecretReward(){
+    game.secretPhase='reward';game.enemies=[];game.enemyShots=[];game.hazards=[];
+    game.player.y=-1100;game.player.x=rooms[lavaRoomIndex].start+480;
+    game.mapDiscovered[rooms.length]=true;
+    addText(game.player.x,-1540,'UNA RECOMPENSA TE ESPERA','#9feeff',16);
+  }
+  function collectMantoReward(){
+    if(game.secretRewardClaimed)return;
+    game.secretRewardClaimed=true;
+    if(!game.spellsUnlocked.includes('manto'))game.spellsUnlocked.push('manto');
+    addText(game.player.x,-1430,'MANTO DE PROTECCIÓN OBTENIDO','#8cefff',17);
+    burst(game.player.x,-1370,'#8cefff',28,170);
+  }
   function updateWaveTransition(dt) {
-    if (game.waveDelay <= 0 || game.state !== 'playing') return;
-    game.waveDelay = Math.max(0, game.waveDelay - dt);
-    if (game.waveDelay === 0) spawnRoomWave(game.roomIndex, game.waveIndex);
+    if(game.secretPhase==='combat'){
+      if(game.secretWaveDelay>0){game.secretWaveDelay=Math.max(0,game.secretWaveDelay-dt);if(game.secretWaveDelay===0)spawnSecretWave(game.secretWaveIndex);}
+      return;
+    }
+    if(game.waveDelay<=0||game.state!=='playing')return;
+    game.waveDelay=Math.max(0,game.waveDelay-dt);
+    if(game.waveDelay===0)spawnRoomWave(game.roomIndex,game.waveIndex);
   }
 
   function makeEnemy(type, x, y) {
@@ -550,7 +581,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       if (e.type !== 'boss' || e.mode !== 'charge') {
         e.x += e.vx * dt; e.y += e.vy * dt;
       }
-      e.y = clamp(e.y, 95, H - 95);
+      e.y = game.secretPhase==='combat'?clamp(e.y,-1035,-585):clamp(e.y,95,H-95);
       e.vx *= Math.pow(.08, dt); e.vy *= Math.pow(.08, dt);
       if (d < e.r + p.r + 2 && e.contactCd <= 0) {
         // Lava retains its 14 damage contact hit as well as its 13 damage fire projectile.
@@ -558,22 +589,24 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
         e.contactCd = e.type === 'boss' ? .72 : .95;
       }
     }
-    game.enemies = game.enemies.filter(e => !e.dead);
-    const currentRoom = rooms[game.roomIndex];
-    if (game.enemies.length === 0 && !game.roomCleared[game.roomIndex] && game.waveDelay <= 0 && game.state === 'playing') {
-      if (!currentRoom.enemies.includes('boss') && game.waveIndex < currentRoom.waves) {
-        game.waveIndex++;
-        game.waveDelay = 1.35;
-        game.enemyShots = []; game.hazards = [];
-        addText(currentRoom.start + 480, 110, 'OLEADA ' + game.waveIndex + '/' + currentRoom.waves, '#9feeff', 17);
-      } else {
-        game.roomCleared[game.roomIndex] = true;
-        addText(currentRoom.start + 480, 110, 'ÁREA ASEGURADA', '#9ff1d5', 17);
-        burst(currentRoom.start + 920, 270, '#8ef4dc', 20, 130);
-        if (game.roomIndex === rooms.length - 1) {
-          game.bossDefeated = true;
-          game.state = 'victory';
-        }
+    game.enemies=game.enemies.filter(e=>!e.dead);
+    if(game.secretPhase==='combat'){
+      if(game.enemies.length===0&&game.secretWaveDelay<=0&&!game.secretBattleCleared&&game.state==='playing'){
+        if(game.secretWaveIndex===1){game.secretWaveIndex=2;game.secretWaveDelay=1.35;addText(rooms[lavaRoomIndex].start+480,-1015,'OLEADA 2/2','#9feeff',18);}
+        else{game.secretBattleCleared=true;game.roomCleared[game.roomIndex]=true;game.enemyShots=[];game.hazards=[];addText(rooms[lavaRoomIndex].start+480,-1020,'ÁREA SECRETA ASEGURADA','#9ff1d5',17);burst(rooms[lavaRoomIndex].start+480,-800,'#8ef4dc',24,150);}
+      }
+      return;
+    }
+    const currentRoom=rooms[game.roomIndex];
+    if(game.enemies.length===0&&!game.roomCleared[game.roomIndex]&&game.waveDelay<=0&&game.state==='playing'){
+      if(!currentRoom.enemies.includes('boss')&&game.waveIndex<currentRoom.waves){
+        game.waveIndex++;game.waveDelay=1.35;game.enemyShots=[];game.hazards=[];
+        addText(currentRoom.start+480,110,'OLEADA '+game.waveIndex+'/'+currentRoom.waves,'#9feeff',17);
+      }else{
+        game.roomCleared[game.roomIndex]=true;
+        addText(currentRoom.start+480,110,'ÁREA ASEGURADA','#9ff1d5',17);
+        burst(currentRoom.start+920,270,'#8ef4dc',20,130);
+        if(game.roomIndex===rooms.length-1){game.bossDefeated=true;game.state='victory';}
       }
     }
   }
@@ -674,7 +707,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
         }
       }
     }
-    game.shots = game.shots.filter(s => s.life > 0 && s.x > game.cameraX - 100 && s.x < game.cameraX + W + 100 && s.y > -50 && s.y < H + 50);
+    game.shots = game.shots.filter(s => s.life>0&&s.x>game.cameraX-100&&s.x<game.cameraX+W+100&&(game.secretPhase==='combat'?s.y>-1200&&s.y<80:s.y>-50&&s.y<H+50));
     const p = game.player;
     for (const s of game.enemyShots) {
       s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
@@ -684,7 +717,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       }
       if (s.type === 'acid' && s.life <= 0) game.hazards.push({ x: s.x, y: s.y, r: 42, life: 2.9, max: 2.9, damage: 7, type: 'acid', tick: .5 });
     }
-    game.enemyShots = game.enemyShots.filter(s => s.life > 0 && s.x > game.cameraX - 130 && s.x < game.cameraX + W + 130 && s.y > -100 && s.y < H + 100);
+    game.enemyShots=game.enemyShots.filter(s=>s.life>0&&s.x>game.cameraX-130&&s.x<game.cameraX+W+130&&(game.secretPhase==='combat'?s.y>-1200&&s.y<80:s.y>-100&&s.y<H+100));
   }
 
   function updateHazards(dt) {
@@ -704,18 +737,22 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     game.texts = game.texts.filter(t => t.life > 0);
   }
 
-  function updateCamera(dt) {
-    const p = game.player, room = rooms[game.roomIndex];
-    const inCorridor = p.x > room.start + 960 && game.roomIndex < rooms.length - 1;
-    if (inCorridor) {
-      const nextStart = rooms[game.roomIndex + 1].start;
-      game.cameraTargetX = clamp(p.x - W * .5, room.start + 960, nextStart);
-      game.cameraX = lerp(game.cameraX, game.cameraTargetX, Math.min(1, dt * 5));
-      if (p.x >= nextStart + 28) enterRoom(game.roomIndex + 1);
-    } else {
-      game.cameraTargetX = room.start;
-      game.cameraX = room.start;
+  function updateCamera(dt){
+    const p=game.player,room=rooms[game.roomIndex];
+    if(game.secretPhase!=='main'){
+      game.cameraX=rooms[lavaRoomIndex].start;game.cameraTargetX=game.cameraX;
+      game.cameraTargetY=clamp(p.y-270,-1620,0);
+      game.cameraY=lerp(game.cameraY,game.cameraTargetY,Math.min(1,dt*5));
+      return;
     }
+    game.cameraY=lerp(game.cameraY,0,Math.min(1,dt*5));game.cameraTargetY=0;
+    const inCorridor=p.x>room.start+960&&game.roomIndex<rooms.length-1;
+    if(inCorridor){
+      const nextStart=rooms[game.roomIndex+1].start;
+      game.cameraTargetX=clamp(p.x-W*.5,room.start+960,nextStart);
+      game.cameraX=lerp(game.cameraX,game.cameraTargetX,Math.min(1,dt*5));
+      if(p.x>=nextStart+28)enterRoom(game.roomIndex+1);
+    }else{game.cameraTargetX=room.start;game.cameraX=room.start;}
   }
 
   function update(dt) {
@@ -1076,11 +1113,50 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     }
   }
 
-  function drawWorld() {
+  function drawWorld() {  function drawSecretArea(){
+    if(!game.hiddenDoorOpen&&game.roomIndex!==lavaRoomIndex)return;
+    const x=rooms[lavaRoomIndex].start+480;
+    // Stairs rising through the tree roots.
+    ctx.save();ctx.translate(rooms[lavaRoomIndex].start-game.cameraX,0);
+    ctx.fillStyle='#111c27';ctx.fillRect(350,-560,260,570);
+    drawBrickLayer(350,-560,260,570,41,.84);
+    ctx.fillStyle='#253947';ctx.fillRect(408,-555,144,555);
+    for(let y=-520;y<0;y+=34){ctx.fillStyle=y%68?'#48616d':'#607783';ctx.fillRect(408,y,144,7);ctx.fillStyle='#182731';ctx.fillRect(408,y+7,144,7);}
+    drawCornerRoots(365,-525,1,1,3,.58);drawCornerRoots(595,-525,-1,1,4,.58);
+    ctx.restore();
+    // Upper battle chamber.
+    ctx.save();ctx.translate(rooms[lavaRoomIndex].start-game.cameraX,-1080);
+    ctx.fillStyle='#1a2935';ctx.fillRect(0,0,960,540);drawBrickLayer(0,0,960,540,72,.82);
+    ctx.fillStyle='#17232d';ctx.fillRect(0,0,960,42);ctx.fillRect(0,498,960,42);
+    drawCornerRoots(28,32,1,1,7,.82);drawCornerRoots(932,32,-1,1,8,.82);drawCornerRoots(28,508,1,-1,9,.82);drawCornerRoots(932,508,-1,-1,10,.82);
+    drawDoor(0,270,true,true);drawDoor(930,270,game.secretBattleCleared,false);
+    ctx.restore();
+    // Spell reward chamber.
+    ctx.save();ctx.translate(rooms[lavaRoomIndex].start-game.cameraX,-1620);
+    ctx.fillStyle='#162a3a';ctx.fillRect(0,0,960,540);drawBrickLayer(0,0,960,540,93,.82);
+    ctx.fillStyle='#1a3040';ctx.fillRect(0,0,960,46);ctx.fillRect(0,494,960,46);
+    drawCornerRoots(28,34,1,1,11,.8);drawCornerRoots(932,34,-1,1,12,.8);
+    drawDoor(0,270,true,true);
+    ctx.fillStyle='#07131e';ctx.fillRect(365,180,230,180);
+    ctx.strokeStyle='#6edfec';ctx.lineWidth=5;ctx.strokeRect(367,182,226,176);
+    ctx.fillStyle=game.secretRewardClaimed?'#355c68':'#204f66';ctx.fillRect(405,226,150,105);
+    ctx.fillStyle='#bdf7ff';ctx.fillRect(470,208,20,24);ctx.fillStyle='#8cefff';ctx.fillRect(450,192,60,10);
+    if(!game.secretRewardClaimed)drawCrystal(480,-1380,36,'#8cefff',.9);
+    else drawPixelText('MANTO OBTENIDO',480,-1310,15,'#a5f2ff',240,'center');
+    ctx.restore();
+    if(game.secretPhase==='reward'&&!game.secretRewardClaimed){
+      const d=dist(game.player.x,game.player.y,x,-1380);
+      if(d<130)drawPixelText('ATACA PARA RECOGER EL HECHIZO',480,-1190,13,'#d9faff',500,'center');
+    }
+  }
+
+
     ctx.fillStyle = '#101923'; ctx.fillRect(0, 0, W, H);
+    ctx.save();ctx.translate(0,-game.cameraY);
+    drawSecretArea();
     for (let i = 0; i < rooms.length; i++) drawRoom(rooms[i], i);
     drawCorridor();
-    if(game.roomIndex===4)drawWaterElderInRoom();
+    if(game.roomIndex===elderRoomIndex)drawWaterElderInRoom();
     // Decorative dust motes.
     for (let i = 0; i < 28; i++) {
       const x = ((i * 137 + Math.floor(game.time * 8) * (i % 3 + 1)) % W);
@@ -1110,6 +1186,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       ctx.strokeText(t.text, t.x - game.cameraX, t.y); ctx.fillStyle = t.color; ctx.fillText(t.text, t.x - game.cameraX, t.y);
     }
     ctx.globalAlpha = 1;
+    ctx.restore();
   }
 
   function panel(x, y, w, h, alpha = .9) {
