@@ -70,10 +70,19 @@ Slime de agua anciano:
 Está "experiencia" te fortalecerá y desbloqueara tu poder mágico
 
 Después de este diálogo, volver al submenú. Desbloquear magia cambia a Mejorar magia.
-Previsualización:
-aumenta en 25 puntos la barra de magia
-
 Mejorar magia no puede seleccionarse antes de tener una barra de magia.
+
+Opción: Mejorar magia
+Previsualización:
+Aumenta en 25 puntos la capacidad maxima de la barra de maná además de regeneración de mana, 1 punto por cada 2 segundos
+
+Coste: 20 puntos de experiencia.
+
+Al comprarla:
+- Aumenta en 25 puntos la capacidad máxima de la barra de maná.
+- Desbloquea la regeneración natural de maná: 1 punto cada 2 segundos.
+- Antes de comprarla, el maná no se regenera naturalmente.
+- La mejora consume 20 puntos disponibles; no reduce el nivel ni la experiencia total acumulada.
 
 SISTEMA DE EXPERIENCIA
 
