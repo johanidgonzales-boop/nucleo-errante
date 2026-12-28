@@ -1,0 +1,85 @@
+NÚCLEO ERRANTE — DEMO 0.6
+DISEÑO DE MAZMORRA, RUTA SECRETA, HECHIZOS Y GUARDADO
+
+ESTRUCTURA DE LA RUTA PRINCIPAL
+- Las diez cámaras principales existentes conservan sus enemigos y oleadas.
+- Entre cada cámara principal se añade una sala de transición completa, no un corredor corto ni una media habitación.
+- Las salas de transición horizontales son túneles de raíces: una cámara completa de 960 unidades con un camino central más angosto.
+- El jugador queda limitado al ancho del túnel mientras lo atraviesa.
+- Las transiciones verticales utilizan escaleras.
+- La secuencia comienza: UMBRAL DE PIEDRA → TÚNEL DE RAÍCES → GALERÍA ÍGNEA.
+- GALERÍA ÍGNEA es la tercera sala física contando la sala inicial y el primer túnel.
+
+PUERTAS Y REGRESO
+- Al limpiar una cámara se abre su salida hacia delante y su salida hacia atrás.
+- La primera sala también muestra abierta la salida trasera al quedar despejada, pero no existe una sala anterior. Intentar atravesarla muestra exactamente: “Eso no tiene sentido ahora” y el personaje permanece bloqueado.
+- Desde cualquier otra sala, las salidas traseras permiten regresar a habitaciones anteriores ya despejadas.
+- Reentrar en una habitación completada no vuelve a generar sus enemigos ni sus oleadas.
+- Los túneles son transitables y se consideran despejados.
+
+PUERTA SECRETA EN GALERÍA ÍGNEA
+- En la pared superior, centrada, existe una puerta oculta.
+- Al acercarse a la pared se muestra: “ATACA PARA GOLPEAR”.
+- Cada ataque básico válido contra la pared suma un impacto.
+- Al llegar a siete impactos, la puerta se abre y descubre el acceso vertical.
+- El jugador solo puede entrar a la ruta secreta después de abrir la puerta y despejar la GALERÍA ÍGNEA.
+
+RUTA SECRETA ASCENDENTE
+1. Escalera vertical desde la pared superior de GALERÍA ÍGNEA.
+2. Cámara de combate secreta.
+3. Cámara de recompensa con el hechizo Manto de Protección.
+
+OLEADAS DE LA CÁMARA SECRETA
+- Solo hay dos oleadas.
+- Oleada 1: cuatro enemigos.
+- Oleada 2: siete enemigos en total, es decir, los cuatro de la primera oleada más tres adicionales.
+- Solo pueden aparecer Slimes de Lava y Slimes de Ácido.
+- No aparecen Slimes Base en esta cámara.
+
+MANTO DE PROTECCIÓN
+- Primer hechizo obtenido en la cámara de recompensa.
+- Es un hechizo equipable en Hechizo 1 o Hechizo 2.
+- Coste de activación: 35 puntos de maná.
+- Crea un manto alrededor del cuerpo del Slime Mago.
+- Absorbe hasta 50 puntos de daño.
+- No tiene duración ni regeneración propia.
+- Desaparece al absorber los 50 puntos.
+- Al volver a activarlo, si hay maná suficiente, recupera exactamente 50 puntos de protección; no suma la protección restante anterior.
+- Puede obtenerse y equiparse antes de desbloquear la barra de maná, pero no puede utilizarse hasta tener barra y 35 puntos de maná.
+- La protección absorbe el daño antes de descontarlo de la vida.
+
+MEJORAR MAGIA
+- Coste: 20 puntos de experiencia disponibles.
+- Aumenta en 25 puntos la capacidad máxima de la barra de maná.
+- Desbloquea regeneración pasiva de 1 punto de maná cada 2 segundos.
+- Antes de adquirir esta mejora, el maná no se regenera naturalmente.
+- La regeneración se mantiene mientras haya maná por recuperar.
+
+MENÚ DE HECHIZOS Y CONTROLES
+- La opción Hechizos aparece en el menú de pausa únicamente después de obtener Manto de Protección.
+- Hay dos ranuras: Hechizo 1 y Hechizo 2.
+- Los hechizos desbloqueados pueden asignarse a cualquiera de las dos ranuras.
+- En móvil aparecen dos botones: HECHIZO 1 encima de MAGIA y HECHIZO 2 encima de DASH.
+- En PC se usan las teclas 1 y 2.
+- Una ranura vacía no ejecuta ningún hechizo.
+- Si no hay maná suficiente o todavía no existe la barra, el hechizo no se lanza.
+
+MAPA
+- Se abre desde el menú de pausa.
+- Muestra la ruta principal, cámaras, túneles visitados y posición actual.
+- Al abrir la puerta secreta, muestra la rama vertical y los hitos de escalera, combate y recompensa.
+- El mapa se amplía conforme se descubren zonas.
+
+GUARDADO
+- Antes de comenzar, el jugador elige una de tres ranuras de partida.
+- Una ranura vacía inicia una nueva expedición; una ranura ocupada carga esa partida.
+- El único punto de guardado de esta demo es la FUENTE DEL REPOSO.
+- Al hablar con el Slime de Agua Anciano, el menú principal contiene, en este orden: Mejoras, Charlas, Guardar y Salir.
+- Guardar abre tres ranuras, permitiendo guardar o sobrescribir la seleccionada.
+- Cada partida conserva su propio progreso, mejoras, experiencia, puntos disponibles, vida y maná, enemigos/áreas despejadas, mapa descubierto, puerta secreta y hechizos equipados.
+- Los datos se guardan localmente en el navegador mediante almacenamiento local. Borrar los datos del sitio/navegador puede borrar las partidas.
+
+INTERFAZ
+- Las barras de vida y maná se muestran apiladas verticalmente, delgadas y compactas.
+- El menú de pausa incluye Continuar, Mapa, Configuración, Salir al menú principal y, después de obtener un hechizo, Hechizos.
+- Los controles táctiles se ocultan durante la visual novel; en móvil se avanza tocando el texto y se seleccionan opciones tocándolas.
