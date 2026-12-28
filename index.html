@@ -1684,11 +1684,13 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(game.state==='title'&&q.x>350&&q.x<610&&q.y>350&&q.y<435){startGame();return;}
     if((game.state==='gameover'||game.state==='victory')&&q.x>350&&q.x<610&&q.y>310&&q.y<390){startGame();return;}
     if(game.state==='dialogue'){
-      if(e.pointerType==='touch'){
-        if(game.dialogue?.mode==='menu'&&q.x>=652&&q.x<=942&&q.y>=325&&q.y<512){
+      if(e.pointerType==='touch'&&game.dialogue?.mode==='menu'){
+        if(q.x>=652&&q.x<=942&&q.y>=325&&q.y<512){
           const options=menuOptions();game.dialogue.selected=clamp(Math.floor((q.y-336)/44),0,options.length-1);selectMenuOption();
-        }else confirmVisualNovel();
-      }else confirmVisualNovel();
+        }
+        return;
+      }
+      confirmVisualNovel();
       return;
     }
     if(game.state==='levelup'){closeLevelUp();return;}
