@@ -470,8 +470,11 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   }
   function enterBranchCombat(phase){
     game.branchPhase=phase;game.branchWaveIndex=1;game.branchWaveDelay=0;
-    if(phase==='orangeBoss')spawnOrangeEncounter();else spawnBranchWave(phase,1);
-    game.branchMapDiscovered[phase]=true;game.player.vx=0;game.player.vy=0;
+    game.branchMapDiscovered[phase]=true;
+    if(game.branchFlags[phase]){game.enemies=[];game.enemyShots=[];game.hazards=[];}
+    else if(phase==='orangeBoss')spawnOrangeEncounter();
+    else spawnBranchWave(phase,1);
+    game.player.vx=0;game.player.vy=0;
   }
 
   function updateWaveTransition(dt) {
@@ -644,18 +647,18 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     const hubX=rooms[branchHubIndex].start+480;
 
     if(game.branchPhase==='hub'){
-      const hub=rooms[branchHubIndex];p.x=clamp(p.x,hub.start+22,hub.start+938);p.y=clamp(p.y,28,H-28);
+      const hub=rooms[branchHubIndex];p.x=clamp(p.x,hub.start+8,hub.start+952);p.y=clamp(p.y,28,H-28);
       if(Math.abs(p.x-hubX)<68&&p.y<62){p.x=hubX;p.y=-8;game.branchPhase='upperStairs';game.branchMapDiscovered.upperStairs=true;}
       else if(Math.abs(p.x-hubX)<68&&p.y>H-62){p.x=hubX;p.y=550;game.branchPhase='lowerStairs';game.branchMapDiscovered.lowerStairs=true;}
     }else if(game.branchPhase==='frontReward'){
-      p.y=clamp(p.y,73,H-73);p.x=clamp(p.x,rooms[branchRewardIndex].start+22,rooms[branchRewardIndex].start+940);
+      p.y=clamp(p.y,73,H-73);p.x=clamp(p.x,rooms[branchRewardIndex].start+8,rooms[branchRewardIndex].start+952);
     }else if(game.branchPhase==='upperStairs'){
       p.x=clamp(p.x,hubX-72,hubX+72);p.y=clamp(p.y,-535,55);
       if(p.y<-515){p.y=-550;enterBranchCombat('upperBattle');}
       else if(p.y>45){p.y=68;game.branchPhase='hub';}
     }else if(game.branchPhase==='upperBattle'){
       p.x=clamp(p.x,hubX-420,hubX+420);p.y=clamp(p.y,-1060,-550);
-      if(p.y<-1045&&game.branchFlags.upperBattle){p.y=-1090;enterBranchCombat('orangeBoss');}
+      if(p.y<-1045&&game.branchFlags.upperBattle){p.y=-1110;enterBranchCombat('orangeBoss');}
       else if(p.y<-1045)p.y=-1045;
       if(p.y>-555&&game.branchFlags.upperBattle){p.y=-520;game.branchPhase='upperStairs';}
       else if(p.y>-555)p.y=-555;
@@ -669,7 +672,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       else if(p.y<555){p.y=520;game.branchPhase='hub';}
     }else if(game.branchPhase==='lowerBattle1'){
       p.x=clamp(p.x,hubX-420,hubX+420);p.y=clamp(p.y,1090,1610);
-      if(p.y>1600&&game.branchFlags.lowerBattle1){p.y=1630;game.branchPhase='lowerTransition';game.branchMapDiscovered.lowerTransition=true;}
+      if(p.y>1600&&game.branchFlags.lowerBattle1){p.y=1640;game.branchPhase='lowerTransition';game.branchMapDiscovered.lowerTransition=true;}
       else if(p.y>1600)p.y=1600;
       if(p.y<1095&&game.branchFlags.lowerBattle1){p.y=1060;game.branchPhase='lowerStairs';}
       else if(p.y<1095)p.y=1095;
