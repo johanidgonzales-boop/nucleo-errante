@@ -643,7 +643,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(input.dashPressed){dash();input.dashPressed=false;}
     if(p.dashTime>0){p.dashTime-=dt;p.vx=p.dashVx;p.vy=p.dashVy;}
     else{p.vx=lerp(p.vx,nx*walkSpeed,Math.min(1,dt*12));p.vy=lerp(p.vy,ny*walkSpeed,Math.min(1,dt*12));}
-    p.x+=p.vx*dt;p.y+=p.vy*dt;
+    p.x+=p.vx*dt;p.y+=p.vy*dt;resolveEditableWallCollisions();
     if(p.dashTime<=0){p.vx*=Math.pow(.0008,dt);p.vy*=Math.pow(.0008,dt);}
     const hubX=rooms[branchHubIndex].start+480;
 
@@ -1209,7 +1209,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     }
     if(room.kind==='fountain'){
       ctx.fillStyle='#10263a';ctx.fillRect(0,0,960,H);
-      if(fountainImage.complete&&fountainImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(fountainImage,0,0,960,H);}
+      if(fountainImage.complete&&fountainImage.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(fountainImage,0,0,960,H);}drawEditableRoomDetails(room);
       drawDoor(0,H*.5,idx===0?game.roomCleared[idx]:isRoomConnectionOpen(idx-1),true);drawDoor(930,H*.5,isRoomConnectionOpen(idx),false);ctx.restore();return;
     }
     if(room.kind==='branchHub'){
@@ -1219,7 +1219,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       drawCornerRoots(28,30,1,1,idx,.9);drawCornerRoots(932,30,-1,1,idx+1,.9);drawCornerRoots(28,H-30,1,-1,idx+2,.9);drawCornerRoots(932,H-30,-1,-1,idx+3,.9);
       drawDoor(0,H*.5,isRoomConnectionOpen(idx-1),true);drawDoor(930,H*.5,isRoomConnectionOpen(idx),false);
       drawHorizontalPortal(480,2,true);drawHorizontalPortal(480,H-2,true);
-      drawCrystal(480,270,24,'#79c9d8',.25);ctx.restore();return;
+      drawCrystal(480,270,24,'#79c9d8',.25);drawEditableRoomDetails(dungeonData.branchHubRoom);ctx.restore();return;
     }
     if(room.kind==='branchSpellReward'){
       ctx.fillStyle='#302b2b';ctx.fillRect(0,0,960,H);drawBrickLayer(36,48,888,394,idx+27,.76);
@@ -1227,13 +1227,13 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       drawCornerRoots(28,30,1,1,idx,.9);drawCornerRoots(932,30,-1,1,idx+1,.9);
       drawDoor(0,H*.5,true,true);
       if(game.branchPhase==='frontReward'&&!game.explosionRewardClaimed&&dist(game.player.x,game.player.y,room.start+480,270)<145)drawPixelText('ATACA PARA RECOGER EXPLOSIÓN',480,420,12,'#ffe0ad',400,'center');
-      ctx.fillStyle='#101b25';ctx.fillRect(355,160,250,210);ctx.strokeStyle='#d18b4c';ctx.lineWidth=5;ctx.strokeRect(357,162,246,206);
+      drawEditableRoomDetails(dungeonData.frontRewardRoom);ctx.fillStyle='#101b25';ctx.fillRect(355,160,250,210);ctx.strokeStyle='#d18b4c';ctx.lineWidth=5;ctx.strokeRect(357,162,246,206);
       ctx.fillStyle='#543d36';ctx.fillRect(395,218,170,120);ctx.fillStyle='#9c653f';ctx.fillRect(414,240,132,78);
       if(!game.explosionRewardClaimed){drawCrystal(480,270,42,'#ff9a4a',.95);drawPixelText('EXPLOSIÓN',480,340,13,'#ffe2ad',180,'center');}
       else{drawCrystal(480,270,28,'#9b734b',.35);drawPixelText('HECHIZO OBTENIDO',480,340,12,'#d6b88e',220,'center');}
       ctx.restore();return;
     }
-    ctx.fillStyle=room.color;ctx.fillRect(0,0,960,H);
+    ctx.fillStyle=room.color;ctx.fillRect(0,0,960,H);drawEditableRoomDetails(room);
     // Brick walls form the chamber backdrop; stone remains visible in the lower floor.
     drawBrickLayer(36, 48, 900, 394, idx, .64);
     ctx.fillStyle = '#18242c'; ctx.fillRect(36, H - 145, 900, 98);
@@ -1512,13 +1512,13 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   }
   function drawBranchArea(){
     if(game.branchMapDiscovered.upperStairs||game.branchMapDiscovered.upperBattle||game.branchMapDiscovered.orangeBoss){
-      drawBranchStairwell(dungeonData.branchRoomPositions.upperStairs,51,game.branchPhase==='upperStairs'||game.branchFlags.upperBattle,true);
-      if(game.branchMapDiscovered.upperBattle)drawBranchCombatChamber(dungeonData.branchRoomPositions.upperBattle,52,game.branchPhase==='upperStairs'||game.branchFlags.upperBattle,game.branchFlags.upperBattle,'#2e3342');
-      if(game.branchMapDiscovered.orangeBoss)drawBranchCombatChamber(dungeonData.branchRoomPositions.orangeBoss,53,false,game.branchPhase==='upperBattle'||game.branchFlags.orangeBoss,'#3a302a');
+      drawBranchStairwell(dungeonData.branchRoomPositions.upperStairs,51,game.branchPhase==='upperStairs'||game.branchFlags.upperBattle,true);drawEditableRoomAt(dungeonData.branchRooms?.upperStairs,dungeonData.branchRoomPositions.upperStairs);
+      if(game.branchMapDiscovered.upperBattle){drawBranchCombatChamber(dungeonData.branchRoomPositions.upperBattle,52,game.branchPhase==='upperStairs'||game.branchFlags.upperBattle,game.branchFlags.upperBattle,'#2e3342');drawEditableRoomAt(dungeonData.branchRooms?.upperBattle,dungeonData.branchRoomPositions.upperBattle);}
+      if(game.branchMapDiscovered.orangeBoss){drawBranchCombatChamber(dungeonData.branchRoomPositions.orangeBoss,53,false,game.branchPhase==='upperBattle'||game.branchFlags.orangeBoss,'#3a302a');drawEditableRoomAt(dungeonData.branchRooms?.orangeBoss,dungeonData.branchRoomPositions.orangeBoss);}
     }
     if(game.branchMapDiscovered.lowerStairs||game.branchMapDiscovered.lowerBattle1||game.branchMapDiscovered.lowerTransition||game.branchMapDiscovered.lowerBattle2){
-      drawBranchStairwell(dungeonData.branchRoomPositions.lowerStairs,61,true,game.branchPhase==='lowerStairs'||game.branchFlags.lowerBattle1);
-      if(game.branchMapDiscovered.lowerBattle1)drawBranchCombatChamber(dungeonData.branchRoomPositions.lowerBattle1,62,game.branchPhase==='lowerStairs'||game.branchFlags.lowerBattle1,game.branchPhase==='lowerTransition'||game.branchFlags.lowerBattle1,'#3a3029');
+      drawBranchStairwell(dungeonData.branchRoomPositions.lowerStairs,61,true,game.branchPhase==='lowerStairs'||game.branchFlags.lowerBattle1);drawEditableRoomAt(dungeonData.branchRooms?.lowerStairs,dungeonData.branchRoomPositions.lowerStairs);
+      if(game.branchMapDiscovered.lowerBattle1){drawBranchCombatChamber(dungeonData.branchRoomPositions.lowerBattle1,62,game.branchPhase==='lowerStairs'||game.branchFlags.lowerBattle1,game.branchPhase==='lowerTransition'||game.branchFlags.lowerBattle1,'#3a3029');drawEditableRoomAt(dungeonData.branchRooms?.lowerBattle1,dungeonData.branchRoomPositions.lowerBattle1);}
       if(game.branchMapDiscovered.lowerTransition){
         const x=rooms[branchHubIndex].start-game.cameraX;ctx.save();ctx.translate(x,dungeonData.branchRoomPositions.lowerTransition);
         ctx.fillStyle='#101923';ctx.fillRect(0,0,960,540);drawBrickLayer(0,0,960,540,63,.82);
@@ -1526,9 +1526,9 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
         for(let y=16;y<530;y+=40){ctx.fillStyle='#4b626d';ctx.fillRect(370,y,220,8);ctx.fillStyle='#1b2a33';ctx.fillRect(370,y+8,220,8);}
         drawCornerRoots(25,24,1,1,64,.7);drawCornerRoots(935,24,-1,1,65,.7);
         drawCornerRoots(25,516,1,-1,66,.7);drawCornerRoots(935,516,-1,-1,67,.7);
-        drawHorizontalPortal(480,2,true);drawHorizontalPortal(480,538,true);ctx.restore();
+        drawHorizontalPortal(480,2,true);drawHorizontalPortal(480,538,true);drawEditableRoomDetails(dungeonData.branchRooms?.lowerTransition);ctx.restore();
       }
-      if(game.branchMapDiscovered.lowerBattle2)drawBranchCombatChamber(dungeonData.branchRoomPositions.lowerBattle2,68,game.branchPhase==='lowerTransition'||game.branchFlags.lowerBattle2,false,'#392c2b');
+      if(game.branchMapDiscovered.lowerBattle2){drawBranchCombatChamber(dungeonData.branchRoomPositions.lowerBattle2,68,game.branchPhase==='lowerTransition'||game.branchFlags.lowerBattle2,false,'#392c2b');drawEditableRoomAt(dungeonData.branchRooms?.lowerBattle2,dungeonData.branchRoomPositions.lowerBattle2);}
     }
   }
 
