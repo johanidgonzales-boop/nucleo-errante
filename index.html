@@ -391,8 +391,9 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     function spawnSecretWave(waveNumber){
     game.enemies=[];game.enemyShots=[];game.hazards=[];
     const room=dungeonData.secretRooms?.combat;
-    let types=Array.isArray(room?.waveSets)&&room.waveSets.length?(room.waveSets[waveNumber-1]||[]):['lava','acid','lava','acid'];
-    if(!(room?.waveSets?.length)&&waveNumber===2){const pool=['lava','acid'];for(let i=0;i<3;i++)types.push(pool[Math.floor(Math.random()*pool.length)]);}
+    const sets=room?.waveSets||[];
+    let types=sets.length?(sets[waveNumber-1]||[]):['lava','acid','lava','acid'];
+    if(!sets.length&&waveNumber===2){const pool=['lava','acid'];for(let i=0;i<3;i++)types.push(pool[Math.floor(Math.random()*pool.length)]);}
     spawnEnemySpecs(room,types,waveNumber,rooms[lavaRoomIndex].start,dungeonData.secretRoomPositions.combat);
     game.secretWaveIndex=waveNumber;game.secretWaveDelay=0;
     addText(rooms[lavaRoomIndex].start+480,-1015,'OLEADA '+waveNumber+'/2','#9feeff',18);
@@ -909,7 +910,8 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     }
     if(game.secretPhase==='combat'){
       if(game.enemies.length===0&&game.secretWaveDelay<=0&&!game.secretBattleCleared&&game.state==='playing'){
-        if(game.secretWaveIndex===1){game.secretWaveIndex=2;game.secretWaveDelay=1.35;addText(rooms[lavaRoomIndex].start+480,-1015,'OLEADA 2/2','#9feeff',18);}
+        const secretWaveCount=Math.max(1,dungeonData.secretRooms?.combat?.waveSets?.length||2);
+        if(game.secretWaveIndex<secretWaveCount){game.secretWaveIndex++;game.secretWaveDelay=1.35;addText(rooms[lavaRoomIndex].start+480,-1015,'OLEADA '+game.secretWaveIndex+'/'+secretWaveCount,'#9feeff',18);}
         else{game.secretBattleCleared=true;game.roomCleared[game.roomIndex]=true;game.enemyShots=[];game.hazards=[];addText(rooms[lavaRoomIndex].start+480,-1020,'ÁREA SECRETA ASEGURADA','#9ff1d5',17);burst(rooms[lavaRoomIndex].start+480,-800,'#8ef4dc',24,150);}
       }
       return;
@@ -1236,7 +1238,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       else{drawCrystal(px,py,28,'#9b734b',.35);drawPixelText('HECHIZO OBTENIDO',px,py+70,12,'#d6b88e',220,'center');}
       drawEditableRoomDetails(dungeonData.frontRewardRoom);ctx.restore();return;
     }
-    ctx.fillStyle=room.color;ctx.fillRect(0,0,960,H);drawEditableRoomDetails(room);
+    ctx.fillStyle=room.color;ctx.fillRect(0,0,960,H);
     // Brick walls form the chamber backdrop; stone remains visible in the lower floor.
     drawBrickLayer(36, 48, 900, 394, idx, .64);
     ctx.fillStyle = '#18242c'; ctx.fillRect(36, H - 145, 900, 98);
@@ -1271,6 +1273,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     else drawCrystal(820, 104, 17, '#56b6d2', .3);
     drawDoor(0,H*.5,idx===0?game.roomCleared[idx]:isRoomConnectionOpen(idx-1),true);
     drawDoor(930,H*.5,isRoomConnectionOpen(idx),false);
+    drawEditableRoomDetails(room);
     if(idx===lavaRoomIndex)drawHiddenDoor(room);
     ctx.restore();
   }
