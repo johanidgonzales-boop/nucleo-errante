@@ -1124,6 +1124,76 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.restore();
   }
 
+  function drawEditableRoomDetails(room){
+    if(!room)return;
+    for(const tile of (room.tiles||[])){
+      const x=tile.x||0,y=tile.y||0,w=tile.w||32,hh=tile.h||32;
+      if(tile.type==='wall'){
+        ctx.fillStyle='#53636b';ctx.fillRect(x,y,w,hh);ctx.fillStyle='#71838b';ctx.fillRect(x+2,y+2,w-4,4);
+        ctx.strokeStyle='#17252e';ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,w-2,hh-2);
+        ctx.fillStyle='#34464f';ctx.fillRect(x+w*.5-1,y+6,2,hh-8);
+      }else{
+        ctx.fillStyle='#8a714d';ctx.fillRect(x,y,w,hh);ctx.strokeStyle='#2c3031';ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,w-2,hh-2);
+      }
+    }
+    for(const item of (room.props||[])){
+      const p=item.position||{x:480,y:270},x=p.x,y=p.y;
+      if(item.type==='hiddenDoor'){
+        if(game.hiddenDoorOpen){ctx.fillStyle='#6de7d9';ctx.fillRect(x-34,y-8,68,16);ctx.fillStyle='#a7fff1';ctx.fillRect(x-3,y-7,6,14);}
+        continue;
+      }
+      if(item.type==='fountain'){
+        ctx.fillStyle='#273e51';ctx.fillRect(x-48,y-25,96,50);ctx.strokeStyle='#73cde7';ctx.lineWidth=4;ctx.strokeRect(x-46,y-23,92,46);
+        ctx.fillStyle='#2489b4';ctx.fillRect(x-37,y-14,74,28);ctx.fillStyle='#8beaff';ctx.fillRect(x-21,y-6,42,12);ctx.fillStyle='#d5fbff';ctx.fillRect(x-4,y-14,8,28);
+      }else if(item.type==='spellPedestal'){
+        if(room.kind==='branchSpellReward')continue;
+        ctx.fillStyle='#352b2b';ctx.fillRect(x-23,y-8,46,25);ctx.fillStyle='#a27b50';ctx.fillRect(x-18,y-15,36,12);ctx.fillStyle='#d0ac76';ctx.fillRect(x-12,y-21,24,7);drawCrystal(x,y-31,13,'#ff9e52',.8);
+      }else if(item.type==='door'||item.type==='stairs'){
+        if(item.type==='door')drawDoor(x,y,true,false);else drawHorizontalPortal(x,y,true);
+      }else if(item.type==='rootColumn'){
+        ctx.fillStyle='#5b3e2d';ctx.fillRect(x-12,y-24,24,48);ctx.fillStyle='#946849';ctx.fillRect(x-7,y-20,6,40);ctx.fillStyle='#33271f';ctx.fillRect(x+7,y-19,4,38);
+      }else if(item.type==='rootGlow'){
+        ctx.save();ctx.globalAlpha=.45;ctx.shadowColor='#77e5f0';ctx.shadowBlur=25;ctx.fillStyle='#7ce6f0';ctx.fillRect(x-7,y-7,14,14);ctx.restore();
+      }else if(item.type==='trap'){
+        ctx.fillStyle='#b05b53';ctx.fillRect(x-18,y-18,36,36);ctx.strokeStyle='#f4b6a3';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-13,y-13);ctx.lineTo(x+13,y+13);ctx.moveTo(x+13,y-13);ctx.lineTo(x-13,y+13);ctx.stroke();
+      }else if(item.type==='slimeMageNpc'){
+        drawBlob(x,y,48,['#479bb8','#8ce5eb','#f5ffff'],'player',game.time,0,false);
+      }else{
+        ctx.fillStyle='#b3c1c9';ctx.fillRect(x-10,y-10,20,20);ctx.strokeStyle='#18242c';ctx.strokeRect(x-10,y-10,20,20);
+      }
+    }
+  }
+  function drawEditableRoomAt(room,yTop,xStart){
+    if(!room)return;ctx.save();ctx.translate((xStart??rooms[branchHubIndex].start)-game.cameraX,yTop);
+    drawEditableRoomDetails(room);ctx.restore();
+  }
+  function activeEditableRoom(){
+    if(game.branchPhase==='hub')return {room:dungeonData.branchHubRoom,x:rooms[branchHubIndex].start,y:0};
+    if(game.branchPhase==='frontReward')return {room:dungeonData.frontRewardRoom,x:rooms[branchRewardIndex].start,y:0};
+    if(dungeonData.branchRooms&&dungeonData.branchRooms[game.branchPhase])return {room:dungeonData.branchRooms[game.branchPhase],x:rooms[branchHubIndex].start,y:dungeonData.branchRoomPositions[game.branchPhase]||0};
+    if(game.secretPhase==='stair'||game.secretPhase==='combat'||game.secretPhase==='reward'){
+      const key=game.secretPhase==='stair'?'stairs':game.secretPhase==='combat'?'combat':'reward';
+      const room=dungeonData.secretRooms&&dungeonData.secretRooms[key];
+      if(room)return {room:room,x:rooms[lavaRoomIndex].start,y:dungeonData.secretRoomPositions[key]||0};
+    }
+    const room=rooms[game.roomIndex];if(room)return {room:room,x:room.start,y:0};return null;
+  }
+  function resolveEditableWallCollisions(){
+    const active=activeEditableRoom();if(!active||!active.room)return;
+    const p=game.player,ox=active.x,oy=active.y;
+    for(const tile of (active.room.tiles||[])){
+      if(tile.type!=='wall')continue;
+      const left=ox+(tile.x||0),top=oy+(tile.y||0),right=left+(tile.w||32),bottom=top+(tile.h||32);
+      const nearestX=clamp(p.x,left,right),nearestY=clamp(p.y,top,bottom);
+      let dx=p.x-nearestX,dy=p.y-nearestY,d=Math.hypot(dx,dy);
+      if(d>=p.r)continue;
+      if(d===0){
+        const choices=[{v:Math.abs(p.x-left),x:left-p.r-.5,y:p.y},{v:Math.abs(right-p.x),x:right+p.r+.5,y:p.y},{v:Math.abs(p.y-top),x:p.x,y:top-p.r-.5},{v:Math.abs(bottom-p.y),x:p.x,y:bottom+p.r+.5}].sort((a,b)=>a.v-b.v);
+        p.x=choices[0].x;p.y=choices[0].y;
+      }else{const push=p.r-d+.5;p.x+=dx/d*push;p.y+=dy/d*push;}
+    }
+  }
+
   function drawRoom(room, idx) {
     const sx = room.start - game.cameraX;
     if (sx > W || sx + 960 < 0) return;
