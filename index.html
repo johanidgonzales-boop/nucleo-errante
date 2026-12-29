@@ -952,10 +952,10 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     }
     let minY=-50,maxY=H+50;
     if(game.secretPhase==='combat'){minY=-1200;maxY=80;}
-    else if(game.branchPhase==='upperBattle'){minY=-1200;maxY=-500;}
-    else if(game.branchPhase==='orangeBoss'){minY=-1740;maxY=-1000;}
-    else if(game.branchPhase==='lowerBattle1'){minY=1000;maxY=1700;}
-    else if(game.branchPhase==='lowerBattle2'){minY=2080;maxY=2780;}
+    else if(game.branchPhase==='upperBattle'){minY=branchRoomY('upperBattle')-120;maxY=branchRoomY('upperBattle')+580;}
+    else if(game.branchPhase==='orangeBoss'){minY=branchRoomY('orangeBoss')-120;maxY=branchRoomY('orangeBoss')+620;}
+    else if(game.branchPhase==='lowerBattle1'){minY=branchRoomY('lowerBattle1')-80;maxY=branchRoomY('lowerBattle1')+620;}
+    else if(game.branchPhase==='lowerBattle2'){minY=branchRoomY('lowerBattle2')-80;maxY=branchRoomY('lowerBattle2')+620;}
     game.shots=game.shots.filter(s=>s.life>0&&s.x>game.cameraX-100&&s.x<game.cameraX+W+100&&s.y>minY&&s.y<maxY);
     const p=game.player;
     for(const shot of game.enemyShots){
