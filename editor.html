@@ -376,6 +376,12 @@ function saveExport(){
 function runtimeFromProject(){
  var byId={};project.rooms.forEach(function(r){byId[r.id]=r;});
  var rt=project.runtime||{},mainIds=(rt.mainRouteRoomIds||[]).slice();
+ var portStep={east:[1,0],west:[-1,0],north:[0,1],south:[0,-1]};
+ project.connections.forEach(function(c){
+  var from=byId[c.from],to=byId[c.to];if(!from||!to)throw new Error('Conexión '+c.id+' apunta a una habitación inexistente.');
+  var step=portStep[c.fromPort];if(!step)throw new Error('La conexión '+c.id+' no tiene una salida válida.');
+  if(to.map.x!==from.map.x+step[0]||to.map.y!==from.map.y+step[1])throw new Error('La conexión '+c.id+' no une puertos adyacentes. Acomoda las habitaciones en el mapa antes de exportar.');
+ });
  var byMain=mainIds.map(function(id){var r=byId[id];if(!r)throw new Error('Falta la habitación de ruta '+id);return r;}).sort(function(a,b){return a.map.x-b.map.x;});
  var seenX={};byMain.forEach(function(r){if(r.map.y!==0)throw new Error('La ruta principal debe permanecer horizontal. Mueve las salas a y=0 o conviértelas en una rama.');if(seenX[r.map.x])throw new Error('Hay dos salas principales en la misma columna del mapa.');seenX[r.map.x]=true;});
  mainIds=byMain.map(function(r){return r.id;});
