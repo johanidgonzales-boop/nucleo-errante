@@ -1,0 +1,391 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://johanidgonzales-boop.github.io/nucleo-errante/data/dungeon-project.schema.json",
+  "title": "Núcleo Errante Dungeon Project",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "project",
+    "settings",
+    "enemyCatalog",
+    "objectCatalog",
+    "rooms",
+    "connections"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "project": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "settings": {
+      "type": "object",
+      "required": [
+        "roomWidth",
+        "roomHeight",
+        "gridSize"
+      ],
+      "properties": {
+        "roomWidth": {
+          "type": "integer",
+          "minimum": 64
+        },
+        "roomHeight": {
+          "type": "integer",
+          "minimum": 64
+        },
+        "gridSize": {
+          "type": "integer",
+          "minimum": 8
+        },
+        "mainRouteAxis": {
+          "enum": [
+            "horizontal",
+            "vertical",
+            "free"
+          ]
+        },
+        "mapOrigin": {
+          "$ref": "#/$defs/point"
+        }
+      },
+      "additionalProperties": true
+    },
+    "enemyCatalog": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "radius": {
+            "type": "number",
+            "minimum": 1
+          },
+          "defaultHp": {
+            "type": "number",
+            "minimum": 1
+          },
+          "defaultDamage": {
+            "type": "number",
+            "minimum": 0
+          },
+          "defaultSpeed": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "objectCatalog": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "group"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "rooms": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/room"
+      }
+    },
+    "connections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "from",
+          "fromPort",
+          "to",
+          "toPort",
+          "kind"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "fromPort": {
+            "enum": [
+              "north",
+              "south",
+              "east",
+              "west"
+            ]
+          },
+          "to": {
+            "type": "string"
+          },
+          "toPort": {
+            "enum": [
+              "north",
+              "south",
+              "east",
+              "west"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "door",
+              "hiddenDoor",
+              "stairs",
+              "open"
+            ]
+          },
+          "requiredHits": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "specialRules": {
+      "type": "object"
+    },
+    "notes": {
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "point": {
+      "type": "object",
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "room": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "map",
+        "world",
+        "size",
+        "enemyRoster"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "combat",
+            "boss",
+            "transition",
+            "fountain",
+            "junction",
+            "reward",
+            "secret"
+          ]
+        },
+        "transition": {
+          "enum": [
+            "horizontalTunnel",
+            "verticalStairs"
+          ]
+        },
+        "map": {
+          "$ref": "#/$defs/point"
+        },
+        "world": {
+          "$ref": "#/$defs/point"
+        },
+        "size": {
+          "type": "object",
+          "required": [
+            "w",
+            "h"
+          ],
+          "properties": {
+            "w": {
+              "type": "number",
+              "minimum": 64
+            },
+            "h": {
+              "type": "number",
+              "minimum": 64
+            }
+          },
+          "additionalProperties": false
+        },
+        "background": {
+          "type": "string"
+        },
+        "waves": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "enemyRoster": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "waveSets": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "enemyPlacements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "type",
+              "position"
+            ],
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "position": {
+                "$ref": "#/$defs/point"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "props": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "type",
+              "position"
+            ],
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "position": {
+                "$ref": "#/$defs/point"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "tiles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "type",
+              "x",
+              "y"
+            ],
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "w": {
+                "type": "number"
+              },
+              "h": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "ports": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "north",
+              "south",
+              "east",
+              "west"
+            ]
+          }
+        },
+        "discovery": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}
