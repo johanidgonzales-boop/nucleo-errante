@@ -1,4 +1,4 @@
-/* Generated from data/dungeon-project.json. Edit the project in the dungeon editor, then export runtime data. */
+/* Generated from data/dungeon-project.json. Use the dungeon editor to edit the project, then export game data. */
 window.NUCLEO_DUNGEON_RUNTIME = {
   "schemaVersion": 1,
   "project": {
@@ -103,7 +103,7 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       "id": "camara-del-guardian",
       "name": "CÁMARA DEL GUARDIÁN",
       "subtitle": "Una presencia bloquea el paso",
-      "kind": "combat",
+      "kind": "boss",
       "enemies": [
         "boss"
       ],
@@ -286,7 +286,7 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       "id": "santuario-gemelo",
       "name": "SANTUARIO GEMELO",
       "subtitle": "Dos guardianes bloquean el último paso",
-      "kind": "combat",
+      "kind": "boss",
       "enemies": [
         "boss",
         "boss"
@@ -304,9 +304,28 @@ window.NUCLEO_DUNGEON_RUNTIME = {
     "name": "JUNTA DE RAÍCES",
     "subtitle": "Tres caminos se abren entre las raíces",
     "kind": "branchHub",
-    "enemies": [],
+    "map": {
+      "x": 19,
+      "y": 0
+    },
+    "world": {
+      "x": 18240,
+      "y": 0
+    },
+    "size": {
+      "w": 960,
+      "h": 540
+    },
+    "background": "#263943",
     "waves": 1,
-    "color": "#263943",
+    "enemyRoster": [],
+    "ports": [
+      "west",
+      "east",
+      "north",
+      "south"
+    ],
+    "enemies": [],
     "mapPosition": {
       "x": 19,
       "y": 0
@@ -317,9 +336,33 @@ window.NUCLEO_DUNGEON_RUNTIME = {
     "name": "SANTUARIO DEL ESTALLIDO",
     "subtitle": "Un cristal aguarda en el pedestal",
     "kind": "branchSpellReward",
-    "enemies": [],
+    "map": {
+      "x": 20,
+      "y": 0
+    },
+    "world": {
+      "x": 19200,
+      "y": 0
+    },
+    "size": {
+      "w": 960,
+      "h": 540
+    },
+    "background": "#3c302a",
     "waves": 1,
-    "color": "#3c302a",
+    "enemyRoster": [],
+    "props": [
+      {
+        "type": "spellPedestal",
+        "id": "explosion-pedestal",
+        "position": {
+          "x": 480,
+          "y": 270
+        },
+        "spellId": "explosion"
+      }
+    ],
+    "enemies": [],
     "mapPosition": {
       "x": 20,
       "y": 0
