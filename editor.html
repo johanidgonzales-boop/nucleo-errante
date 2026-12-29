@@ -411,8 +411,8 @@ function runtimeFromProject(){
  return {
   schemaVersion:project.schemaVersion,project:clone(project.project),settings:clone(project.settings),
   mainRouteRooms:mainRouteRooms,
-  branchHubRoom:{id:hub.id,name:hub.name,subtitle:hub.subtitle,kind:'branchHub',enemies:[],waves:1,color:hub.background||'#263943',mapPosition:mapPoint(hub),worldPosition:worldPoint(hub)},
-  frontRewardRoom:{id:reward.id,name:reward.name,subtitle:reward.subtitle,kind:'branchSpellReward',enemies:[],waves:1,color:reward.background||'#3c302a',mapPosition:mapPoint(reward),worldPosition:worldPoint(reward),props:clone(reward.props||[])},
+  branchHubRoom:Object.assign(roomRuntime(hub),{kind:'branchHub',enemies:[],waves:1}),
+  frontRewardRoom:Object.assign(roomRuntime(reward),{kind:'branchSpellReward',enemies:[],waves:1}),
   mapBranches:mapBranches,connections:clone(project.connections),
   branchRooms:branchRooms,secretRooms:secretRooms,
   branchWaveSets:branchWaveSets,
