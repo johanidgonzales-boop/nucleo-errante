@@ -1,4 +1,4 @@
-/* Generated from data/dungeon-project.json. Use the dungeon editor to edit the project, then export game data. */
+/* Generated from data/dungeon-project.json by the Núcleo Errante Dungeon Editor. */
 window.NUCLEO_DUNGEON_RUNTIME = {
   "schemaVersion": 1,
   "project": {
@@ -6,6 +6,16 @@ window.NUCLEO_DUNGEON_RUNTIME = {
     "name": "Núcleo Errante — Gran Árbol",
     "version": "0.7",
     "description": "Proyecto inicial del mapa. Las coordenadas usan salas de 960×540 unidades."
+  },
+  "settings": {
+    "roomWidth": 960,
+    "roomHeight": 540,
+    "gridSize": 32,
+    "mainRouteAxis": "horizontal",
+    "mapOrigin": {
+      "x": 0,
+      "y": 0
+    }
   },
   "mainRouteRooms": [
     {
@@ -23,7 +33,18 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       "mapPosition": {
         "x": 0,
         "y": 0
-      }
+      },
+      "worldPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
     },
     {
       "id": "tunel-01",
@@ -36,7 +57,18 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       "mapPosition": {
         "x": 1,
         "y": 0
-      }
+      },
+      "worldPosition": {
+        "x": 960,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
     },
     {
       "id": "galeria-ignea",
@@ -53,7 +85,30 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       "mapPosition": {
         "x": 2,
         "y": 0
-      }
+      },
+      "worldPosition": {
+        "x": 1920,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [
+        {
+          "type": "hiddenDoor",
+          "id": "hidden-manto-door",
+          "position": {
+            "x": 480,
+            "y": 0
+          },
+          "requiredHits": 7,
+          "alwaysExists": true,
+          "visibleWhenOpen": true
+        }
+      ],
+      "tiles": [],
+      "enemyPlacements": []
     },
     {
       "id": "tunel-02",
@@ -66,7 +121,18 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       "mapPosition": {
         "x": 3,
         "y": 0
-      }
+      },
+      "worldPosition": {
+        "x": 2880,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
     },
     {
       "id": "jardin-corroido",
@@ -84,7 +150,18 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       "mapPosition": {
         "x": 4,
         "y": 0
-      }
+      },
+      "worldPosition": {
+        "x": 3840,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
     },
     {
       "id": "tunel-03",
@@ -97,7 +174,18 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       "mapPosition": {
         "x": 5,
         "y": 0
-      }
+      },
+      "worldPosition": {
+        "x": 4800,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
     },
     {
       "id": "camara-del-guardian",
@@ -112,7 +200,18 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       "mapPosition": {
         "x": 6,
         "y": 0
-      }
+      },
+      "worldPosition": {
+        "x": 5760,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
     },
     {
       "id": "tunel-04",
@@ -125,7 +224,18 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       "mapPosition": {
         "x": 7,
         "y": 0
-      }
+      },
+      "worldPosition": {
+        "x": 6720,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
     },
     {
       "id": "fuente-del-reposo",
@@ -138,7 +248,36 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       "mapPosition": {
         "x": 8,
         "y": 0
-      }
+      },
+      "worldPosition": {
+        "x": 7680,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [
+        {
+          "type": "fountain",
+          "id": "fountain-elder",
+          "position": {
+            "x": 480,
+            "y": 346
+          }
+        },
+        {
+          "type": "npc",
+          "id": "slime-agua-anciano",
+          "position": {
+            "x": 480,
+            "y": 346
+          },
+          "dialogueId": "elder"
+        }
+      ],
+      "tiles": [],
+      "enemyPlacements": []
     },
     {
       "id": "tunel-05",
@@ -151,7 +290,18 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       "mapPosition": {
         "x": 9,
         "y": 0
-      }
+      },
+      "worldPosition": {
+        "x": 8640,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
     },
     {
       "id": "camara-de-los-ecos",
@@ -170,7 +320,18 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       "mapPosition": {
         "x": 10,
         "y": 0
-      }
+      },
+      "worldPosition": {
+        "x": 9600,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
     },
     {
       "id": "tunel-06",
@@ -183,7 +344,18 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       "mapPosition": {
         "x": 11,
         "y": 0
-      }
+      },
+      "worldPosition": {
+        "x": 10560,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
     },
     {
       "id": "galeria-de-brasa",
@@ -202,7 +374,18 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       "mapPosition": {
         "x": 12,
         "y": 0
-      }
+      },
+      "worldPosition": {
+        "x": 11520,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
     },
     {
       "id": "tunel-07",
@@ -215,7 +398,18 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       "mapPosition": {
         "x": 13,
         "y": 0
-      }
+      },
+      "worldPosition": {
+        "x": 12480,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
     },
     {
       "id": "fosa-verdinegra",
@@ -234,7 +428,18 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       "mapPosition": {
         "x": 14,
         "y": 0
-      }
+      },
+      "worldPosition": {
+        "x": 13440,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
     },
     {
       "id": "tunel-08",
@@ -247,7 +452,18 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       "mapPosition": {
         "x": 15,
         "y": 0
-      }
+      },
+      "worldPosition": {
+        "x": 14400,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
     },
     {
       "id": "cruce-de-raices",
@@ -267,7 +483,18 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       "mapPosition": {
         "x": 16,
         "y": 0
-      }
+      },
+      "worldPosition": {
+        "x": 15360,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
     },
     {
       "id": "tunel-09",
@@ -280,7 +507,18 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       "mapPosition": {
         "x": 17,
         "y": 0
-      }
+      },
+      "worldPosition": {
+        "x": 16320,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
     },
     {
       "id": "santuario-gemelo",
@@ -296,7 +534,18 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       "mapPosition": {
         "x": 18,
         "y": 0
-      }
+      },
+      "worldPosition": {
+        "x": 17280,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
     }
   ],
   "branchHubRoom": {
@@ -304,11 +553,14 @@ window.NUCLEO_DUNGEON_RUNTIME = {
     "name": "JUNTA DE RAÍCES",
     "subtitle": "Tres caminos se abren entre las raíces",
     "kind": "branchHub",
-    "map": {
+    "enemies": [],
+    "waves": 1,
+    "color": "#263943",
+    "mapPosition": {
       "x": 19,
       "y": 0
     },
-    "world": {
+    "worldPosition": {
       "x": 18240,
       "y": 0
     },
@@ -316,31 +568,23 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       "w": 960,
       "h": 540
     },
-    "background": "#263943",
-    "waves": 1,
-    "enemyRoster": [],
-    "ports": [
-      "west",
-      "east",
-      "north",
-      "south"
-    ],
-    "enemies": [],
-    "mapPosition": {
-      "x": 19,
-      "y": 0
-    }
+    "props": [],
+    "tiles": [],
+    "enemyPlacements": []
   },
   "frontRewardRoom": {
     "id": "santuario-del-estallido",
     "name": "SANTUARIO DEL ESTALLIDO",
     "subtitle": "Un cristal aguarda en el pedestal",
     "kind": "branchSpellReward",
-    "map": {
+    "enemies": [],
+    "waves": 1,
+    "color": "#3c302a",
+    "mapPosition": {
       "x": 20,
       "y": 0
     },
-    "world": {
+    "worldPosition": {
       "x": 19200,
       "y": 0
     },
@@ -348,9 +592,6 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       "w": 960,
       "h": 540
     },
-    "background": "#3c302a",
-    "waves": 1,
-    "enemyRoster": [],
     "props": [
       {
         "type": "spellPedestal",
@@ -362,11 +603,8 @@ window.NUCLEO_DUNGEON_RUNTIME = {
         "spellId": "explosion"
       }
     ],
-    "enemies": [],
-    "mapPosition": {
-      "x": 20,
-      "y": 0
-    }
+    "tiles": [],
+    "enemyPlacements": []
   },
   "mapBranches": [
     {
@@ -379,7 +617,11 @@ window.NUCLEO_DUNGEON_RUNTIME = {
           "phase": "stair",
           "kind": "stairs",
           "dx": 0,
-          "dy": 1
+          "dy": 1,
+          "roomId": "secret-manto-stairs",
+          "worldX": 1920,
+          "worldY": -540,
+          "roomName": "ESCALERAS OCULTAS"
         },
         {
           "id": "secret-battle",
@@ -387,7 +629,11 @@ window.NUCLEO_DUNGEON_RUNTIME = {
           "phase": "combat",
           "kind": "battle",
           "dx": 0,
-          "dy": 2
+          "dy": 2,
+          "roomId": "secret-manto-battle",
+          "worldX": 1920,
+          "worldY": -1080,
+          "roomName": "CÁMARA SECRETA"
         },
         {
           "id": "secret-reward",
@@ -395,7 +641,11 @@ window.NUCLEO_DUNGEON_RUNTIME = {
           "phase": "reward",
           "kind": "reward",
           "dx": 0,
-          "dy": 3
+          "dy": 3,
+          "roomId": "secret-manto-reward",
+          "worldX": 1920,
+          "worldY": -1620,
+          "roomName": "RECOMPENSA MANTO"
         }
       ],
       "links": [
@@ -424,7 +674,11 @@ window.NUCLEO_DUNGEON_RUNTIME = {
           "source": "branch",
           "kind": "stairs",
           "dx": 0,
-          "dy": 1
+          "dy": 1,
+          "roomId": "upper-stairs",
+          "worldX": 18240,
+          "worldY": -540,
+          "roomName": "ESCALERAS SUPERIORES"
         },
         {
           "id": "post-upper-battle",
@@ -433,7 +687,11 @@ window.NUCLEO_DUNGEON_RUNTIME = {
           "source": "branch",
           "kind": "battle",
           "dx": 0,
-          "dy": 2
+          "dy": 2,
+          "roomId": "upper-battle",
+          "worldX": 18240,
+          "worldY": -1080,
+          "roomName": "CÁMARA SUPERIOR"
         },
         {
           "id": "post-orange-boss",
@@ -442,7 +700,11 @@ window.NUCLEO_DUNGEON_RUNTIME = {
           "source": "branch",
           "kind": "boss",
           "dx": 0,
-          "dy": 3
+          "dy": 3,
+          "roomId": "orange-boss-room",
+          "worldX": 18240,
+          "worldY": -1620,
+          "roomName": "CÁMARA DEL SUPER SLIME NARANJA"
         },
         {
           "id": "post-lower-stairs",
@@ -451,7 +713,11 @@ window.NUCLEO_DUNGEON_RUNTIME = {
           "source": "branch",
           "kind": "stairs",
           "dx": 0,
-          "dy": -1
+          "dy": -1,
+          "roomId": "lower-stairs",
+          "worldX": 18240,
+          "worldY": 540,
+          "roomName": "ESCALERAS INFERIORES"
         },
         {
           "id": "post-lower-battle-1",
@@ -460,7 +726,11 @@ window.NUCLEO_DUNGEON_RUNTIME = {
           "source": "branch",
           "kind": "battle",
           "dx": 0,
-          "dy": -2
+          "dy": -2,
+          "roomId": "lower-battle-1",
+          "worldX": 18240,
+          "worldY": 1080,
+          "roomName": "CÁMARA INFERIOR"
         },
         {
           "id": "post-lower-transition",
@@ -469,7 +739,11 @@ window.NUCLEO_DUNGEON_RUNTIME = {
           "source": "branch",
           "kind": "stairs",
           "dx": 0,
-          "dy": -3
+          "dy": -3,
+          "roomId": "lower-transition",
+          "worldX": 18240,
+          "worldY": 1620,
+          "roomName": "ESCALERAS PROFUNDAS"
         },
         {
           "id": "post-lower-battle-2",
@@ -478,7 +752,11 @@ window.NUCLEO_DUNGEON_RUNTIME = {
           "source": "branch",
           "kind": "battle",
           "dx": 0,
-          "dy": -4
+          "dy": -4,
+          "roomId": "lower-battle-2",
+          "worldX": 18240,
+          "worldY": 2160,
+          "roomName": "ÚLTIMA CÁMARA INFERIOR"
         }
       ],
       "links": [
@@ -513,6 +791,564 @@ window.NUCLEO_DUNGEON_RUNTIME = {
       ]
     }
   ],
+  "connections": [
+    {
+      "id": "main-1",
+      "from": "umbral-de-piedra",
+      "fromPort": "east",
+      "to": "tunel-01",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-2",
+      "from": "tunel-01",
+      "fromPort": "east",
+      "to": "galeria-ignea",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-3",
+      "from": "galeria-ignea",
+      "fromPort": "east",
+      "to": "tunel-02",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-4",
+      "from": "tunel-02",
+      "fromPort": "east",
+      "to": "jardin-corroido",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-5",
+      "from": "jardin-corroido",
+      "fromPort": "east",
+      "to": "tunel-03",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-6",
+      "from": "tunel-03",
+      "fromPort": "east",
+      "to": "camara-del-guardian",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-7",
+      "from": "camara-del-guardian",
+      "fromPort": "east",
+      "to": "tunel-04",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-8",
+      "from": "tunel-04",
+      "fromPort": "east",
+      "to": "fuente-del-reposo",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-9",
+      "from": "fuente-del-reposo",
+      "fromPort": "east",
+      "to": "tunel-05",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-10",
+      "from": "tunel-05",
+      "fromPort": "east",
+      "to": "camara-de-los-ecos",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-11",
+      "from": "camara-de-los-ecos",
+      "fromPort": "east",
+      "to": "tunel-06",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-12",
+      "from": "tunel-06",
+      "fromPort": "east",
+      "to": "galeria-de-brasa",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-13",
+      "from": "galeria-de-brasa",
+      "fromPort": "east",
+      "to": "tunel-07",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-14",
+      "from": "tunel-07",
+      "fromPort": "east",
+      "to": "fosa-verdinegra",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-15",
+      "from": "fosa-verdinegra",
+      "fromPort": "east",
+      "to": "tunel-08",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-16",
+      "from": "tunel-08",
+      "fromPort": "east",
+      "to": "cruce-de-raices",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-17",
+      "from": "cruce-de-raices",
+      "fromPort": "east",
+      "to": "tunel-09",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-18",
+      "from": "tunel-09",
+      "fromPort": "east",
+      "to": "santuario-gemelo",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "hub-front",
+      "from": "junta-de-raices",
+      "fromPort": "east",
+      "to": "santuario-del-estallido",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "secret-1",
+      "from": "galeria-ignea",
+      "fromPort": "north",
+      "to": "secret-manto-stairs",
+      "toPort": "south",
+      "kind": "hiddenDoor",
+      "requiredHits": 7
+    },
+    {
+      "id": "secret-2",
+      "from": "secret-manto-stairs",
+      "fromPort": "north",
+      "to": "secret-manto-battle",
+      "toPort": "south",
+      "kind": "door"
+    },
+    {
+      "id": "secret-3",
+      "from": "secret-manto-battle",
+      "fromPort": "north",
+      "to": "secret-manto-reward",
+      "toPort": "south",
+      "kind": "door"
+    },
+    {
+      "id": "hub-upper-1",
+      "from": "junta-de-raices",
+      "fromPort": "north",
+      "to": "upper-stairs",
+      "toPort": "south",
+      "kind": "door"
+    },
+    {
+      "id": "hub-upper-2",
+      "from": "upper-stairs",
+      "fromPort": "north",
+      "to": "upper-battle",
+      "toPort": "south",
+      "kind": "door"
+    },
+    {
+      "id": "hub-upper-3",
+      "from": "upper-battle",
+      "fromPort": "north",
+      "to": "orange-boss-room",
+      "toPort": "south",
+      "kind": "door"
+    },
+    {
+      "id": "hub-lower-1",
+      "from": "junta-de-raices",
+      "fromPort": "south",
+      "to": "lower-stairs",
+      "toPort": "north",
+      "kind": "door"
+    },
+    {
+      "id": "hub-lower-2",
+      "from": "lower-stairs",
+      "fromPort": "south",
+      "to": "lower-battle-1",
+      "toPort": "north",
+      "kind": "door"
+    },
+    {
+      "id": "hub-lower-3",
+      "from": "lower-battle-1",
+      "fromPort": "south",
+      "to": "lower-transition",
+      "toPort": "north",
+      "kind": "door"
+    },
+    {
+      "id": "hub-lower-4",
+      "from": "lower-transition",
+      "fromPort": "south",
+      "to": "lower-battle-2",
+      "toPort": "north",
+      "kind": "door"
+    },
+    {
+      "id": "main-final-hub",
+      "from": "santuario-gemelo",
+      "fromPort": "east",
+      "to": "junta-de-raices",
+      "toPort": "west",
+      "kind": "door"
+    }
+  ],
+  "branchRooms": {
+    "upperStairs": {
+      "id": "upper-stairs",
+      "name": "ESCALERAS SUPERIORES",
+      "kind": "transition",
+      "enemies": [],
+      "waves": 1,
+      "color": "#111c27",
+      "mapPosition": {
+        "x": 19,
+        "y": 1
+      },
+      "worldPosition": {
+        "x": 18240,
+        "y": -540
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
+    },
+    "upperBattle": {
+      "id": "upper-battle",
+      "name": "CÁMARA SUPERIOR",
+      "kind": "combat",
+      "enemies": [],
+      "waves": 2,
+      "color": "#2e3342",
+      "mapPosition": {
+        "x": 19,
+        "y": 2
+      },
+      "worldPosition": {
+        "x": 18240,
+        "y": -1080
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "waveSets": [
+        [
+          "boss",
+          "base",
+          "base",
+          "base",
+          "base"
+        ],
+        [
+          "boss",
+          "base",
+          "base",
+          "base"
+        ]
+      ],
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
+    },
+    "orangeBoss": {
+      "id": "orange-boss-room",
+      "name": "CÁMARA DEL SUPER SLIME NARANJA",
+      "kind": "boss",
+      "enemies": [
+        "bossOrange",
+        "lava",
+        "lava",
+        "lava"
+      ],
+      "waves": 1,
+      "color": "#3a302a",
+      "mapPosition": {
+        "x": 19,
+        "y": 3
+      },
+      "worldPosition": {
+        "x": 18240,
+        "y": -1620
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
+    },
+    "lowerStairs": {
+      "id": "lower-stairs",
+      "name": "ESCALERAS INFERIORES",
+      "kind": "transition",
+      "enemies": [],
+      "waves": 1,
+      "color": "#111c27",
+      "mapPosition": {
+        "x": 19,
+        "y": -1
+      },
+      "worldPosition": {
+        "x": 18240,
+        "y": 540
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
+    },
+    "lowerBattle1": {
+      "id": "lower-battle-1",
+      "name": "CÁMARA INFERIOR",
+      "kind": "combat",
+      "enemies": [],
+      "waves": 3,
+      "color": "#3a3029",
+      "mapPosition": {
+        "x": 19,
+        "y": -2
+      },
+      "worldPosition": {
+        "x": 18240,
+        "y": 1080
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "waveSets": [
+        [
+          "lava",
+          "acid",
+          "lava",
+          "acid"
+        ],
+        [
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava"
+        ],
+        [
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava",
+          "acid"
+        ]
+      ],
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
+    },
+    "lowerTransition": {
+      "id": "lower-transition",
+      "name": "ESCALERAS PROFUNDAS",
+      "kind": "transition",
+      "enemies": [],
+      "waves": 1,
+      "color": "#101923",
+      "mapPosition": {
+        "x": 19,
+        "y": -3
+      },
+      "worldPosition": {
+        "x": 18240,
+        "y": 1620
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
+    },
+    "lowerBattle2": {
+      "id": "lower-battle-2",
+      "name": "ÚLTIMA CÁMARA INFERIOR",
+      "kind": "combat",
+      "enemies": [],
+      "waves": 2,
+      "color": "#392c2b",
+      "mapPosition": {
+        "x": 19,
+        "y": -4
+      },
+      "worldPosition": {
+        "x": 18240,
+        "y": 2160
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "waveSets": [
+        [
+          "boss",
+          "lava",
+          "acid",
+          "lava",
+          "acid"
+        ],
+        [
+          "boss",
+          "lava",
+          "acid",
+          "lava"
+        ]
+      ],
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
+    }
+  },
+  "secretRooms": {
+    "stairs": {
+      "id": "secret-manto-stairs",
+      "name": "ESCALERAS OCULTAS",
+      "kind": "transition",
+      "enemies": [],
+      "waves": 1,
+      "color": "#111c27",
+      "mapPosition": {
+        "x": 2,
+        "y": 1
+      },
+      "worldPosition": {
+        "x": 1920,
+        "y": -540
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
+    },
+    "combat": {
+      "id": "secret-manto-battle",
+      "name": "CÁMARA SECRETA",
+      "kind": "combat",
+      "enemies": [
+        "lava",
+        "acid",
+        "lava",
+        "acid",
+        "lava",
+        "acid"
+      ],
+      "waves": 1,
+      "color": "#1a2935",
+      "mapPosition": {
+        "x": 2,
+        "y": 2
+      },
+      "worldPosition": {
+        "x": 1920,
+        "y": -1080
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [],
+      "tiles": [],
+      "enemyPlacements": []
+    },
+    "reward": {
+      "id": "secret-manto-reward",
+      "name": "RECOMPENSA MANTO",
+      "kind": "reward",
+      "enemies": [],
+      "waves": 1,
+      "color": "#162a3a",
+      "mapPosition": {
+        "x": 2,
+        "y": 3
+      },
+      "worldPosition": {
+        "x": 1920,
+        "y": -1620
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "props": [
+        {
+          "type": "spellPedestal",
+          "id": "manto-pedestal",
+          "position": {
+            "x": 480,
+            "y": 270
+          },
+          "spellId": "manto"
+        }
+      ],
+      "tiles": [],
+      "enemyPlacements": []
+    }
+  },
   "branchWaveSets": {
     "upperBattle": [
       [
