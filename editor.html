@@ -329,7 +329,7 @@ function applyRoom(){
  }
  r.name=$('roomName').value.trim()||r.name;r.subtitle=$('roomSubtitle').value;r.kind=$('roomKind').value;
  r.waves=Math.max(1,Math.min(20,Number($('roomWaves').value)||1));r.background=$('roomBg').value;
- if(sets)r.waveSets=sets;else delete r.waveSets;
+ if(sets){r.waveSets=sets;r.waves=sets.length;}else delete r.waveSets;
  markChanged();
 }
 function addRosterEnemy(){var r=currentRoom();if(!r)return;r.enemyRoster=r.enemyRoster||[];r.enemyRoster.push($('rosterEnemy').value);markChanged();}
