@@ -19,7 +19,7 @@ p.hint{color:var(--muted);font-size:12px;line-height:1.4;margin:5px 0 12px}
 .tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}.tools button{font-size:12px;padding:9px 5px}
 .palette{display:grid;grid-template-columns:1fr 1fr;gap:7px}.palette button{font-size:12px;min-height:46px;text-align:left}
 .field{display:grid;gap:5px;margin:10px 0}.field label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
-input,select{width:100%;background:#101b25;border:1px solid #3a5263;color:var(--text);border-radius:6px;padding:8px;min-width:0}
+input,select,textarea{width:100%;background:#101b25;border:1px solid #3a5263;color:var(--text);border-radius:6px;padding:8px;min-width:0}textarea{min-height:112px;resize:vertical;font:12px ui-monospace,monospace}
 .row{display:flex;gap:7px;align-items:center}.row>*{flex:1}.row .fit{flex:0 0 auto}
 .workspace{min-width:0;min-height:0;display:flex;flex-direction:column}
 .tabs{display:flex;gap:7px;align-items:center;padding:9px 12px;background:#14212b;border-bottom:1px solid var(--line)}
@@ -129,6 +129,8 @@ canvas{display:block;image-rendering:pixelated;touch-action:none}
    <h3>Enemigos del encuentro</h3>
    <div class="row"><select id="rosterEnemy"></select><button id="addRosterBtn" class="small">Añadir</button></div>
    <div id="rosterList" class="list" style="margin-top:8px"></div>
+   <div class="field"><label>Oleadas personalizadas (JSON)</label><textarea id="waveSets" spellcheck="false" placeholder='[["base","lava"],["base","base","lava"]]'></textarea></div>
+   <p class="hint">Deja el campo vacío para usar el sistema normal de oleadas. Cada sublista representa una oleada exacta.</p>
    <div class="divider"></div>
    <h3>Conexiones</h3>
    <div class="field"><label>Conectar con</label><select id="connectTarget"></select></div>
@@ -238,7 +240,7 @@ function selectRoom(id){selectedRoomId=id;selectedItem=null;showRoomInspector();
 function showRoomInspector(){
  var r=currentRoom();$('emptyInspector').hidden=!!r;$('roomInspector').hidden=!r;$('itemInspector').hidden=true;
  if(!r)return;
- $('roomName').value=r.name;$('roomSubtitle').value=r.subtitle||'';$('roomKind').value=r.kind;$('roomWaves').value=r.waves||1;$('roomBg').value=/^#[0-9a-f]{6}$/i.test(r.background||'')?r.background:'#263943';
+ $('roomName').value=r.name;$('roomSubtitle').value=r.subtitle||'';$('roomKind').value=r.kind;$('roomWaves').value=r.waves||1;$('roomBg').value=/^#[0-9a-f]{6}$/i.test(r.background||'')?r.background:'#263943';$('waveSets').value=Array.isArray(r.waveSets)?JSON.stringify(r.waveSets,null,2):'';
  fillTargetSelect();renderRoster();renderConnections();
 }
 function renderRoster(){
@@ -312,8 +314,16 @@ function connectRooms(){
 }
 function applyRoom(){
  var r=currentRoom();if(!r)return;
+ var raw=$('waveSets').value.trim(),sets=null;
+ if(raw){
+  try{sets=JSON.parse(raw);}catch(e){status('JSON de oleadas inválido: '+e.message);return;}
+  if(!Array.isArray(sets)||!sets.length||sets.some(function(w){return !Array.isArray(w)||w.some(function(type){return !project.enemyCatalog.some(function(e){return e.id===type;});});})){
+   status('Cada oleada debe ser una lista de enemigos del catálogo.');return;
+  }
+ }
  r.name=$('roomName').value.trim()||r.name;r.subtitle=$('roomSubtitle').value;r.kind=$('roomKind').value;
  r.waves=Math.max(1,Math.min(20,Number($('roomWaves').value)||1));r.background=$('roomBg').value;
+ if(sets)r.waveSets=sets;else delete r.waveSets;
  markChanged();
 }
 function addRosterEnemy(){var r=currentRoom();if(!r)return;r.enemyRoster=r.enemyRoster||[];r.enemyRoster.push($('rosterEnemy').value);markChanged();}
