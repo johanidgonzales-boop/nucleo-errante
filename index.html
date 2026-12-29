@@ -660,7 +660,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       else if(p.y>top+525)p.y=top+525;
     }else if(game.branchPhase==='orangeBoss'){
       const top=dungeonData.branchRoomPositions.orangeBoss;p.x=clamp(p.x,hubX-420,hubX+420);p.y=clamp(p.y,top+10,top+530);
-      if(p.y>top+525&&game.branchFlags.orangeBoss){p.y=dungeonData.branchRoomPositions.upperBattle+30;game.branchPhase='upperBattle';}
+      if(p.y>top+525&&game.branchFlags.orangeBoss){p.y=dungeonData.branchRoomPositions.upperBattle+60;game.branchPhase='upperBattle';}
       else if(p.y>top+525)p.y=top+525;
     }else if(game.branchPhase==='lowerStairs'){
       const top=dungeonData.branchRoomPositions.lowerStairs;p.x=lerp(p.x,hubX,Math.min(1,dt*9));p.x=clamp(p.x,hubX-92,hubX+92);p.y=clamp(p.y,top+10,top+535);
