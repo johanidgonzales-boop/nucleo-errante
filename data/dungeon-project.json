@@ -1506,6 +1506,20 @@
       "lava",
       "lava",
       "lava"
-    ]
+    ],
+    "branchRoomIds": {
+      "upperStairs": "upper-stairs",
+      "upperBattle": "upper-battle",
+      "orangeBoss": "orange-boss-room",
+      "lowerStairs": "lower-stairs",
+      "lowerBattle1": "lower-battle-1",
+      "lowerTransition": "lower-transition",
+      "lowerBattle2": "lower-battle-2"
+    },
+    "secretRoomIds": {
+      "stairs": "secret-manto-stairs",
+      "combat": "secret-manto-battle",
+      "reward": "secret-manto-reward"
+    }
   }
 }
