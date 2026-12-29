@@ -55,7 +55,7 @@ canvas{display:block;image-rendering:pixelated;touch-action:none}
  <div class="projectName" id="projectLabel">Diseñador de Mazmorras</div>
  <div class="headerActions">
   <button id="saveBtn" class="primary">Guardar</button>
-  <button id="exportBtn" class="gold">Exportar JSON</button>
+  <button id="exportBtn" class="gold">Exportar JSON</button><button id="runtimeBtn">Exportar motor</button>
   <button id="importBtn">Importar</button>
   <button id="resetBtn" class="danger">Restaurar</button>
   <input type="file" id="importFile" accept=".json,application/json" hidden>
@@ -322,6 +322,44 @@ function saveExport(){
  var data=JSON.stringify(project,null,2),blob=new Blob([data],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download=(project.project.id||'mazmorra')+'.json';a.click();URL.revokeObjectURL(url);dirty=false;saveLocal(false);status('JSON exportado. El proyecto continúa guardado localmente.');
 }
+function runtimeFromProject(){
+ var byId={};project.rooms.forEach(function(r){byId[r.id]=r;});
+ var rt=project.runtime||{},mainIds=rt.mainRouteRoomIds||[];
+ var mainRouteRooms=mainIds.map(function(id){
+  var r=byId[id];if(!r)throw new Error('Falta la habitación de ruta '+id);
+  return {id:r.id,name:r.name,subtitle:r.subtitle,kind:r.transition==='horizontalTunnel'?'tunnel':r.kind,enemies:(r.enemyRoster||[]).slice(),waves:r.waves||1,color:r.background||'#203340',mapPosition:{x:r.map.x,y:r.map.y}};
+ });
+ var hub=byId[rt.branchHubRoomId],reward=byId[rt.frontRewardRoomId];
+ if(!hub||!reward)throw new Error('Falta Junta de Raíces o Santuario del Estallido.');
+ var branchRoomPositions={};
+ Object.keys(rt.branchRoomIds||{}).forEach(function(key){var r=byId[rt.branchRoomIds[key]];if(!r)throw new Error('Falta la sala de rama '+key);branchRoomPositions[key]=r.world.y;});
+ var secretRoomPositions={};
+ Object.keys(rt.secretRoomIds||{}).forEach(function(key){var r=byId[rt.secretRoomIds[key]];if(!r)throw new Error('Falta la sala secreta '+key);secretRoomPositions[key]=r.world.y;});
+ var branchWaveSets=Object.assign({},rt.branchWaveSets||{});
+ Object.keys(rt.branchRoomIds||{}).forEach(function(key){
+  var r=byId[rt.branchRoomIds[key]];
+  if(r&&Array.isArray(r.waveSets)&&r.waveSets.length)branchWaveSets[key]=r.waveSets;
+ });
+ var orangeRoom=byId[(rt.branchRoomIds||{}).orangeBoss];
+ return {
+  schemaVersion:project.schemaVersion,project:project.project,mainRouteRooms:mainRouteRooms,
+  branchHubRoom:{id:hub.id,name:hub.name,subtitle:hub.subtitle,kind:'branchHub',enemies:[],waves:1,color:hub.background||'#263943',mapPosition:{x:hub.map.x,y:hub.map.y}},
+  frontRewardRoom:{id:reward.id,name:reward.name,subtitle:reward.subtitle,kind:'branchSpellReward',enemies:[],waves:1,color:reward.background||'#3c302a',mapPosition:{x:reward.map.x,y:reward.map.y}},
+  mapBranches:(rt.mapBranches||[]).map(function(b){var anchor=byId[b.anchorRoomId];return {id:b.id,anchorRoomName:anchor?anchor.name:b.anchorRoomId,nodes:b.nodes,links:b.links};}),
+  branchWaveSets:branchWaveSets,
+  orangeBossEncounter:orangeRoom?(orangeRoom.enemyRoster||[]).slice():(rt.orangeBossEncounter||[]),
+  branchRoomPositions:branchRoomPositions,secretRoomPositions:secretRoomPositions
+ };
+}
+function exportRuntime(){
+ try{
+  var runtime=runtimeFromProject();
+  var code='/* Generated from data/dungeon-project.json by the Núcleo Errante Dungeon Editor. */\\nwindow.NUCLEO_DUNGEON_RUNTIME = '+JSON.stringify(runtime,null,2)+';\\n';
+  var blob=new Blob([code],{type:'text/javascript'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='dungeon-runtime.js';a.click();URL.revokeObjectURL(url);
+  status('Datos runtime exportados. Sustituye data/dungeon-runtime.js en el proyecto para probar estos cambios en el juego.');
+ }catch(e){status('No se pudo exportar runtime: '+e.message);}
+}
 function importFile(file){
  var reader=new FileReader();reader.onload=function(){
   try{var incoming=JSON.parse(reader.result);if(!incoming.rooms||!incoming.connections||!incoming.enemyCatalog)throw new Error('El archivo no contiene una mazmorra válida.');
@@ -343,7 +381,7 @@ function initEvents(){
  $('mapTab').onclick=function(){view='map';renderAll();};$('roomTab').onclick=function(){if(!currentRoom()){status('Selecciona primero una habitación.');return;}view='room';renderAll();};
  $('mapCanvas').addEventListener('pointerdown',chooseMapRoom);$('mapCanvas').addEventListener('pointermove',moveMapRoom);$('mapCanvas').addEventListener('pointerup',releaseMapRoom);$('mapCanvas').addEventListener('pointercancel',releaseMapRoom);
  $('roomCanvas').addEventListener('pointerdown',function(e){if(tool==='select'){var rect=roomCanvas.getBoundingClientRect(),x=(e.clientX-rect.left)*960/rect.width,y=(e.clientY-rect.top)*540/rect.height;selectedItem={x:x,y:y};$('itemInspector').hidden=false;$('roomInspector').hidden=true;$('emptyInspector').hidden=true;$('itemDescription').textContent='Posición seleccionada: '+Math.round(x)+', '+Math.round(y);renderAll();}else addAtRoomPoint(e);});
- $('saveBtn').onclick=function(){saveLocal(true);};$('exportBtn').onclick=saveExport;$('importBtn').onclick=function(){$('importFile').click();};$('importFile').onchange=function(e){if(e.target.files[0])importFile(e.target.files[0]);e.target.value='';};$('resetBtn').onclick=resetProject;
+ $('saveBtn').onclick=function(){saveLocal(true);};$('exportBtn').onclick=saveExport;$('runtimeBtn').onclick=exportRuntime;$('importBtn').onclick=function(){$('importFile').click();};$('importFile').onchange=function(e){if(e.target.files[0])importFile(e.target.files[0]);e.target.value='';};$('resetBtn').onclick=resetProject;
  $('undoBtn').onclick=undo;$('redoBtn').onclick=redo;$('applyRoomBtn').onclick=applyRoom;$('addRosterBtn').onclick=addRosterEnemy;$('addConnectionBtn').onclick=connectRooms;
  $('deleteRoomBtn').onclick=function(){var r=currentRoom();if(!r)return;if(!confirm('¿Eliminar '+r.name+'?'))return;project.rooms=project.rooms.filter(function(x){return x.id!==r.id;});project.connections=project.connections.filter(function(c){return c.from!==r.id&&c.to!==r.id;});selectedRoomId=null;markChanged();};
  $('deleteItemBtn').onclick=function(){
