@@ -396,19 +396,21 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(!sets.length&&waveNumber===2){const pool=['lava','acid'];for(let i=0;i<3;i++)types.push(pool[Math.floor(Math.random()*pool.length)]);}
     spawnEnemySpecs(room,types,waveNumber,rooms[lavaRoomIndex].start,dungeonData.secretRoomPositions.combat);
     game.secretWaveIndex=waveNumber;game.secretWaveDelay=0;
-    addText(rooms[lavaRoomIndex].start+480,-1015,'OLEADA '+waveNumber+'/2','#9feeff',18);
+    addText(rooms[lavaRoomIndex].start+480,dungeonData.secretRoomPositions.combat+65,'OLEADA '+waveNumber+'/'+Math.max(1,sets.length||2),'#9feeff',18);
   }
   function enterSecretCombat(fromReward=false){
-    game.secretPhase='combat';game.secretMapDiscovered.combat=true;game.player.y=fromReward?-1040:-560;game.player.x=rooms[lavaRoomIndex].start+480;
+    const battleY=dungeonData.secretRoomPositions.combat;
+    game.secretPhase='combat';game.secretMapDiscovered.combat=true;game.player.y=fromReward?battleY+40:battleY+520;game.player.x=rooms[lavaRoomIndex].start+480;
     if(game.secretBattleCleared){game.enemies=[];game.enemyShots=[];game.hazards=[];return;}
     game.secretWaveIndex=1;game.secretWaveDelay=0;
-    spawnSecretWave(1);addText(game.player.x,-1045,'DESAFÍO DE LAS RAÍCES','#9ff1d5',17);
+    spawnSecretWave(1);addText(game.player.x,battleY+35,'DESAFÍO DE LAS RAÍCES','#9ff1d5',17);
   }
   function enterSecretReward(){
+    const rewardY=dungeonData.secretRoomPositions.reward;
     game.secretPhase='reward';game.secretMapDiscovered.reward=true;game.enemies=[];game.enemyShots=[];game.hazards=[];
-    game.player.y=-1100;game.player.x=rooms[lavaRoomIndex].start+480;
+    game.player.y=rewardY+520;game.player.x=rooms[lavaRoomIndex].start+480;
     game.mapDiscovered[rooms.length]=true;
-    addText(game.player.x,-1540,'UNA RECOMPENSA TE ESPERA','#9feeff',16);
+    addText(game.player.x,rewardY+80,'UNA RECOMPENSA TE ESPERA','#9feeff',16);
   }
   function collectMantoReward(worldX,worldY){
     if(game.secretRewardClaimed)return;
@@ -682,9 +684,10 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       else if(p.y<top+20)p.y=top+20;
     }else if(game.secretPhase==='main'){
       const centerX=rooms[lavaRoomIndex].start+480;
+      const secretStairsY=dungeonData.secretRoomPositions.stairs;
       const canEnterSecret=game.roomIndex===lavaRoomIndex&&game.hiddenDoorOpen&&game.roomCleared[game.roomIndex]&&Math.abs(p.x-centerX)<62;
-      p.y=clamp(p.y,canEnterSecret?-535:73,H-73);
-      if(canEnterSecret&&p.y<55){game.secretPhase='stair';game.secretMapDiscovered.stairs=true;p.x=centerX;p.y=-8;addText(centerX,30,'ESCALERAS DESCUBIERTAS','#8cefff',15);}
+      p.y=clamp(p.y,canEnterSecret?secretStairsY+5:73,H-73);
+      if(canEnterSecret&&p.y<55){game.secretPhase='stair';game.secretMapDiscovered.stairs=true;p.x=centerX;p.y=secretStairsY+532;addText(centerX,30,'ESCALERAS DESCUBIERTAS','#8cefff',15);}
       if(room.kind==='tunnel')p.y=clamp(p.y,H*.5-45,H*.5+45);
       const alignedWithSideDoor=Math.abs(p.y-H*.5)<62;
       if(p.x<room.start+20){
@@ -697,19 +700,22 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
         if(!canGoForward)p.x=room.start+940;
       }
     }else if(game.secretPhase==='stair'){
-      const centerX=rooms[lavaRoomIndex].start+480;p.x=lerp(p.x,centerX,Math.min(1,dt*9));p.x=clamp(p.x,centerX-92,centerX+92);p.y=clamp(p.y,-555,55);
+      const centerX=rooms[lavaRoomIndex].start+480,top=dungeonData.secretRoomPositions.stairs;
+      p.x=lerp(p.x,centerX,Math.min(1,dt*9));p.x=clamp(p.x,centerX-92,centerX+92);p.y=clamp(p.y,top+5,top+595);
       const centered=Math.abs(p.x-centerX)<58;
-      if(p.y<-535&&centered)enterSecretCombat(false);else if(p.y<-535)p.y=-535;
-      if(p.y>45&&centered){game.secretPhase='main';p.y=75;game.cameraY=0;game.cameraTargetY=0;}else if(p.y>45)p.y=45;
+      if(p.y<top+25&&centered)enterSecretCombat(false);else if(p.y<top+25)p.y=top+25;
+      if(p.y>top+585&&centered){game.secretPhase='main';p.y=75;game.cameraY=0;game.cameraTargetY=0;}else if(p.y>top+585)p.y=top+585;
     }else if(game.secretPhase==='combat'){
-      const centerX=rooms[lavaRoomIndex].start+480;p.x=clamp(p.x,centerX-390,centerX+390);p.y=clamp(p.y,-1060,-550);
+      const centerX=rooms[lavaRoomIndex].start+480,top=dungeonData.secretRoomPositions.combat;
+      p.x=clamp(p.x,centerX-390,centerX+390);p.y=clamp(p.y,top+20,top+530);
       const centered=Math.abs(p.x-centerX)<58;
-      if(p.y<-1055&&centered&&game.secretBattleCleared)enterSecretReward();else if(p.y<-1055)p.y=-1055;
-      if(p.y>-560&&centered&&game.secretBattleCleared){game.secretPhase='stair';p.y=-520;}else if(p.y>-560)p.y=-560;
+      if(p.y<top+25&&centered&&game.secretBattleCleared)enterSecretReward();else if(p.y<top+25)p.y=top+25;
+      if(p.y>top+525&&centered&&game.secretBattleCleared){game.secretPhase='stair';p.y=dungeonData.secretRoomPositions.stairs+20;}else if(p.y>top+525)p.y=top+525;
     }else if(game.secretPhase==='reward'){
-      const centerX=rooms[lavaRoomIndex].start+480;p.x=clamp(p.x,rooms[lavaRoomIndex].start+40,rooms[lavaRoomIndex].start+920);p.y=clamp(p.y,-1580,-1090);
+      const centerX=rooms[lavaRoomIndex].start+480,top=dungeonData.secretRoomPositions.reward;
+      p.x=clamp(p.x,rooms[lavaRoomIndex].start+40,rooms[lavaRoomIndex].start+920);p.y=clamp(p.y,top+10,top+530);
       const centered=Math.abs(p.x-centerX)<58;
-      if(p.y>-1100&&centered)enterSecretCombat(true);else if(p.y>-1100)p.y=-1100;
+      if(p.y>top+520&&centered)enterSecretCombat(true);else if(p.y>top+520)p.y=top+520;
     }
     if(input.fireHeld||input.touchFire)firePlayerShot();
   }
@@ -871,7 +877,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       else if(e.type==='bossOrange')updateOrangeBoss(e,dt,dx,dy,d,ux,uy);
       if(!bossType||!['charge','orange_charge'].includes(e.mode)){e.x+=e.vx*dt;e.y+=e.vy*dt;}
       let ymin=95,ymax=H-95;
-      if(game.secretPhase==='combat'){ymin=-1035;ymax=-585;}
+      if(game.secretPhase==='combat'){ymin=dungeonData.secretRoomPositions.combat+20;ymax=dungeonData.secretRoomPositions.combat+530;}
       else if(game.branchPhase==='upperBattle'){ymin=branchRoomY('upperBattle')+20;ymax=branchRoomY('upperBattle')+530;}
       else if(game.branchPhase==='orangeBoss'){ymin=branchRoomY('orangeBoss')+20;ymax=branchRoomY('orangeBoss')+530;}
       else if(game.branchPhase==='lowerBattle1'){ymin=branchRoomY('lowerBattle1')+20;ymax=branchRoomY('lowerBattle1')+530;}
@@ -894,7 +900,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
           addText(rooms[branchHubIndex].start+480,centerY-220,'OLEADA '+game.branchWaveIndex+'/'+maxWave,'#9feeff',18);
         }else{
           game.branchFlags[phase]=true;game.enemyShots=[];game.hazards=[];game.branchMapDiscovered[phase]=true;
-          const centerY=phase==='upperBattle'?-810:phase==='lowerBattle1'?1350:2430;
+          const centerY=branchRoomY(phase)+270;
           addText(rooms[branchHubIndex].start+480,centerY-205,'ÁREA ASEGURADA','#9ff1d5',18);
           burst(rooms[branchHubIndex].start+480,centerY,'#8ef4dc',24,150);
         }
@@ -904,15 +910,15 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(game.branchPhase==='orangeBoss'){
       if(game.enemies.length===0&&!game.branchFlags.orangeBoss&&game.state==='playing'){
         game.branchFlags.orangeBoss=true;game.branchMapDiscovered.orangeBoss=true;game.enemyShots=[];game.hazards=[];
-        addText(rooms[branchHubIndex].start+480,-1510,'ÁREA ASEGURADA','#9ff1d5',18);game.state='demoNotice';
+        addText(rooms[branchHubIndex].start+480,branchRoomY('orangeBoss')+110,'ÁREA ASEGURADA','#9ff1d5',18);game.state='demoNotice';
       }
       return;
     }
     if(game.secretPhase==='combat'){
       if(game.enemies.length===0&&game.secretWaveDelay<=0&&!game.secretBattleCleared&&game.state==='playing'){
-        const secretWaveCount=Math.max(1,dungeonData.secretRooms?.combat?.waveSets?.length||2);
-        if(game.secretWaveIndex<secretWaveCount){game.secretWaveIndex++;game.secretWaveDelay=1.35;addText(rooms[lavaRoomIndex].start+480,-1015,'OLEADA '+game.secretWaveIndex+'/'+secretWaveCount,'#9feeff',18);}
-        else{game.secretBattleCleared=true;game.roomCleared[game.roomIndex]=true;game.enemyShots=[];game.hazards=[];addText(rooms[lavaRoomIndex].start+480,-1020,'ÁREA SECRETA ASEGURADA','#9ff1d5',17);burst(rooms[lavaRoomIndex].start+480,-800,'#8ef4dc',24,150);}
+        const secretWaveCount=Math.max(1,dungeonData.secretRooms?.combat?.waveSets?.length||2),battleY=dungeonData.secretRoomPositions.combat;
+        if(game.secretWaveIndex<secretWaveCount){game.secretWaveIndex++;game.secretWaveDelay=1.35;addText(rooms[lavaRoomIndex].start+480,battleY+65,'OLEADA '+game.secretWaveIndex+'/'+secretWaveCount,'#9feeff',18);}
+        else{game.secretBattleCleared=true;game.roomCleared[game.roomIndex]=true;game.enemyShots=[];game.hazards=[];addText(rooms[lavaRoomIndex].start+480,battleY+60,'ÁREA SECRETA ASEGURADA','#9ff1d5',17);burst(rooms[lavaRoomIndex].start+480,battleY+280,'#8ef4dc',24,150);}
       }
       return;
     }
@@ -940,7 +946,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       }
     }
     let minY=-50,maxY=H+50;
-    if(game.secretPhase==='combat'){minY=-1200;maxY=80;}
+    if(game.secretPhase==='combat'){minY=dungeonData.secretRoomPositions.combat-120;maxY=dungeonData.secretRoomPositions.combat+580;}
     else if(game.branchPhase==='upperBattle'){minY=branchRoomY('upperBattle')-120;maxY=branchRoomY('upperBattle')+580;}
     else if(game.branchPhase==='orangeBoss'){minY=branchRoomY('orangeBoss')-120;maxY=branchRoomY('orangeBoss')+620;}
     else if(game.branchPhase==='lowerBattle1'){minY=branchRoomY('lowerBattle1')-80;maxY=branchRoomY('lowerBattle1')+620;}
@@ -998,7 +1004,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     }
     if(game.secretPhase!=='main'){
       game.cameraX=rooms[lavaRoomIndex].start;game.cameraTargetX=game.cameraX;
-      game.cameraTargetY=clamp(p.y-270,-1620,0);
+      game.cameraTargetY=clamp(p.y-270,dungeonData.secretRoomPositions.reward,dungeonData.secretRoomPositions.stairs+540);
       game.cameraY=lerp(game.cameraY,game.cameraTargetY,Math.min(1,dt*5));return;
     }
     game.cameraY=lerp(game.cameraY,0,Math.min(1,dt*5));game.cameraTargetY=0;
