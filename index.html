@@ -1540,30 +1540,41 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
 
   function drawWorld() {  function drawSecretArea(){
     if(!game.hiddenDoorOpen)return;
-    const x=rooms[lavaRoomIndex].start+480;
-    const mantoPedestal=roomPropPosition(dungeonData.secretRooms?.reward,'spellPedestal'),mantoX=mantoPedestal.x,mantoY=mantoPedestal.y;
-    // Vertical stair passage, with the hidden doorway at its lower end.
-    ctx.save();ctx.translate(rooms[lavaRoomIndex].start-game.cameraX,0);
-    ctx.fillStyle='#111c27';ctx.fillRect(350,-560,260,560);
-    drawBrickLayer(350,-560,260,560,41,.84);
-    ctx.fillStyle='#253947';ctx.fillRect(408,-555,144,555);
-    for(let y=-520;y<0;y+=34){ctx.fillStyle=y%68?'#48616d':'#607783';ctx.fillRect(408,y,144,7);ctx.fillStyle='#182731';ctx.fillRect(408,y+7,144,7);}
-    drawCornerRoots(365,-525,1,1,3,.58);drawCornerRoots(595,-525,-1,1,4,.58);
-    drawHorizontalPortal(480,-552,game.secretPhase!=='combat'||game.secretBattleCleared);
-    drawHorizontalPortal(480,27,true);ctx.save();ctx.translate(0,dungeonData.secretRoomPositions.stairs);drawEditableRoomDetails(dungeonData.secretRooms?.stairs);ctx.restore();
+    const originX=rooms[lavaRoomIndex].start-game.cameraX;
+    const stairsY=dungeonData.secretRoomPositions.stairs;
+    const battleY=dungeonData.secretRoomPositions.combat;
+    const rewardY=dungeonData.secretRoomPositions.reward;
+    const mantoPedestal=roomPropPosition(dungeonData.secretRooms?.reward,'spellPedestal');
+    const mantoX=mantoPedestal.x,mantoY=mantoPedestal.y;
+
+    // Secret stairwell. Its lower portal connects to Galería Ígnea.
+    ctx.save();ctx.translate(originX,stairsY);
+    ctx.fillStyle='#111c27';ctx.fillRect(350,0,260,540);
+    drawBrickLayer(350,0,260,540,41,.84);
+    ctx.fillStyle='#253947';ctx.fillRect(408,0,144,540);
+    for(let y=18;y<535;y+=34){
+      ctx.fillStyle=y%68?'#48616d':'#607783';ctx.fillRect(408,y,144,7);
+      ctx.fillStyle='#182731';ctx.fillRect(408,y+7,144,7);
+    }
+    drawCornerRoots(365,20,1,1,3,.58);drawCornerRoots(595,20,-1,1,4,.58);
+    drawHorizontalPortal(480,2,true);
+    drawHorizontalPortal(480,538,true);
+    drawEditableRoomDetails(dungeonData.secretRooms?.stairs);
     ctx.restore();
 
-    // Secret combat chamber: both doors stay closed while either wave is active.
-    ctx.save();ctx.translate(rooms[lavaRoomIndex].start-game.cameraX,-1080);
+    // Secret combat chamber.
+    ctx.save();ctx.translate(originX,battleY);
     ctx.fillStyle='#1a2935';ctx.fillRect(0,0,960,540);drawBrickLayer(0,0,960,540,72,.82);
     ctx.fillStyle='#17232d';ctx.fillRect(0,0,960,42);ctx.fillRect(0,498,960,42);
-    drawCornerRoots(28,32,1,1,7,.82);drawCornerRoots(932,32,-1,1,8,.82);drawCornerRoots(28,508,1,-1,9,.82);drawCornerRoots(932,508,-1,-1,10,.82);
+    drawCornerRoots(28,32,1,1,7,.82);drawCornerRoots(932,32,-1,1,8,.82);
+    drawCornerRoots(28,508,1,-1,9,.82);drawCornerRoots(932,508,-1,-1,10,.82);
     drawHorizontalPortal(480,2,game.secretBattleCleared);
-    drawHorizontalPortal(480,538,game.secretPhase==='stair'||game.secretBattleCleared);drawEditableRoomDetails(dungeonData.secretRooms?.combat);
+    drawHorizontalPortal(480,538,game.secretPhase==='stair'||game.secretBattleCleared);
+    drawEditableRoomDetails(dungeonData.secretRooms?.combat);
     ctx.restore();
 
-    // Reward chamber: its lower door returns to the cleared combat chamber.
-    ctx.save();ctx.translate(rooms[lavaRoomIndex].start-game.cameraX,-1620);
+    // Secret reward chamber.
+    ctx.save();ctx.translate(originX,rewardY);
     ctx.fillStyle='#162a3a';ctx.fillRect(0,0,960,540);drawBrickLayer(0,0,960,540,93,.82);
     ctx.fillStyle='#1a3040';ctx.fillRect(0,0,960,46);ctx.fillRect(0,494,960,46);
     drawCornerRoots(28,34,1,1,11,.8);drawCornerRoots(932,34,-1,1,12,.8);
@@ -1574,13 +1585,14 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.fillStyle=game.secretRewardClaimed?'#355c68':'#204f66';ctx.fillRect(405,226,150,105);
     ctx.fillStyle='#bdf7ff';ctx.fillRect(470,208,20,24);ctx.fillStyle='#8cefff';ctx.fillRect(450,192,60,10);
     if(!game.secretRewardClaimed)drawCrystal(480,270,36,'#8cefff',.9);
-    else drawPixelText('MANTO OBTENIDO',480,310,15,'#a5f2ff',240,'center');ctx.restore();
-    drawEditableRoomDetails(dungeonData.secretRooms?.reward);ctx.restore();
+    else drawPixelText('MANTO OBTENIDO',480,310,15,'#a5f2ff',240,'center');
+    ctx.restore();
+    drawEditableRoomDetails(dungeonData.secretRooms?.reward);
     if(game.secretPhase==='reward'&&!game.secretRewardClaimed){
-      const targetX=x-480+mantoX,targetY=dungeonData.secretRoomPositions.reward+mantoY;
-      const d=dist(game.player.x,game.player.y,targetX,targetY);
+      const d=dist(game.player.x,game.player.y,rooms[lavaRoomIndex].start+mantoX,rewardY+mantoY);
       if(d<130)drawPixelText('ATACA PARA RECOGER EL HECHIZO',mantoX,mantoY+80,13,'#d9faff',500,'center');
     }
+    ctx.restore();
   }
 
 
