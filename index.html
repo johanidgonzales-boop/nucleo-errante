@@ -184,6 +184,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       <span>Hecho para PC y móvil</span>
     </footer>
   </main>
+  <script src="./data/dungeon-runtime.js"></script>
   <script>
 (() => {
   'use strict';
@@ -245,28 +246,17 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   // Room definitions are data-driven so more rooms can be appended without rewriting the route logic.
   // Normal rooms use three waves: base roster, then +3 random enemies from that room's species pool.
   // Boss rooms use one encounter and never enter the normal wave system.
-  const mainRooms=[
-    {name:'UMBRAL DE PIEDRA',subtitle:'La primera señal',enemies:['base','base','base'],waves:3,color:'#203340'},
-    {name:'GALERÍA ÍGNEA',subtitle:'El calor no es natural',enemies:['base','lava','lava'],waves:3,color:'#3a2c2a'},
-    {name:'JARDÍN CORROÍDO',subtitle:'Algo ha contaminado el lugar',enemies:['acid','acid','lava','base'],waves:3,color:'#24372e'},
-    {name:'CÁMARA DEL GUARDIÁN',subtitle:'Una presencia bloquea el paso',enemies:['boss'],waves:1,color:'#29283f'},
-    {kind:'fountain',name:'FUENTE DEL REPOSO',subtitle:'Un remanso entre las raíces',enemies:[],waves:1,color:'#172e43'},
-    {name:'CÁMARA DE LOS ECOS',subtitle:'Una colonia ocupa las raíces',enemies:['base','base','base','base','base'],waves:3,color:'#243647'},
-    {name:'GALERÍA DE BRASA',subtitle:'El calor se extiende entre las raíces',enemies:['base','base','lava','lava','lava'],waves:3,color:'#3b2a2a'},
-    {name:'FOSA VERDINEGRA',subtitle:'El ácido se acumula en el suelo',enemies:['base','base','acid','acid','acid'],waves:3,color:'#28392e'},
-    {name:'CRUCE DE RAÍCES',subtitle:'Tres especies comparten el refugio',enemies:['base','base','lava','lava','acid','acid'],waves:3,color:'#30332e'},
-    {name:'SANTUARIO GEMELO',subtitle:'Dos guardianes bloquean el último paso',enemies:['boss','boss'],waves:1,color:'#29283f'}
-  ];
+  const dungeonData=window.NUCLEO_DUNGEON_RUNTIME;
+  if(!dungeonData)throw new Error('No se pudo cargar data/dungeon-runtime.js');
+  const mainRooms=dungeonData.mainRouteRooms;
   const rooms=[];
   mainRooms.forEach((room,i)=>{
     rooms.push({...room,start:rooms.length*960,kind:room.kind||'combat',mapPosition:room.mapPosition||{x:rooms.length,y:0}});
-    if(i<mainRooms.length-1)rooms.push({start:rooms.length*960,kind:'tunnel',name:'TÚNEL DE RAÍCES',subtitle:'Un paso estrecho entre cámaras',enemies:[],waves:1,color:'#17232d'});
   });
   const branchHubIndex=rooms.length;
-  rooms.push({start:rooms.length*960,kind:'branchHub',name:'JUNTA DE RAÍCES',subtitle:'Tres caminos se abren entre las raíces',enemies:[],waves:1,color:'#263943',mapPosition:{x:rooms.length,y:0}});
+  rooms.push({...dungeonData.branchHubRoom,start:rooms.length*960,kind:'branchHub',mapPosition:dungeonData.branchHubRoom.mapPosition});
   const branchRewardIndex=rooms.length;
-  rooms.push({start:rooms.length*960,kind:'branchSpellReward',name:'SANTUARIO DEL ESTALLIDO',subtitle:'Un cristal aguarda en el pedestal',enemies:[],waves:1,color:'#3c302a',mapPosition:{x:rooms.length,y:0}});
-  const elderRoomIndex=rooms.findIndex(r=>r.kind==='fountain');
+  rooms.push({...dungeonData.frontRewardRoom,start:rooms.length*960,kind:'branchSpellReward',mapPosition:dungeonData.frontRewardRoom.mapPosition});
   const lavaRoomIndex=rooms.findIndex(r=>r.name==='GALERÍA ÍGNEA');
 
   const input = { keys: {}, fireHeld: false, dashPressed: false, moveX: 0, moveY: 0, touchFire: false, mouseX: W * .7, mouseY: H * .5, mouseSeen: false };
@@ -436,38 +426,32 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     const spots=[[250,-145],[430,-175],[625,-130],[790,-165],[320,145],[555,165],[760,135],[480,0],[170,0],[830,0],[400,90],[680,-80]];
     const [ox,oy]=spots[index%spots.length];return [rooms[branchHubIndex].start+ox,centerY+oy];
   }
+  function branchRoomY(phase){return dungeonData.branchRoomPositions[phase]||0;}
   function spawnBranchWave(phase,wave){
     game.enemies=[];game.enemyShots=[];game.hazards=[];
-    const types=[];
-    if(phase==='upperBattle'){
-      if(wave===1)types.push('boss','base','base','base','base');
-      else types.push('boss','base','base','base');
-    }else if(phase==='lowerBattle1'){
-      types.push('lava','acid','lava','acid');
-      if(wave>1){const pool=['lava','acid'];for(let i=0;i<(wave-1)*3;i++)types.push(pool[Math.floor(Math.random()*pool.length)]);}
-    }else if(phase==='lowerBattle2'){
-      if(wave===1)types.push('boss','lava','acid','lava','acid');
-      else types.push('boss','lava','acid','lava');
-    }
-    const centerY=phase==='upperBattle'?-810:phase==='lowerBattle1'?1350:2430;
+    const sets=dungeonData.branchWaveSets[phase]||[];
+    const types=sets[wave-1]||[];
+    const centerY=branchRoomY(phase)+270;
     let bossPlaced=0,mobIndex=0;
     for(const type of types){
-      if(type==='boss'){
-        const bx=rooms[branchHubIndex].start+(bossPlaced===0?680:760),by=centerY+(bossPlaced===0?-20:95);
-        game.enemies.push(makeBoss(bx,by));bossPlaced++;
-      }else{
-        const [x,y]=branchSpawnPoint(mobIndex++,centerY);game.enemies.push(makeEnemy(type,x,y));
-      }
+      if(type==='boss'){const bx=rooms[branchHubIndex].start+(bossPlaced===0?680:760),by=centerY+(bossPlaced===0?-20:95);game.enemies.push(makeBoss(bx,by));bossPlaced++;}
+      else if(type==='bossOrange'){const [x,y]=branchSpawnPoint(mobIndex++,centerY);game.enemies.push(makeBossOrange(x,y));}
+      else{const [x,y]=branchSpawnPoint(mobIndex++,centerY);game.enemies.push(makeEnemy(type,x,y));}
     }
     game.branchWaveIndex=wave;game.branchWaveDelay=0;
-    addText(rooms[branchHubIndex].start+480,centerY-220,'OLEADA '+wave+'/'+(phase==='lowerBattle1'?3:2),'#9feeff',18);
+    addText(rooms[branchHubIndex].start+480,centerY-220,'OLEADA '+wave+'/'+sets.length,'#9feeff',18);
   }
   function spawnOrangeEncounter(){
     game.enemies=[];game.enemyShots=[];game.hazards=[];
-    const start=rooms[branchHubIndex].start;
-    game.enemies.push(makeBossOrange(start+675,-1350));
-    for(let i=0;i<3;i++)game.enemies.push(makeEnemy('lava',start+270+i*175,-1380+(i%2)*155));
+    const start=rooms[branchHubIndex].start,roomY=branchRoomY('orangeBoss')+270;
+    const roster=dungeonData.orangeBossEncounter||[];
+    let mobIndex=0;
+    for(const type of roster){
+      if(type==='bossOrange')game.enemies.push(makeBossOrange(start+675,roomY));
+      else{const [x,y]=branchSpawnPoint(mobIndex++,roomY);game.enemies.push(makeEnemy(type,x,y));}
+    }
   }
+
   function enterBranchCombat(phase){
     game.branchPhase=phase;game.branchWaveIndex=1;game.branchWaveDelay=0;
     game.branchMapDiscovered[phase]=true;
@@ -2014,78 +1998,8 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       else resumeFromPause();
     }
   }
-  const DUNGEON_MAP_BRANCHES=[
-    {
-      id:'upper-root-branch',
-      anchorRoomName:'GALERÍA ÍGNEA',
-      nodes:[
-        {id:'secret-stairs',key:'stairs',phase:'stair',kind:'stairs',dx:0,dy:1},
-        {id:'secret-battle',key:'combat',phase:'combat',kind:'battle',dx:0,dy:2},
-        {id:'secret-reward',key:'reward',phase:'reward',kind:'reward',dx:0,dy:3}
-      ],
-      links:[['anchor','secret-stairs'],['secret-stairs','secret-battle'],['secret-battle','secret-reward']]
-    },
-    {
-      id:'post-guardian-branch',anchorRoomName:'JUNTA DE RAÍCES',
-      nodes:[
-        {id:'post-upper-stairs',key:'upperStairs',phase:'upperStairs',source:'branch',kind:'stairs',dx:0,dy:1},
-        {id:'post-upper-battle',key:'upperBattle',phase:'upperBattle',source:'branch',kind:'battle',dx:0,dy:2},
-        {id:'post-orange-boss',key:'orangeBoss',phase:'orangeBoss',source:'branch',kind:'boss',dx:0,dy:3},
-        {id:'post-lower-stairs',key:'lowerStairs',phase:'lowerStairs',source:'branch',kind:'stairs',dx:0,dy:-1},
-        {id:'post-lower-battle-1',key:'lowerBattle1',phase:'lowerBattle1',source:'branch',kind:'battle',dx:0,dy:-2},
-        {id:'post-lower-transition',key:'lowerTransition',phase:'lowerTransition',source:'branch',kind:'stairs',dx:0,dy:-3},
-        {id:'post-lower-battle-2',key:'lowerBattle2',phase:'lowerBattle2',source:'branch',kind:'battle',dx:0,dy:-4}
-      ],
-      links:[
-        ['anchor','post-upper-stairs'],['post-upper-stairs','post-upper-battle'],['post-upper-battle','post-orange-boss'],
-        ['anchor','post-lower-stairs'],['post-lower-stairs','post-lower-battle-1'],['post-lower-battle-1','post-lower-transition'],['post-lower-transition','post-lower-battle-2']
-      ]
-    }
-  ];
+  const DUNGEON_MAP_BRANCHES=dungeonData.mapBranches;
 
-  function getDungeonMapModel(){
-    const nodes=rooms.map((room,index)=>({
-      id:room.mapId||'room-'+index,index,
-      kind:room.kind==='tunnel'?'tunnel':room.kind==='fountain'?'fountain':room.kind==='branchHub'?'junction':room.kind==='branchSpellReward'?'reward':room.enemies?.includes('boss')?'boss':'room',
-      x:room.mapPosition?.x??index,y:room.mapPosition?.y??0,
-      discovered:!!game.mapDiscovered[index],
-      current:game.secretPhase==='main'&&index===game.roomIndex&&!(index===branchHubIndex&&['upperStairs','upperBattle','orangeBoss','lowerStairs','lowerBattle1','lowerTransition','lowerBattle2'].includes(game.branchPhase)),
-      room
-    }));
-    const edges=[];
-    // The default horizontal route only connects neighbouring rooms on the same map row.
-    for(let i=0;i<rooms.length-1;i++){
-      const a=rooms[i],b=rooms[i+1];
-      const ay=a.mapPosition?.y??0,by=b.mapPosition?.y??0;
-      if(a.mapRoute!=='branch'&&b.mapRoute!=='branch'&&ay===by)edges.push({from:nodes[i].id,to:nodes[i+1].id,type:'main'});
-    }
-    // Extra rooms can declare mapConnections with room ids or numeric room indices.
-    rooms.forEach((room,index)=>{
-      if(!Array.isArray(room.mapConnections))return;
-      for(const target of room.mapConnections){
-        const targetId=typeof target==='number'?(nodes[target]?.id||'room-'+target):target;
-        edges.push({from:nodes[index].id,to:targetId,type:'branch'});
-      }
-    });
-    for(const branch of DUNGEON_MAP_BRANCHES){
-      const anchorIndex=rooms.findIndex(room=>room.name===branch.anchorRoomName);
-      if(anchorIndex<0)continue;
-      const anchor=nodes[anchorIndex];
-      const branchNodes={};
-      for(const item of branch.nodes){
-        const source=item.source||'secret';
-        const discovered=source==='branch'?!!game.branchMapDiscovered[item.key]:!!game.secretMapDiscovered[item.key];
-        const current=source==='branch'?game.branchPhase===item.phase:game.secretPhase===item.phase;
-        const node={id:item.id,kind:item.kind,x:anchor.x+item.dx,y:anchor.y+item.dy,discovered,current};
-        nodes.push(node);branchNodes[item.id]=node;
-      }
-      for(const link of branch.links){
-        const from=link[0]==='anchor'?anchor.id:link[0];
-        edges.push({from,to:link[1],type:'branch'});
-      }
-    }
-    return {nodes,edges};
-  }
   function mapNoise(x,y){const n=Math.sin(x*127.1+y*311.7+19.19)*43758.5453;return n-Math.floor(n);}
   function drawParchmentMapBase(){
     ctx.fillStyle='#493522';ctx.fillRect(0,0,W,H);
