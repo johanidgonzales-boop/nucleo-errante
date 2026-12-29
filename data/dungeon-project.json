@@ -1167,6 +1167,14 @@
       "to": "lower-battle-2",
       "toPort": "north",
       "kind": "door"
+    },
+    {
+      "id": "main-final-hub",
+      "from": "santuario-gemelo",
+      "fromPort": "east",
+      "to": "junta-de-raices",
+      "toPort": "west",
+      "kind": "door"
     }
   ],
   "specialRules": {
