@@ -698,6 +698,24 @@
         "acid",
         "lava",
         "acid"
+      ],
+      "waves": 2,
+      "waveSets": [
+        [
+          "lava",
+          "acid",
+          "lava",
+          "acid"
+        ],
+        [
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava"
+        ]
       ]
     },
     {
