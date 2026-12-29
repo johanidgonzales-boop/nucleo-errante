@@ -1297,7 +1297,7 @@ window.NUCLEO_DUNGEON_RUNTIME = {
         "lava",
         "acid"
       ],
-      "waves": 1,
+      "waves": 2,
       "color": "#1a2935",
       "mapPosition": {
         "x": 2,
@@ -1311,6 +1311,23 @@ window.NUCLEO_DUNGEON_RUNTIME = {
         "w": 960,
         "h": 540
       },
+      "waveSets": [
+        [
+          "lava",
+          "acid",
+          "lava",
+          "acid"
+        ],
+        [
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava"
+        ]
+      ],
       "props": [],
       "tiles": [],
       "enemyPlacements": []
