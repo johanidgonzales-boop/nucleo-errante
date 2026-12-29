@@ -884,10 +884,10 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       if(!bossType||!['charge','orange_charge'].includes(e.mode)){e.x+=e.vx*dt;e.y+=e.vy*dt;}
       let ymin=95,ymax=H-95;
       if(game.secretPhase==='combat'){ymin=-1035;ymax=-585;}
-      else if(game.branchPhase==='upperBattle'){ymin=-1035;ymax=-585;}
-      else if(game.branchPhase==='orangeBoss'){ymin=-1575;ymax=-1125;}
-      else if(game.branchPhase==='lowerBattle1'){ymin=1125;ymax=1575;}
-      else if(game.branchPhase==='lowerBattle2'){ymin=2205;ymax=2655;}
+      else if(game.branchPhase==='upperBattle'){ymin=branchRoomY('upperBattle')+20;ymax=branchRoomY('upperBattle')+530;}
+      else if(game.branchPhase==='orangeBoss'){ymin=branchRoomY('orangeBoss')+20;ymax=branchRoomY('orangeBoss')+530;}
+      else if(game.branchPhase==='lowerBattle1'){ymin=branchRoomY('lowerBattle1')+20;ymax=branchRoomY('lowerBattle1')+530;}
+      else if(game.branchPhase==='lowerBattle2'){ymin=branchRoomY('lowerBattle2')+20;ymax=branchRoomY('lowerBattle2')+530;}
       e.y=clamp(e.y,ymin,ymax);
       if(['upperBattle','orangeBoss','lowerBattle1','lowerBattle2'].includes(game.branchPhase)){
         e.x=clamp(e.x,rooms[branchHubIndex].start+46,rooms[branchHubIndex].start+914);
@@ -899,10 +899,10 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(['upperBattle','lowerBattle1','lowerBattle2'].includes(game.branchPhase)){
       const phase=game.branchPhase;
       if(game.enemies.length===0&&game.branchWaveDelay<=0&&!game.branchFlags[phase]&&game.state==='playing'){
-        const maxWave=phase==='lowerBattle1'?3:2;
+        const maxWave=(dungeonData.branchWaveSets[phase]||[]).length;
         if(game.branchWaveIndex<maxWave){
           game.branchWaveIndex++;game.branchWaveDelay=1.35;game.enemyShots=[];game.hazards=[];
-          const centerY=phase==='upperBattle'?-810:phase==='lowerBattle1'?1350:2430;
+          const centerY=branchRoomY(phase)+270;
           addText(rooms[branchHubIndex].start+480,centerY-220,'OLEADA '+game.branchWaveIndex+'/'+maxWave,'#9feeff',18);
         }else{
           game.branchFlags[phase]=true;game.enemyShots=[];game.hazards=[];game.branchMapDiscovered[phase]=true;
@@ -991,7 +991,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     const verticalBranch=['upperStairs','upperBattle','orangeBoss','lowerStairs','lowerBattle1','lowerTransition','lowerBattle2'];
     if(verticalBranch.includes(game.branchPhase)){
       game.cameraX=hubStart;game.cameraTargetX=hubStart;
-      game.cameraTargetY=clamp(p.y-H*.5,-1890,2430);
+      game.cameraTargetY=clamp(p.y-H*.5,dungeonData.branchRoomPositions.orangeBoss-H*.5,dungeonData.branchRoomPositions.lowerBattle2+540-H*.5);
       game.cameraY=lerp(game.cameraY,game.cameraTargetY,Math.min(1,dt*5));return;
     }
     if(game.branchPhase==='hub'){
@@ -1449,15 +1449,15 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   }
   function drawBranchArea(){
     if(game.branchMapDiscovered.upperStairs||game.branchMapDiscovered.upperBattle||game.branchMapDiscovered.orangeBoss){
-      drawBranchStairwell(-540,51,game.branchPhase==='upperStairs'||game.branchFlags.upperBattle,true);
-      if(game.branchMapDiscovered.upperBattle)drawBranchCombatChamber(-1080,52,game.branchPhase==='upperStairs'||game.branchFlags.upperBattle,game.branchFlags.upperBattle,'#2e3342');
-      if(game.branchMapDiscovered.orangeBoss)drawBranchCombatChamber(-1620,53,false,game.branchPhase==='upperBattle'||game.branchFlags.orangeBoss,'#3a302a');
+      drawBranchStairwell(dungeonData.branchRoomPositions.upperStairs,51,game.branchPhase==='upperStairs'||game.branchFlags.upperBattle,true);
+      if(game.branchMapDiscovered.upperBattle)drawBranchCombatChamber(dungeonData.branchRoomPositions.upperBattle,52,game.branchPhase==='upperStairs'||game.branchFlags.upperBattle,game.branchFlags.upperBattle,'#2e3342');
+      if(game.branchMapDiscovered.orangeBoss)drawBranchCombatChamber(dungeonData.branchRoomPositions.orangeBoss,53,false,game.branchPhase==='upperBattle'||game.branchFlags.orangeBoss,'#3a302a');
     }
     if(game.branchMapDiscovered.lowerStairs||game.branchMapDiscovered.lowerBattle1||game.branchMapDiscovered.lowerTransition||game.branchMapDiscovered.lowerBattle2){
-      drawBranchStairwell(540,61,true,game.branchPhase==='lowerStairs'||game.branchFlags.lowerBattle1);
-      if(game.branchMapDiscovered.lowerBattle1)drawBranchCombatChamber(1080,62,game.branchPhase==='lowerStairs'||game.branchFlags.lowerBattle1,game.branchPhase==='lowerTransition'||game.branchFlags.lowerBattle1,'#3a3029');
+      drawBranchStairwell(dungeonData.branchRoomPositions.lowerStairs,61,true,game.branchPhase==='lowerStairs'||game.branchFlags.lowerBattle1);
+      if(game.branchMapDiscovered.lowerBattle1)drawBranchCombatChamber(dungeonData.branchRoomPositions.lowerBattle1,62,game.branchPhase==='lowerStairs'||game.branchFlags.lowerBattle1,game.branchPhase==='lowerTransition'||game.branchFlags.lowerBattle1,'#3a3029');
       if(game.branchMapDiscovered.lowerTransition){
-        const x=rooms[branchHubIndex].start-game.cameraX;ctx.save();ctx.translate(x,1620);
+        const x=rooms[branchHubIndex].start-game.cameraX;ctx.save();ctx.translate(x,dungeonData.branchRoomPositions.lowerTransition);
         ctx.fillStyle='#101923';ctx.fillRect(0,0,960,540);drawBrickLayer(0,0,960,540,63,.82);
         ctx.fillStyle='#243944';ctx.fillRect(370,0,220,540);
         for(let y=16;y<530;y+=40){ctx.fillStyle='#4b626d';ctx.fillRect(370,y,220,8);ctx.fillStyle='#1b2a33';ctx.fillRect(370,y+8,220,8);}
@@ -1465,7 +1465,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
         drawCornerRoots(25,516,1,-1,66,.7);drawCornerRoots(935,516,-1,-1,67,.7);
         drawHorizontalPortal(480,2,true);drawHorizontalPortal(480,538,true);ctx.restore();
       }
-      if(game.branchMapDiscovered.lowerBattle2)drawBranchCombatChamber(2160,68,game.branchPhase==='lowerTransition'||game.branchFlags.lowerBattle2,false,'#392c2b');
+      if(game.branchMapDiscovered.lowerBattle2)drawBranchCombatChamber(dungeonData.branchRoomPositions.lowerBattle2,68,game.branchPhase==='lowerTransition'||game.branchFlags.lowerBattle2,false,'#392c2b');
     }
   }
 
