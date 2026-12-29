@@ -410,12 +410,12 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     game.mapDiscovered[rooms.length]=true;
     addText(game.player.x,-1540,'UNA RECOMPENSA TE ESPERA','#9feeff',16);
   }
-  function collectMantoReward(){
+  function collectMantoReward(worldX,worldY){
     if(game.secretRewardClaimed)return;
     game.secretRewardClaimed=true;
     if(!game.spellsUnlocked.includes('manto'))game.spellsUnlocked.push('manto');
-    addText(game.player.x,-1430,'MANTO DE PROTECCIÓN OBTENIDO','#8cefff',17);
-    burst(game.player.x,-1370,'#8cefff',28,170);
+    addText(worldX??game.player.x,(worldY??game.player.y)-70,'MANTO DE PROTECCIÓN OBTENIDO','#8cefff',17);
+    burst(worldX??game.player.x,worldY??game.player.y,'#8cefff',28,170);
   }
   function branchSpawnPoint(index,centerY){
     const spots=[[250,-145],[430,-175],[625,-130],[790,-165],[320,145],[555,165],[760,135],[480,0],[170,0],[830,0],[400,90],[680,-80]];
@@ -503,8 +503,11 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(game.state==='levelup'){closeLevelUp();return;}
     if(game.state!=='playing'||!p||p.shotCd>0)return;
     if(game.roomIndex===elderRoomIndex&&game.secretPhase==='main'&&dist(p.x,p.y,game.elderX,game.elderY)<142){interactWithElder();return;}
-    if(game.secretPhase==='reward'&&!game.secretRewardClaimed&&dist(p.x,p.y,game.roomsSecretX||rooms[lavaRoomIndex].start+480,-1350)<104){collectMantoReward();p.shotCd=.25;return;}
-    if(game.branchPhase==='frontReward'&&!game.explosionRewardClaimed&&dist(p.x,p.y,rooms[branchRewardIndex].start+480,270)<130){collectExplosionReward();p.shotCd=.25;return;}
+    const mantoPedestal=roomPropPosition(dungeonData.secretRooms?.reward,'spellPedestal');
+    const mantoWorldX=rooms[lavaRoomIndex].start+mantoPedestal.x,mantoWorldY=dungeonData.secretRoomPositions.reward+mantoPedestal.y;
+    if(game.secretPhase==='reward'&&!game.secretRewardClaimed&&dist(p.x,p.y,mantoWorldX,mantoWorldY)<104){collectMantoReward(mantoWorldX,mantoWorldY);p.shotCd=.25;return;}
+    const explosionPedestal=roomPropPosition(dungeonData.frontRewardRoom,'spellPedestal');
+    if(game.branchPhase==='frontReward'&&!game.explosionRewardClaimed&&dist(p.x,p.y,rooms[branchRewardIndex].start+explosionPedestal.x,explosionPedestal.y)<130){collectExplosionReward();p.shotCd=.25;return;}
     if(game.secretPhase==='main'&&game.roomIndex===lavaRoomIndex&&Math.abs(p.x-(rooms[lavaRoomIndex].start+480))<112&&p.y<86&&!game.hiddenDoorOpen){
       p.shotCd=.25;game.hiddenDoorHits=Math.min(7,game.hiddenDoorHits+1);
       burst(rooms[lavaRoomIndex].start+480,40,'#b5d8e6',6,60);
@@ -1187,6 +1190,11 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     }
   }
 
+  function roomPropPosition(room,type,fallback={x:480,y:270}){
+    const prop=(room?.props||[]).find(item=>item.type===type);
+    return prop&&prop.position?prop.position:fallback;
+  }
+
   function drawRoom(room, idx) {
     const sx = room.start - game.cameraX;
     if (sx > W || sx + 960 < 0) return;
@@ -1215,16 +1223,18 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       drawCrystal(480,270,24,'#79c9d8',.25);drawEditableRoomDetails(dungeonData.branchHubRoom);ctx.restore();return;
     }
     if(room.kind==='branchSpellReward'){
+      const pedestal=roomPropPosition(dungeonData.frontRewardRoom,'spellPedestal');
+      const px=pedestal.x,py=pedestal.y;
       ctx.fillStyle='#302b2b';ctx.fillRect(0,0,960,H);drawBrickLayer(36,48,888,394,idx+27,.76);
       ctx.fillStyle='#19252c';ctx.fillRect(36,H-145,900,98);
       drawCornerRoots(28,30,1,1,idx,.9);drawCornerRoots(932,30,-1,1,idx+1,.9);
       drawDoor(0,H*.5,true,true);
-      if(game.branchPhase==='frontReward'&&!game.explosionRewardClaimed&&dist(game.player.x,game.player.y,room.start+480,270)<145)drawPixelText('ATACA PARA RECOGER EXPLOSIÓN',480,420,12,'#ffe0ad',400,'center');
-      drawEditableRoomDetails(dungeonData.frontRewardRoom);ctx.fillStyle='#101b25';ctx.fillRect(355,160,250,210);ctx.strokeStyle='#d18b4c';ctx.lineWidth=5;ctx.strokeRect(357,162,246,206);
-      ctx.fillStyle='#543d36';ctx.fillRect(395,218,170,120);ctx.fillStyle='#9c653f';ctx.fillRect(414,240,132,78);
-      if(!game.explosionRewardClaimed){drawCrystal(480,270,42,'#ff9a4a',.95);drawPixelText('EXPLOSIÓN',480,340,13,'#ffe2ad',180,'center');}
-      else{drawCrystal(480,270,28,'#9b734b',.35);drawPixelText('HECHIZO OBTENIDO',480,340,12,'#d6b88e',220,'center');}
-      ctx.restore();return;
+      if(game.branchPhase==='frontReward'&&!game.explosionRewardClaimed&&dist(game.player.x,game.player.y,room.start+px,py)<145)drawPixelText('ATACA PARA RECOGER EXPLOSIÓN',px,py+150,12,'#ffe0ad',400,'center');
+      ctx.fillStyle='#101b25';ctx.fillRect(px-125,py-110,250,210);ctx.strokeStyle='#d18b4c';ctx.lineWidth=5;ctx.strokeRect(px-123,py-108,246,206);
+      ctx.fillStyle='#543d36';ctx.fillRect(px-85,py-52,170,120);ctx.fillStyle='#9c653f';ctx.fillRect(px-66,py-30,132,78);
+      if(!game.explosionRewardClaimed){drawCrystal(px,py,42,'#ff9a4a',.95);drawPixelText('EXPLOSIÓN',px,py+70,13,'#ffe2ad',180,'center');}
+      else{drawCrystal(px,py,28,'#9b734b',.35);drawPixelText('HECHIZO OBTENIDO',px,py+70,12,'#d6b88e',220,'center');}
+      drawEditableRoomDetails(dungeonData.frontRewardRoom);ctx.restore();return;
     }
     ctx.fillStyle=room.color;ctx.fillRect(0,0,960,H);drawEditableRoomDetails(room);
     // Brick walls form the chamber backdrop; stone remains visible in the lower floor.
