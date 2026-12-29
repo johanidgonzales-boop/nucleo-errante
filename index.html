@@ -273,7 +273,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     branchPhase:'none',branchWaveIndex:1,branchWaveDelay:0,branchFlags:{upperBattle:false,orangeBoss:false,lowerBattle1:false,lowerBattle2:false},
     branchMapDiscovered:{upperStairs:false,upperBattle:false,orangeBoss:false,lowerStairs:false,lowerBattle1:false,lowerTransition:false,lowerBattle2:false},
     explosionRewardClaimed:false,demoNoticeShown:false,elderChatDeepRootsDone:false,elderChatWhyDone:false,elderChatSpellHintDone:false,
-    spellsUnlocked:[],spellSlots:[null,null],spellMenuStage:'available',spellMenuSelected:0,saveMenuSelected:0
+    spellsUnlocked:[],spellSlots:[null,null],collectedRoomRewards:{},spellMenuStage:'available',spellMenuSelected:0,saveMenuSelected:0
   };
 
   function makePlayer() {
@@ -318,7 +318,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     game.branchMapDiscovered={upperStairs:false,upperBattle:false,orangeBoss:false,lowerStairs:false,lowerBattle1:false,lowerTransition:false,lowerBattle2:false};
     game.explosionRewardClaimed=false;game.demoNoticeShown=false;
     game.elderChatDeepRootsDone=false;game.elderChatWhyDone=false;game.elderChatSpellHintDone=false;
-    game.spellsUnlocked=[];game.spellSlots=[null,null];game.activeSaveSlot=slotIndex;game.levelUpEvent=null;game.elderMet=false;game.titlePage='home';
+    game.spellsUnlocked=[];game.spellSlots=[null,null];game.collectedRoomRewards={};game.activeSaveSlot=slotIndex;game.levelUpEvent=null;game.elderMet=false;game.titlePage='home';
     enterRoom(0);canvas.focus();
   }
 
@@ -499,12 +499,36 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     }
   }
 
+  function tryCollectEditableSpellReward(){
+    const active=activeEditableRoom();if(!active||!active.room)return false;
+    const props=active.room.props||[];
+    for(let i=0;i<props.length;i++){
+      const prop=props[i];if(prop.type!=='spellPedestal'||!prop.spellId)continue;
+      const rewardKey=active.room.id+':'+(prop.id||i);
+      if(game.collectedRoomRewards[rewardKey])continue;
+      const local=prop.position||{x:480,y:270};
+      const worldX=active.x+local.x,worldY=(active.y||0)+local.y;
+      if(dist(game.player.x,game.player.y,worldX,worldY)<130){
+        const spellId=prop.spellId;
+        if(!game.spellsUnlocked.includes(spellId))game.spellsUnlocked.push(spellId);
+        game.collectedRoomRewards[rewardKey]=true;
+        if(spellId==='manto')game.secretRewardClaimed=true;
+        if(spellId==='explosion')game.explosionRewardClaimed=true;
+        addText(worldX,worldY-56,spellId==='manto'?'MANTO DE PROTECCIÓN OBTENIDO':spellId==='explosion'?'EXPLOSIÓN OBTENIDA':(spellId.toUpperCase()+' OBTENIDO'),'#a5efff',16);
+        burst(worldX,worldY,spellId==='explosion'?'#ff9a4a':'#8cefff',24,160);
+        return true;
+      }
+    }
+    return false;
+  }
+
   function firePlayerShot() {
     const p=game.player;
     if(game.state==='dialogue'){confirmVisualNovel();return;}
     if(game.state==='levelup'){closeLevelUp();return;}
     if(game.state!=='playing'||!p||p.shotCd>0)return;
     if(game.roomIndex===elderRoomIndex&&game.secretPhase==='main'&&dist(p.x,p.y,game.elderX,game.elderY)<142){interactWithElder();return;}
+    if(tryCollectEditableSpellReward()){p.shotCd=.25;return;}
     const mantoPedestal=roomPropPosition(dungeonData.secretRooms?.reward,'spellPedestal');
     const mantoWorldX=rooms[lavaRoomIndex].start+mantoPedestal.x,mantoWorldY=dungeonData.secretRoomPositions.reward+mantoPedestal.y;
     if(game.secretPhase==='reward'&&!game.secretRewardClaimed&&dist(p.x,p.y,mantoWorldX,mantoWorldY)<104){collectMantoReward(mantoWorldX,mantoWorldY);p.shotCd=.25;return;}
@@ -1770,7 +1794,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       elderChatDeepRootsDone:game.elderChatDeepRootsDone,elderChatWhyDone:game.elderChatWhyDone,elderChatSpellHintDone:game.elderChatSpellHintDone,
       kills:game.kills,bossDefeated:game.bossDefeated,elderMet:game.elderMet,
       hiddenDoorHits:game.hiddenDoorHits,hiddenDoorOpen:game.hiddenDoorOpen,secretBattleCleared:game.secretBattleCleared,
-      secretRewardClaimed:game.secretRewardClaimed,spellsUnlocked:game.spellsUnlocked.slice(),spellSlots:game.spellSlots.slice()};
+      secretRewardClaimed:game.secretRewardClaimed,spellsUnlocked:game.spellsUnlocked.slice(),spellSlots:game.spellSlots.slice(),collectedRoomRewards:{...game.collectedRoomRewards}};
   }
   function saveGameToSlot(slot){
     if(game.roomIndex!==elderRoomIndex||game.state!=='dialogue')return false;
@@ -1790,7 +1814,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     game.branchPhase='none';game.branchWaveIndex=1;game.branchWaveDelay=0;
     game.elderChatDeepRootsDone=!!data.elderChatDeepRootsDone;game.elderChatWhyDone=!!data.elderChatWhyDone;game.elderChatSpellHintDone=!!data.elderChatSpellHintDone;
     game.secretMapDiscovered={stairs:!!(data.secretMapDiscovered?.stairs||data.secretBattleCleared||data.secretRewardClaimed),combat:!!(data.secretMapDiscovered?.combat||data.secretBattleCleared||data.secretRewardClaimed),reward:!!(data.secretMapDiscovered?.reward||data.secretRewardClaimed)};
-    game.spellsUnlocked=Array.isArray(data.spellsUnlocked)?data.spellsUnlocked.slice():[];
+    game.spellsUnlocked=Array.isArray(data.spellsUnlocked)?data.spellsUnlocked.slice():[];game.collectedRoomRewards={...(data.collectedRoomRewards||{})};
     game.spellSlots=Array.isArray(data.spellSlots)?data.spellSlots.slice(0,2):[null,null];
     if(game.spellSlots[0]&&game.spellSlots[0]===game.spellSlots[1])game.spellSlots[1]=null;
     game.activeSaveSlot=slot;game.selectedSlot=slot;game.titlePage='home';game.dialogue=null;game.levelUpEvent=null;game.enemies=[];game.shots=[];game.enemyShots=[];game.hazards=[];game.particles=[];game.texts=[];
