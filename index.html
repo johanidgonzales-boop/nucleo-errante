@@ -1174,8 +1174,11 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
         ctx.fillStyle='#273e51';ctx.fillRect(x-48,y-25,96,50);ctx.strokeStyle='#73cde7';ctx.lineWidth=4;ctx.strokeRect(x-46,y-23,92,46);
         ctx.fillStyle='#2489b4';ctx.fillRect(x-37,y-14,74,28);ctx.fillStyle='#8beaff';ctx.fillRect(x-21,y-6,42,12);ctx.fillStyle='#d5fbff';ctx.fillRect(x-4,y-14,8,28);
       }else if(item.type==='spellPedestal'){
-        if(room.kind==='branchSpellReward')continue;
-        ctx.fillStyle='#352b2b';ctx.fillRect(x-23,y-8,46,25);ctx.fillStyle='#a27b50';ctx.fillRect(x-18,y-15,36,12);ctx.fillStyle='#d0ac76';ctx.fillRect(x-12,y-21,24,7);drawCrystal(x,y-31,13,'#ff9e52',.8);
+        if(room.kind==='branchSpellReward'||room.id==='secret-manto-reward')continue;
+        const crystalColor=item.spellId==='manto'?'#8cefff':item.spellId==='explosion'?'#ff9e52':'#c6b1f5';
+        ctx.fillStyle='#352b2b';ctx.fillRect(x-23,y-8,46,25);ctx.fillStyle='#a27b50';ctx.fillRect(x-18,y-15,36,12);ctx.fillStyle='#d0ac76';ctx.fillRect(x-12,y-21,24,7);drawCrystal(x,y-31,13,crystalColor,.8);
+        const active=activeEditableRoom(),rewardKey=room.id+':'+(item.id||i);
+        if(active&&active.room.id===room.id&&!game.collectedRoomRewards[rewardKey]&&dist(game.player.x,game.player.y,active.x+x,(active.y||0)+y)<130)drawPixelText('ATACA PARA RECOGER',x,y+48,10,'#dffaff',180,'center');
       }else if(item.type==='door'||item.type==='stairs'){
         if(item.type==='door')drawDoor(x,y,true,false);else drawHorizontalPortal(x,y,true);
       }else if(item.type==='rootColumn'){
