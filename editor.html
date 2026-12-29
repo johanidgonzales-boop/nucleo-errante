@@ -258,14 +258,34 @@ function renderAll(){
  updateHistoryButtons();
 }
 function setTool(t){tool=t;document.querySelectorAll('[data-tool]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-tool')===tool);});}
+function rebuildMainRouteConnections(){
+ var rt=project.runtime=project.runtime||{},ids=rt.mainRouteRoomIds||[],set=new Set(ids),hubId=rt.branchHubRoomId;
+ project.connections=project.connections.filter(function(c){
+  var routeEdge=set.has(c.from)&&(set.has(c.to)||c.to===hubId)&&c.fromPort==='east'&&c.toPort==='west';
+  return !routeEdge;
+ });
+ for(var i=0;i<ids.length-1;i++){
+  project.connections.push({id:'main-route-'+(i+1),from:ids[i],fromPort:'east',to:ids[i+1],toPort:'west',kind:'door'});
+ }
+ if(ids.length&&hubId){
+  project.connections.push({id:'main-route-hub',from:ids[ids.length-1],fromPort:'east',to:hubId,toPort:'west',kind:'door'});
+ }
+}
 function addRoom(kind){
- var maxX=Math.max.apply(null,project.rooms.map(function(r){return r.map.x;}));
- var maxY=Math.max.apply(null,project.rooms.map(function(r){return r.map.y;}));
+ var rt=project.runtime=project.runtime||{},mainIds=rt.mainRouteRoomIds=rt.mainRouteRoomIds||[];
+ var selectedIndex=mainIds.indexOf(selectedRoomId),insertAt=selectedIndex>=0?selectedIndex+1:mainIds.length;
+ var nextId=mainIds[insertAt]||rt.branchHubRoomId;
+ var nextRoom=project.rooms.find(function(x){return x.id===nextId;});
+ var insertX=nextRoom?nextRoom.map.x:Math.max.apply(null,project.rooms.map(function(r){return r.map.x;}))+1;
  var id='sala-'+Date.now().toString(36),name=kind==='transition'?'NUEVA TRANSICIÓN':kind==='reward'?'NUEVA RECOMPENSA':kind==='fountain'?'NUEVA FUENTE':kind==='junction'?'NUEVO CRUCE':kind==='boss'?'NUEVA SALA DE JEFE':'NUEVA SALA';
- var r={id:id,name:name,subtitle:'',kind:kind,map:{x:maxX+1,y:0},world:{x:(maxX+1)*960,y:0},size:{w:960,h:540},background:'#263943',waves:kind==='combat'?2:1,enemyRoster:[],enemyPlacements:[],props:[],tiles:[]};
- if(kind==='transition')r.transition='horizontalTunnel';
+ project.rooms.forEach(function(room){
+  if(room.map.x>=insertX){room.map.x++;room.world.x=room.map.x*project.settings.roomWidth;}
+ });
+ var r={id:id,name:name,subtitle:'',kind:kind,map:{x:insertX,y:0},world:{x:insertX*project.settings.roomWidth,y:0},size:{w:project.settings.roomWidth,h:project.settings.roomHeight},background:'#263943',waves:kind==='combat'?2:1,enemyRoster:[],enemyPlacements:[],props:[],tiles:[]};
+ if(kind==='transition'){r.transition='horizontalTunnel';}
  if(kind==='fountain')r.props.push({id:'fuente-'+id,type:'fountain',position:{x:480,y:270}});
- project.rooms.push(r);selectedRoomId=id;markChanged();view='room';renderAll();
+ project.rooms.push(r);mainIds.splice(insertAt,0,id);rebuildMainRouteConnections();
+ selectedRoomId=id;markChanged();view='room';renderAll();
 }
 function connectRooms(){
  var r=currentRoom(),target=$('connectTarget').value;if(!r||!target)return;
@@ -414,7 +434,28 @@ function initEvents(){
  $('roomCanvas').addEventListener('pointerdown',function(e){if(tool==='select'){var rect=roomCanvas.getBoundingClientRect(),x=(e.clientX-rect.left)*960/rect.width,y=(e.clientY-rect.top)*540/rect.height;selectedItem={x:x,y:y};$('itemInspector').hidden=false;$('roomInspector').hidden=true;$('emptyInspector').hidden=true;$('itemDescription').textContent='Posición seleccionada: '+Math.round(x)+', '+Math.round(y);renderAll();}else addAtRoomPoint(e);});
  $('saveBtn').onclick=function(){saveLocal(true);};$('exportBtn').onclick=saveExport;$('runtimeBtn').onclick=exportRuntime;$('importBtn').onclick=function(){$('importFile').click();};$('importFile').onchange=function(e){if(e.target.files[0])importFile(e.target.files[0]);e.target.value='';};$('resetBtn').onclick=resetProject;
  $('undoBtn').onclick=undo;$('redoBtn').onclick=redo;$('applyRoomBtn').onclick=applyRoom;$('addRosterBtn').onclick=addRosterEnemy;$('addConnectionBtn').onclick=connectRooms;
- $('deleteRoomBtn').onclick=function(){var r=currentRoom();if(!r)return;if(!confirm('¿Eliminar '+r.name+'?'))return;project.rooms=project.rooms.filter(function(x){return x.id!==r.id;});project.connections=project.connections.filter(function(c){return c.from!==r.id&&c.to!==r.id;});selectedRoomId=null;markChanged();};
+ $('deleteRoomBtn').onclick=function(){
+  var r=currentRoom(),rt=project.runtime=project.runtime||{};if(!r)return;
+  if(r.id===rt.branchHubRoomId||r.id===rt.frontRewardRoomId||Object.values(rt.branchRoomIds||{}).includes(r.id)||Object.values(rt.secretRoomIds||{}).includes(r.id)||((rt.mapBranches||[]).some(function(b){return b.anchorRoomId===r.id;}))){
+   status('Esta sala forma parte de una conexión especial del motor. Desconéctala o reasigna esa rama antes de eliminarla.');return;
+  }
+  if(!confirm('¿Eliminar '+r.name+'?'))return;
+  var route=rt.mainRouteRoomIds||[],routeIndex=route.indexOf(r.id),removedX=r.map.x;
+  project.rooms=project.rooms.filter(function(x){return x.id!==r.id;});
+  project.connections=project.connections.filter(function(c){return c.from!==r.id&&c.to!==r.id;});
+  if(routeIndex>=0){
+   route.splice(routeIndex,1);
+   project.rooms.forEach(function(room){if(room.map.x>removedX){room.map.x--;room.world.x=room.map.x*project.settings.roomWidth;}});
+   rebuildMainRouteConnections();
+  }
+  (rt.mapBranches||[]).forEach(function(branch){
+   var removedNodes=(branch.nodes||[]).filter(function(n){return n.roomId===r.id;}).map(function(n){return n.id;});
+   branch.nodes=(branch.nodes||[]).filter(function(n){return n.roomId!==r.id;});
+   branch.links=(branch.links||[]).filter(function(link){return !removedNodes.includes(link[0])&&!removedNodes.includes(link[1]);});
+  });
+  rt.mapBranches=(rt.mapBranches||[]).filter(function(b){return b.anchorRoomId!==r.id&&b.nodes.length;});
+  selectedRoomId=null;markChanged();
+ };
  $('deleteItemBtn').onclick=function(){
   var r=currentRoom();if(!r||!selectedItem)return;
   var x=selectedItem.x,y=selectedItem.y,nearest={distance:Infinity,kind:null,index:-1};
