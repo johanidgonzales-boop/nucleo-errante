@@ -353,46 +353,48 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(index===0&&!fromRight)addText(room.start+470,125,'RASTROS DE UNA EXPEDICIÓN','#8fdce8',16);
   }
 
-    function spawnRoomWave(roomIndex,waveNumber){
-    const room=rooms[roomIndex];game.enemies=[];game.enemyShots=[];game.hazards=[];
-    if(room.kind==='fountain'||room.kind==='tunnel'){game.roomCleared[roomIndex]=true;return;}
-    const roster=(room.enemies||[]).slice();
-    const placements=Array.isArray(room.enemyPlacements)?room.enemyPlacements:[];
-    const isBossRoom=roster.some(type=>type==='boss'||type==='bossOrange')||placements.some(p=>p.type==='boss'||p.type==='bossOrange');
-    const counts={};roster.forEach(type=>counts[type]=(counts[type]||0)+1);
-    const placedCounts={};placements.forEach(p=>placedCounts[p.type]=(placedCounts[p.type]||0)+1);
-    const specs=placements.map(p=>({type:p.type,position:p.position||null}));
+    function spawnEnemySpecs(room,types,waveNumber,originX,originY){
+    const placements=waveNumber===1&&Array.isArray(room?.enemyPlacements)?room.enemyPlacements:[];
+    const placedCounts={},specs=[];
+    placements.forEach(p=>{const type=p.type;placedCounts[type]=(placedCounts[type]||0)+1;specs.push({type,position:p.position||null});});
+    const counts={};(types||[]).forEach(type=>counts[type]=(counts[type]||0)+1);
     Object.keys(counts).forEach(type=>{
       const missing=Math.max(0,counts[type]-(placedCounts[type]||0));
-      for(let i=0;i<missing;i++)specs.push({type:type,position:null});
+      for(let i=0;i<missing;i++)specs.push({type,position:null});
     });
     placements.forEach(p=>{if(!counts[p.type])specs.push({type:p.type,position:p.position||null});});
-    if(waveNumber>1&&!isBossRoom){
-      const speciesPool=[...new Set(roster.filter(type=>type!=='boss'&&type!=='bossOrange'))];
-      const extraCount=(waveNumber-1)*3;
-      for(let i=0;i<extraCount;i++)specs.push({type:speciesPool[Math.floor(Math.random()*speciesPool.length)]||'base',position:null});
-    }
-    const spawnSpots=[
-      [350,125],[500,125],[650,125],[800,125],
-      [350,270],[500,270],[650,270],[800,270],
-      [350,415],[500,415],[650,415],[800,415]
-    ];
-    for(let i=spawnSpots.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[spawnSpots[i],spawnSpots[j]]=[spawnSpots[j],spawnSpots[i]];}
+    const spots=[[350,125],[500,125],[650,125],[800,125],[350,270],[500,270],[650,270],[800,270],[350,415],[500,415],[650,415],[800,415]];
+    for(let i=spots.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[spots[i],spots[j]]=[spots[j],spots[i]];}
     specs.forEach((spec,i)=>{
-      const spot=spec.position?[spec.position.x,spec.position.y]:spawnSpots[i%spawnSpots.length];
-      const x=room.start+spot[0],y=spot[1];
+      const spot=spec.position?[spec.position.x,spec.position.y]:spots[i%spots.length];
+      const x=originX+spot[0],y=originY+spot[1];
       if(spec.type==='boss')game.enemies.push(makeBoss(x,y));
       else if(spec.type==='bossOrange')game.enemies.push(makeBossOrange(x,y));
       else game.enemies.push(makeEnemy(spec.type,x,y));
     });
+  }
+
+  function spawnRoomWave(roomIndex,waveNumber){
+    const room=rooms[roomIndex];game.enemies=[];game.enemyShots=[];game.hazards=[];
+    if(room.kind==='fountain'||room.kind==='tunnel'){game.roomCleared[roomIndex]=true;return;}
+    const configuredSets=Array.isArray(room.waveSets)&&room.waveSets.length?room.waveSets:null;
+    let types=configuredSets?(configuredSets[waveNumber-1]||[]):(room.enemies||[]).slice();
+    const isBossRoom=types.includes('boss')||types.includes('bossOrange');
+    if(!configuredSets&&waveNumber>1&&!isBossRoom){
+      const speciesPool=[...new Set((room.enemies||[]).filter(type=>type!=='boss'&&type!=='bossOrange'))];
+      const extraCount=(waveNumber-1)*3;
+      for(let i=0;i<extraCount;i++)types.push(speciesPool[Math.floor(Math.random()*speciesPool.length)]||'base');
+    }
+    spawnEnemySpecs(room,types,waveNumber,room.start,0);
     game.waveIndex=waveNumber;game.waveDelay=0;
   }
-  function spawnSecretWave(waveNumber){
+
+    function spawnSecretWave(waveNumber){
     game.enemies=[];game.enemyShots=[];game.hazards=[];
-    const types=['lava','acid','lava','acid'];
-    if(waveNumber===2){const pool=['lava','acid'];for(let i=0;i<3;i++)types.push(pool[Math.floor(Math.random()*pool.length)]);}
-    const spots=[[250,-875],[430,-920],[625,-820],[790,-900],[320,-690],[555,-675],[760,-710]];
-    types.forEach((type,i)=>{const [x,y]=spots[i];game.enemies.push(makeEnemy(type,rooms[lavaRoomIndex].start+x,y));});
+    const room=dungeonData.secretRooms?.combat;
+    let types=Array.isArray(room?.waveSets)&&room.waveSets.length?(room.waveSets[waveNumber-1]||[]):['lava','acid','lava','acid'];
+    if(!(room?.waveSets?.length)&&waveNumber===2){const pool=['lava','acid'];for(let i=0;i<3;i++)types.push(pool[Math.floor(Math.random()*pool.length)]);}
+    spawnEnemySpecs(room,types,waveNumber,rooms[lavaRoomIndex].start,dungeonData.secretRoomPositions.combat);
     game.secretWaveIndex=waveNumber;game.secretWaveDelay=0;
     addText(rooms[lavaRoomIndex].start+480,-1015,'OLEADA '+waveNumber+'/2','#9feeff',18);
   }
@@ -422,27 +424,17 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   function branchRoomY(phase){return dungeonData.branchRoomPositions[phase]||0;}
   function spawnBranchWave(phase,wave){
     game.enemies=[];game.enemyShots=[];game.hazards=[];
-    const sets=dungeonData.branchWaveSets[phase]||[];
-    const types=sets[wave-1]||[];
-    const centerY=branchRoomY(phase)+270;
-    let bossPlaced=0,mobIndex=0;
-    for(const type of types){
-      if(type==='boss'){const bx=rooms[branchHubIndex].start+(bossPlaced===0?680:760),by=centerY+(bossPlaced===0?-20:95);game.enemies.push(makeBoss(bx,by));bossPlaced++;}
-      else if(type==='bossOrange'){const [x,y]=branchSpawnPoint(mobIndex++,centerY);game.enemies.push(makeBossOrange(x,y));}
-      else{const [x,y]=branchSpawnPoint(mobIndex++,centerY);game.enemies.push(makeEnemy(type,x,y));}
-    }
+    const sets=dungeonData.branchWaveSets[phase]||[],types=sets[wave-1]||[];
+    const room=dungeonData.branchRooms?.[phase],centerY=branchRoomY(phase);
+    spawnEnemySpecs(room,types,wave,rooms[branchHubIndex].start,centerY);
     game.branchWaveIndex=wave;game.branchWaveDelay=0;
-    addText(rooms[branchHubIndex].start+480,centerY-220,'OLEADA '+wave+'/'+sets.length,'#9feeff',18);
+    addText(rooms[branchHubIndex].start+480,centerY+70,'OLEADA '+wave+'/'+sets.length,'#9feeff',18);
   }
   function spawnOrangeEncounter(){
     game.enemies=[];game.enemyShots=[];game.hazards=[];
-    const start=rooms[branchHubIndex].start,roomY=branchRoomY('orangeBoss')+270;
+    const start=rooms[branchHubIndex].start,room=dungeonData.branchRooms?.orangeBoss;
     const roster=dungeonData.orangeBossEncounter||[];
-    let mobIndex=0;
-    for(const type of roster){
-      if(type==='bossOrange')game.enemies.push(makeBossOrange(start+675,roomY));
-      else{const [x,y]=branchSpawnPoint(mobIndex++,roomY);game.enemies.push(makeEnemy(type,x,y));}
-    }
+    spawnEnemySpecs(room,roster,1,start,branchRoomY('orangeBoss'));
   }
 
   function enterBranchCombat(phase){
