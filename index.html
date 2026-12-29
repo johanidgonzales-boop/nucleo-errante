@@ -1538,6 +1538,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
   function drawWorld() {  function drawSecretArea(){
     if(!game.hiddenDoorOpen)return;
     const x=rooms[lavaRoomIndex].start+480;
+    const mantoPedestal=roomPropPosition(dungeonData.secretRooms?.reward,'spellPedestal'),mantoX=mantoPedestal.x,mantoY=mantoPedestal.y;
     // Vertical stair passage, with the hidden doorway at its lower end.
     ctx.save();ctx.translate(rooms[lavaRoomIndex].start-game.cameraX,0);
     ctx.fillStyle='#111c27';ctx.fillRect(350,-560,260,560);
@@ -1564,16 +1565,18 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     ctx.fillStyle='#1a3040';ctx.fillRect(0,0,960,46);ctx.fillRect(0,494,960,46);
     drawCornerRoots(28,34,1,1,11,.8);drawCornerRoots(932,34,-1,1,12,.8);
     drawHorizontalPortal(480,538,true);
+    ctx.save();ctx.translate(mantoX-480,mantoY-270);
     ctx.fillStyle='#07131e';ctx.fillRect(365,180,230,180);
     ctx.strokeStyle='#6edfec';ctx.lineWidth=5;ctx.strokeRect(367,182,226,176);
     ctx.fillStyle=game.secretRewardClaimed?'#355c68':'#204f66';ctx.fillRect(405,226,150,105);
     ctx.fillStyle='#bdf7ff';ctx.fillRect(470,208,20,24);ctx.fillStyle='#8cefff';ctx.fillRect(450,192,60,10);
     if(!game.secretRewardClaimed)drawCrystal(480,270,36,'#8cefff',.9);
-    else drawPixelText('MANTO OBTENIDO',480,310,15,'#a5f2ff',240,'center');
+    else drawPixelText('MANTO OBTENIDO',480,310,15,'#a5f2ff',240,'center');ctx.restore();
     drawEditableRoomDetails(dungeonData.secretRooms?.reward);ctx.restore();
     if(game.secretPhase==='reward'&&!game.secretRewardClaimed){
-      const d=dist(game.player.x,game.player.y,x,-1380);
-      if(d<130)drawPixelText('ATACA PARA RECOGER EL HECHIZO',480,-1190,13,'#d9faff',500,'center');
+      const targetX=x-480+mantoX,targetY=dungeonData.secretRoomPositions.reward+mantoY;
+      const d=dist(game.player.x,game.player.y,targetX,targetY);
+      if(d<130)drawPixelText('ATACA PARA RECOGER EL HECHIZO',mantoX,mantoY+80,13,'#d9faff',500,'center');
     }
   }
 
