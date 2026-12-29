@@ -362,7 +362,6 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
       const missing=Math.max(0,counts[type]-(placedCounts[type]||0));
       for(let i=0;i<missing;i++)specs.push({type,position:null});
     });
-    placements.forEach(p=>{if(!counts[p.type])specs.push({type:p.type,position:p.position||null});});
     const spots=[[350,125],[500,125],[650,125],[800,125],[350,270],[500,270],[650,270],[800,270],[350,415],[500,415],[650,415],[800,415]];
     for(let i=spots.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[spots[i],spots[j]]=[spots[j],spots[i]];}
     specs.forEach((spec,i)=>{
@@ -1134,6 +1133,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     for(const item of (room.props||[])){
       const p=item.position||{x:480,y:270},x=p.x,y=p.y;
       if(item.type==='spellPedestal'&&(room.kind==='branchSpellReward'||room.kind==='reward'))continue;
+      if(item.type==='npc')continue;
       if(item.type==='hiddenDoor'){
         if(game.hiddenDoorOpen){ctx.fillStyle='#6de7d9';ctx.fillRect(x-34,y-8,68,16);ctx.fillStyle='#a7fff1';ctx.fillRect(x-3,y-7,6,14);}
         continue;
