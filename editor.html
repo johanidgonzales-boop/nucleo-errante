@@ -338,7 +338,7 @@ function addAtRoomPoint(e){
  x=Math.max(0,Math.min(960-GRID,x));y=Math.max(0,Math.min(540-GRID,y));
  if(tool==='wall'){r.tiles=r.tiles||[];r.tiles.push({type:'wall',x:x,y:y,w:GRID,h:GRID});}
  else if(tool==='door'){r.props=r.props||[];r.props.push({type:'door',id:'door-'+Date.now(),position:{x:x+GRID/2,y:y+GRID/2}});}
- else if(tool==='enemy'){r.enemyPlacements=r.enemyPlacements||[];r.enemyPlacements.push({type:$('enemySelect').value,position:{x:x+GRID/2,y:y+GRID/2}});r.enemyRoster.push($('enemySelect').value);}
+ else if(tool==='enemy'){r.enemyPlacements=r.enemyPlacements||[];r.enemyRoster=r.enemyRoster||[];r.enemyPlacements.push({type:$('enemySelect').value,position:{x:x+GRID/2,y:y+GRID/2}});r.enemyRoster.push($('enemySelect').value);}
  else if(tool==='prop'){r.props=r.props||[];r.props.push({type:$('propSelect').value,id:'prop-'+Date.now(),position:{x:x+GRID/2,y:y+GRID/2}});}
  else if(tool==='erase'){
   var nearest={dist:999,kind:null,index:-1};
@@ -366,6 +366,7 @@ function moveMapRoom(e){
 function releaseMapRoom(){if(dragRoomId){var wasMain=(project.runtime?.mainRouteRoomIds||[]).includes(dragRoomId);dragRoomId=null;dragBounds=null;if(wasMain)normalizeMainRouteOrder();markChanged();}}
 function fillCatalogs(){
  var enemy=$('enemySelect'),roster=$('rosterEnemy'),prop=$('propSelect');
+ [enemy,roster,prop].forEach(function(sel){sel.innerHTML='';});
  project.enemyCatalog.forEach(function(x){[enemy,roster].forEach(function(sel){var o=document.createElement('option');o.value=x.id;o.textContent=x.label;sel.appendChild(o);});});
  project.objectCatalog.forEach(function(x){var o=document.createElement('option');o.value=x.id;o.textContent=x.label;prop.appendChild(o);});
 }
@@ -459,7 +460,7 @@ function exportRuntime(){
 function importFile(file){
  var reader=new FileReader();reader.onload=function(){
   try{var incoming=JSON.parse(reader.result);if(!incoming.rooms||!incoming.connections||!incoming.enemyCatalog)throw new Error('El archivo no contiene una mazmorra válida.');
-   project=incoming;selectedRoomId=project.rooms[0]?.id||null;history=[clone(project)];historyIndex=0;markNoHistory();status('Proyecto importado correctamente.');
+   project=incoming;selectedRoomId=project.rooms[0]?.id||null;history=[clone(project)];historyIndex=0;fillCatalogs();markNoHistory();status('Proyecto importado correctamente.');
   }catch(e){status('No se pudo importar: '+e.message);}
  };reader.readAsText(file);
 }
