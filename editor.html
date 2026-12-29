@@ -325,30 +325,61 @@ function saveExport(){
 function runtimeFromProject(){
  var byId={};project.rooms.forEach(function(r){byId[r.id]=r;});
  var rt=project.runtime||{},mainIds=rt.mainRouteRoomIds||[];
+ function mapPoint(r){return {x:r.map.x,y:r.map.y};}
+ function worldPoint(r){return {x:r.world.x,y:r.world.y};}
+ function roomRuntime(r){
+  return {id:r.id,name:r.name,subtitle:r.subtitle,kind:r.transition==='horizontalTunnel'?'tunnel':r.kind,
+   enemies:(r.enemyRoster||[]).slice(),waves:r.waves||1,color:r.background||'#203340',
+   mapPosition:mapPoint(r),worldPosition:worldPoint(r),size:{w:r.size.w,h:r.size.h},
+   waveSets:Array.isArray(r.waveSets)?clone(r.waveSets):undefined,
+   props:Array.isArray(r.props)?clone(r.props):[],tiles:Array.isArray(r.tiles)?clone(r.tiles):[],
+   enemyPlacements:Array.isArray(r.enemyPlacements)?clone(r.enemyPlacements):[]};
+ }
  var mainRouteRooms=mainIds.map(function(id){
   var r=byId[id];if(!r)throw new Error('Falta la habitación de ruta '+id);
-  return {id:r.id,name:r.name,subtitle:r.subtitle,kind:r.transition==='horizontalTunnel'?'tunnel':r.kind,enemies:(r.enemyRoster||[]).slice(),waves:r.waves||1,color:r.background||'#203340',mapPosition:{x:r.map.x,y:r.map.y}};
+  return roomRuntime(r);
  });
  var hub=byId[rt.branchHubRoomId],reward=byId[rt.frontRewardRoomId];
  if(!hub||!reward)throw new Error('Falta Junta de Raíces o Santuario del Estallido.');
- var branchRoomPositions={};
- Object.keys(rt.branchRoomIds||{}).forEach(function(key){var r=byId[rt.branchRoomIds[key]];if(!r)throw new Error('Falta la sala de rama '+key);branchRoomPositions[key]=r.world.y;});
- var secretRoomPositions={};
- Object.keys(rt.secretRoomIds||{}).forEach(function(key){var r=byId[rt.secretRoomIds[key]];if(!r)throw new Error('Falta la sala secreta '+key);secretRoomPositions[key]=r.world.y;});
- var branchWaveSets=Object.assign({},rt.branchWaveSets||{});
+ function positionsFromIds(idMap){
+  var out={};Object.keys(idMap||{}).forEach(function(key){
+   var r=byId[idMap[key]];if(!r)throw new Error('Falta la sala '+key+' ('+idMap[key]+')');
+   out[key]=r.world.y;
+  });return out;
+ }
+ var branchWaveSets=Object.assign({},clone(rt.branchWaveSets||{}));
  Object.keys(rt.branchRoomIds||{}).forEach(function(key){
   var r=byId[rt.branchRoomIds[key]];
-  if(r&&Array.isArray(r.waveSets)&&r.waveSets.length)branchWaveSets[key]=r.waveSets;
+  if(r&&Array.isArray(r.waveSets)&&r.waveSets.length)branchWaveSets[key]=clone(r.waveSets);
  });
  var orangeRoom=byId[(rt.branchRoomIds||{}).orangeBoss];
+ var mapBranches=(rt.mapBranches||[]).map(function(branch){
+  var anchor=byId[branch.anchorRoomId];
+  if(!anchor)throw new Error('No se encuentra el ancla del ramal '+branch.id);
+  var nodes=branch.nodes.map(function(node){
+   var room=node.roomId?byId[node.roomId]:null;
+   if(node.roomId&&!room)throw new Error('No se encuentra la sala '+node.roomId+' del mapa');
+   if(!room)return clone(node);
+   return Object.assign({},node,{
+    dx:room.map.x-anchor.map.x,
+    dy:room.map.y-anchor.map.y,
+    worldX:room.world.x,
+    worldY:room.world.y,
+    roomName:room.name
+   });
+  });
+  return {id:branch.id,anchorRoomName:anchor.name,nodes:nodes,links:clone(branch.links)};
+ });
  return {
-  schemaVersion:project.schemaVersion,project:project.project,mainRouteRooms:mainRouteRooms,
-  branchHubRoom:{id:hub.id,name:hub.name,subtitle:hub.subtitle,kind:'branchHub',enemies:[],waves:1,color:hub.background||'#263943',mapPosition:{x:hub.map.x,y:hub.map.y}},
-  frontRewardRoom:{id:reward.id,name:reward.name,subtitle:reward.subtitle,kind:'branchSpellReward',enemies:[],waves:1,color:reward.background||'#3c302a',mapPosition:{x:reward.map.x,y:reward.map.y}},
-  mapBranches:(rt.mapBranches||[]).map(function(b){var anchor=byId[b.anchorRoomId];return {id:b.id,anchorRoomName:anchor?anchor.name:b.anchorRoomId,nodes:b.nodes,links:b.links};}),
+  schemaVersion:project.schemaVersion,project:clone(project.project),settings:clone(project.settings),
+  mainRouteRooms:mainRouteRooms,
+  branchHubRoom:{id:hub.id,name:hub.name,subtitle:hub.subtitle,kind:'branchHub',enemies:[],waves:1,color:hub.background||'#263943',mapPosition:mapPoint(hub),worldPosition:worldPoint(hub)},
+  frontRewardRoom:{id:reward.id,name:reward.name,subtitle:reward.subtitle,kind:'branchSpellReward',enemies:[],waves:1,color:reward.background||'#3c302a',mapPosition:mapPoint(reward),worldPosition:worldPoint(reward),props:clone(reward.props||[])},
+  mapBranches:mapBranches,connections:clone(project.connections),
   branchWaveSets:branchWaveSets,
   orangeBossEncounter:orangeRoom?(orangeRoom.enemyRoster||[]).slice():(rt.orangeBossEncounter||[]),
-  branchRoomPositions:branchRoomPositions,secretRoomPositions:secretRoomPositions
+  branchRoomPositions:positionsFromIds(rt.branchRoomIds||{}),
+  secretRoomPositions:positionsFromIds(rt.secretRoomIds||{})
  };
 }
 function exportRuntime(){
