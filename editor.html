@@ -275,6 +275,12 @@ function renderAll(){
  updateHistoryButtons();
 }
 function setTool(t){tool=t;document.querySelectorAll('[data-tool]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-tool')===tool);});}
+function normalizeMainRouteOrder(){
+ var rt=project.runtime=project.runtime||{},ids=rt.mainRouteRoomIds||[];
+ var byId={};project.rooms.forEach(function(r){byId[r.id]=r;});
+ ids.sort(function(a,b){return byId[a].map.x-byId[b].map.x;});
+ rebuildMainRouteConnections();
+}
 function rebuildMainRouteConnections(){
  var rt=project.runtime=project.runtime||{},ids=rt.mainRouteRoomIds||[],set=new Set(ids),hubId=rt.branchHubRoomId;
  project.connections=project.connections.filter(function(c){
@@ -357,7 +363,7 @@ function moveMapRoom(e){
  r.map.y=Math.round(bounds.maxY-(y-80)/MAP_GAP_Y);r.world.x=r.map.x*project.settings.roomWidth;r.world.y=-r.map.y*project.settings.roomHeight;
  dirty=true;$('projectLabel').textContent=project.project.name+' · cambios sin guardar';drawMap();
 }
-function releaseMapRoom(){if(dragRoomId){dragRoomId=null;dragBounds=null;markChanged();}}
+function releaseMapRoom(){if(dragRoomId){var wasMain=(project.runtime?.mainRouteRoomIds||[]).includes(dragRoomId);dragRoomId=null;dragBounds=null;if(wasMain)normalizeMainRouteOrder();markChanged();}}
 function fillCatalogs(){
  var enemy=$('enemySelect'),roster=$('rosterEnemy'),prop=$('propSelect');
  project.enemyCatalog.forEach(function(x){[enemy,roster].forEach(function(sel){var o=document.createElement('option');o.value=x.id;o.textContent=x.label;sel.appendChild(o);});});
@@ -369,7 +375,10 @@ function saveExport(){
 }
 function runtimeFromProject(){
  var byId={};project.rooms.forEach(function(r){byId[r.id]=r;});
- var rt=project.runtime||{},mainIds=rt.mainRouteRoomIds||[];
+ var rt=project.runtime||{},mainIds=(rt.mainRouteRoomIds||[]).slice();
+ var byMain=mainIds.map(function(id){var r=byId[id];if(!r)throw new Error('Falta la habitación de ruta '+id);return r;}).sort(function(a,b){return a.map.x-b.map.x;});
+ var seenX={};byMain.forEach(function(r){if(r.map.y!==0)throw new Error('La ruta principal debe permanecer horizontal. Mueve las salas a y=0 o conviértelas en una rama.');if(seenX[r.map.x])throw new Error('Hay dos salas principales en la misma columna del mapa.');seenX[r.map.x]=true;});
+ mainIds=byMain.map(function(r){return r.id;});
  function mapPoint(r){return {x:r.map.x,y:r.map.y};}
  function worldPoint(r){return {x:r.world.x,y:r.world.y};}
  function roomRuntime(r){
@@ -407,6 +416,7 @@ function runtimeFromProject(){
   var nodes=branch.nodes.map(function(node){
    var room=node.roomId?byId[node.roomId]:null;
    if(node.roomId&&!room)throw new Error('No se encuentra la sala '+node.roomId+' del mapa');
+   if(room&&room.map.x!==anchor.map.x)throw new Error('La rama '+branch.id+' todavía debe permanecer alineada verticalmente con su sala de entrada.');
    if(!room)return clone(node);
    return Object.assign({},node,{
     dx:room.map.x-anchor.map.x,
