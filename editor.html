@@ -267,7 +267,7 @@ function renderAll(){
  $('mapCanvas').hidden=view!=='map';$('roomCanvas').hidden=view!=='room';
  $('mapTab').classList.toggle('active',view==='map');$('roomTab').classList.toggle('active',view==='room');
  if(view==='map')drawMap();else drawRoom();
- if(currentRoom())showRoomInspector();else{$('emptyInspector').hidden=false;$('roomInspector').hidden=true;$('itemInspector').hidden=true;}
+ if(currentRoom()&&selectedItem){$('emptyInspector').hidden=true;$('roomInspector').hidden=true;$('itemInspector').hidden=false;fillItemInspector();}else if(currentRoom()){showRoomInspector();}else{$('emptyInspector').hidden=false;$('roomInspector').hidden=true;$('itemInspector').hidden=true;}
  $('selectionLabel').textContent=currentRoom()?currentRoom().name:'Sin selección';
  $('countText').textContent=project.rooms.length+' salas · '+project.connections.length+' conexiones';
  updateHistoryButtons();
