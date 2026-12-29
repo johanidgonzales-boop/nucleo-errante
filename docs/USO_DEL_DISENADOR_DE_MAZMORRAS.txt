@@ -1,0 +1,69 @@
+NÚCLEO ERRANTE — DISEÑADOR DE MAZMORRAS
+ESTADO: PROTOTIPO DE DESARROLLO / dev-dungeon-editor
+
+PROPÓSITO
+El diseñador es una herramienta de desarrollo separada del juego público. No aparece en el menú de Núcleo Errante y no está incluido en main. La versión pública y el editor comparten un formato de datos: data/dungeon-project.json es la fuente editable y data/dungeon-runtime.js es la configuración que consume el motor.
+
+ARCHIVOS
+- editor.html: interfaz del diseñador, solo en la rama dev-dungeon-editor.
+- data/dungeon-project.json: proyecto editable que contiene catálogo de salas, enemigos, objetos, habitaciones, conexiones, coordenadas y reglas.
+- data/dungeon-project.schema.json: esquema de validación del proyecto.
+- data/dungeon-runtime.js: archivo compilado que lee el juego.
+- index.html: motor del juego en la rama de desarrollo.
+- sw.js: caché aislada del entorno de desarrollo.
+
+CÓMO USAR EL EDITOR
+1. Abrir editor.html desde un servidor web que sirva también la carpeta data/ en el mismo origen.
+2. En Mapa de habitaciones, seleccionar una sala. Arrastrarla permite moverla en la cuadrícula.
+3. Las salas de la ruta principal se mantienen en una línea horizontal. Al seleccionar una sala principal y pulsar un tipo de sala del catálogo, la nueva sala se inserta inmediatamente después; las salas siguientes se desplazan y las puertas laterales se reconstruyen.
+4. En Interior de la sala, elegir una herramienta y tocar/clicar el lienzo:
+   - Pared: coloca un bloque sólido en la cuadrícula.
+   - Puerta: añade un elemento visual de puerta.
+   - Enemigo: coloca un enemigo del catálogo y lo añade al roster del encuentro.
+   - Objeto: coloca una fuente, pedestal, trampa, raíz decorativa u otro objeto del catálogo.
+   - Borrar: elimina el elemento más cercano.
+   - Seleccionar: selecciona un enemigo u objeto ya colocado; se puede arrastrar, editar posición/tipo o eliminarlo.
+5. En Inspector se puede editar nombre, subtítulo, tipo, color de fondo, roster, conexiones y oleadas personalizadas.
+6. Oleadas personalizadas se introducen como JSON: cada sublista es una oleada y cada elemento debe ser un ID existente en el catálogo de enemigos. Ejemplo:
+   [["base","lava"],["base","base","acid"]]
+7. Guardar conserva un borrador local en el navegador. Exportar JSON descarga un respaldo completo del proyecto.
+8. Exportar motor genera dungeon-runtime.js. Ese archivo es el que consume el motor del juego; el proyecto editable JSON debe conservarse siempre como fuente principal.
+
+VALIDACIONES AL EXPORTAR
+- La ruta principal debe estar horizontal (map.y = 0) y no puede tener dos salas en la misma columna.
+- Todas las conexiones deben unir habitaciones adyacentes, con puertos compatibles en el mapa.
+- Cada sala de una rama registrada debe permanecer alineada verticalmente con su sala ancla en esta primera versión.
+- Si una validación falla, el editor muestra un mensaje y no genera un runtime con coordenadas incoherentes.
+
+QUÉ YA FUNCIONA EN ESTE PROTOTIPO
+- Mapa de todas las salas actuales.
+- Mover habitaciones en la cuadrícula.
+- Insertar/eliminar habitaciones de la ruta principal y reconstruir sus conexiones horizontales.
+- Editar interiores: colocar/mover/borrar paredes, enemigos y objetos.
+- Editar posiciones de enemigos y composición del encuentro.
+- Configurar oleadas exactas mediante waveSets.
+- Exportar proyecto JSON y runtime JS.
+- El juego lee desde runtime las salas principales, el cruce, la recompensa frontal, ramas, habitaciones verticales/secretas, oleadas, enemigos colocados, paredes y objetos.
+- Las paredes colocadas se dibujan en el juego y colisionan con el Slime Mago.
+- Las posiciones de los pedestales Manto y Explosión se leen de los datos editables.
+- El paso por las escaleras de la zona actual tiene asistencia al caminar y centrado para que el dash no sea obligatorio.
+
+LIMITACIONES ACTUALES (FASE 1)
+- Las puertas y conexiones se guardan y se validan. El motor sigue usando transiciones especializadas para la ruta lineal y las ramas actuales; todavía no cualquier grafo arbitrario de conexiones se puede recorrer automáticamente.
+- Las salas nuevas insertadas en la ruta horizontal se integran en el recorrido principal. Las ramas superiores/inferiores existentes pueden editarse en sus posiciones y oleadas, pero crear una rama completamente nueva requiere añadir su estado de navegación al motor en una fase posterior.
+- Los objetos decorativos se dibujan; no todos tienen comportamiento de juego. Las fuentes y recompensas actuales mantienen sus interacciones específicas. Trampas/NPC/puertas personalizadas requieren asociar una regla de motor para comportarse.
+- Los enemigos se pueden colocar y configurar. Tipos nuevos requieren que se añadan al catálogo, sprite, constructor, IA y lógica de daño/oleadas.
+- No se ha completado una prueba manual integral en móvil/PC todavía. Las comprobaciones realizadas hasta ahora son de sintaxis, estructura, conexiones y datos; se debe probar la navegación real antes de usar una mazmorra modificada como build pública.
+
+FLUJO DE TRABAJO RECOMENDADO
+1. Trabajar solo en dev-dungeon-editor.
+2. Abrir editor.html y construir la zona.
+3. Guardar/exportar el JSON para respaldo.
+4. Exportar dungeon-runtime.js y actualizar ese archivo en la rama de desarrollo.
+5. Probar la expedición en el motor.
+6. Corregir colisiones, puertas y comportamiento de enemigos.
+7. Cuando la mazmorra esté aprobada, preparar una publicación pública que incluya el runtime y el juego, pero excluya editor.html, la interfaz y herramientas del diseñador.
+8. Mantener editor.html y dungeon-project.json en la rama de desarrollo para futuras ampliaciones.
+
+IMPORTANTE
+No editar directamente main para construir niveles. main es la versión pública. La rama respaldo-demo-0.7-2026-12-28 conserva la versión anterior al comienzo del trabajo del diseñador.
