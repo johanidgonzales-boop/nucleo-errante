@@ -1852,14 +1852,8 @@ function rebuildMainRouteConnections(){
 }
 function addRoom(kind){
  var rt=project.runtime=project.runtime||{},mainIds=rt.mainRouteRoomIds=rt.mainRouteRoomIds||[];
- var selectedIndex=mainIds.indexOf(selectedRoomId),insertAt=selectedIndex>=0?selectedIndex+1:mainIds.length;
- var nextId=mainIds[insertAt]||rt.branchHubRoomId;
- var nextRoom=project.rooms.find(function(x){return x.id===nextId;});
- var insertX=nextRoom?nextRoom.map.x:Math.max.apply(null,project.rooms.map(function(r){return r.map.x;}))+1;
+ var insertX=Math.max.apply(null,project.rooms.map(function(r){return r.map.x;}))+2;
  var id='sala-'+Date.now().toString(36),name=kind==='transition'?'NUEVA TRANSICIÓN':kind==='reward'?'NUEVA RECOMPENSA':kind==='fountain'?'NUEVA FUENTE':kind==='junction'?'NUEVO CRUCE':kind==='boss'?'NUEVA SALA DE JEFE':'NUEVA SALA';
- project.rooms.forEach(function(room){
-  if(room.map.x>=insertX){room.map.x++;room.world.x=room.map.x*project.settings.roomWidth;}
- });
  var r={id:id,name:name,subtitle:'',kind:kind,map:{x:insertX,y:0},world:{x:insertX*project.settings.roomWidth,y:0},size:{w:project.settings.roomWidth,h:project.settings.roomHeight},background:'#263943',waves:kind==='combat'?2:1,enemyRoster:[],enemyPlacements:[],props:[],tiles:[],draft:true};
  if(kind==='transition'){r.transition='horizontalTunnel';}
  project.rooms.push(r);
