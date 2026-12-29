@@ -353,47 +353,40 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     if(index===0&&!fromRight)addText(room.start+470,125,'RASTROS DE UNA EXPEDICIÓN','#8fdce8',16);
   }
 
-    function spawnRoomWave(roomIndex, waveNumber) {
+    function spawnRoomWave(roomIndex,waveNumber){
     const room=rooms[roomIndex];game.enemies=[];game.enemyShots=[];game.hazards=[];
     if(room.kind==='fountain'||room.kind==='tunnel'){game.roomCleared[roomIndex]=true;return;}
-    const isBossRoom=room.enemies.includes('boss');
-    if (isBossRoom) {
-      const bossSpots = room.enemies.length === 1 ? [[720, 270]] : [[625, 165], [770, 375]];
-      room.enemies.forEach((type, i) => {
-        const spot = bossSpots[i] || [650 + (i % 3) * 95, 150 + (i % 2) * 220];
-        game.enemies.push(makeBoss(room.start + spot[0], spot[1]));
-      });
-      game.waveIndex = 1;
-      game.waveDelay = 0;
-      return;
-    }
-
-    const waveTypes = room.enemies.slice();
-    if (waveNumber > 1) {
-      const speciesPool = [...new Set(room.enemies)];
-      // Each wave adds three more enemies cumulatively: +3 on wave 2, +6 on wave 3.
-      const extraCount = (waveNumber - 1) * 3;
-      for (let i = 0; i < extraCount; i++) {
-        waveTypes.push(speciesPool[Math.floor(Math.random() * speciesPool.length)]);
-      }
-    }
-    const spawnSpots = [
-      [350, 125], [500, 125], [650, 125], [800, 125],
-      [350, 270], [500, 270], [650, 270], [800, 270],
-      [350, 415], [500, 415], [650, 415], [800, 415]
-    ];
-    for (let i = spawnSpots.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [spawnSpots[i], spawnSpots[j]] = [spawnSpots[j], spawnSpots[i]];
-    }
-    waveTypes.forEach((type, i) => {
-      const spot = spawnSpots[i % spawnSpots.length];
-      game.enemies.push(makeEnemy(type, room.start + spot[0], spot[1]));
+    const roster=(room.enemies||[]).slice();
+    const placements=Array.isArray(room.enemyPlacements)?room.enemyPlacements:[];
+    const isBossRoom=roster.some(type=>type==='boss'||type==='bossOrange')||placements.some(p=>p.type==='boss'||p.type==='bossOrange');
+    const counts={};roster.forEach(type=>counts[type]=(counts[type]||0)+1);
+    const placedCounts={};placements.forEach(p=>placedCounts[p.type]=(placedCounts[p.type]||0)+1);
+    const specs=placements.map(p=>({type:p.type,position:p.position||null}));
+    Object.keys(counts).forEach(type=>{
+      const missing=Math.max(0,counts[type]-(placedCounts[type]||0));
+      for(let i=0;i<missing;i++)specs.push({type:type,position:null});
     });
-    game.waveIndex = waveNumber;
-    game.waveDelay = 0;
+    placements.forEach(p=>{if(!counts[p.type])specs.push({type:p.type,position:p.position||null});});
+    if(waveNumber>1&&!isBossRoom){
+      const speciesPool=[...new Set(roster.filter(type=>type!=='boss'&&type!=='bossOrange'))];
+      const extraCount=(waveNumber-1)*3;
+      for(let i=0;i<extraCount;i++)specs.push({type:speciesPool[Math.floor(Math.random()*speciesPool.length)]||'base',position:null});
+    }
+    const spawnSpots=[
+      [350,125],[500,125],[650,125],[800,125],
+      [350,270],[500,270],[650,270],[800,270],
+      [350,415],[500,415],[650,415],[800,415]
+    ];
+    for(let i=spawnSpots.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[spawnSpots[i],spawnSpots[j]]=[spawnSpots[j],spawnSpots[i]];}
+    specs.forEach((spec,i)=>{
+      const spot=spec.position?[spec.position.x,spec.position.y]:spawnSpots[i%spawnSpots.length];
+      const x=room.start+spot[0],y=spot[1];
+      if(spec.type==='boss')game.enemies.push(makeBoss(x,y));
+      else if(spec.type==='bossOrange')game.enemies.push(makeBossOrange(x,y));
+      else game.enemies.push(makeEnemy(spec.type,x,y));
+    });
+    game.waveIndex=waveNumber;game.waveDelay=0;
   }
-
   function spawnSecretWave(waveNumber){
     game.enemies=[];game.enemyShots=[];game.hazards=[];
     const types=['lava','acid','lava','acid'];
