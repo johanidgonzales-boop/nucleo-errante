@@ -1924,6 +1924,7 @@ function saveExport(){
  a.href=url;a.download=(project.project.id||'mazmorra')+'.json';a.click();URL.revokeObjectURL(url);dirty=false;saveLocal(false);status('JSON exportado. El proyecto continúa guardado localmente.');
 }
 function runtimeFromProject(){
+ if(project.rooms.some(function(r){return r.draft;}))throw new Error('Hay habitaciones sin terminar. Pulsa “Terminar sala” o elimina los borradores antes de exportar el motor.');
  var byId={};project.rooms.forEach(function(r){byId[r.id]=r;});
  var rt=project.runtime||{},mainIds=(rt.mainRouteRoomIds||[]).slice();
  var portStep={east:[1,0],west:[-1,0],north:[0,1],south:[0,-1]};
