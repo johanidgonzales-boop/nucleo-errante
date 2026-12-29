@@ -1270,5 +1270,242 @@
     "mainRoute": "La ruta principal va horizontalmente de izquierda a derecha. Los túneles son habitaciones completas de transición.",
     "branches": "Junta de Raíces conecta hacia arriba, hacia abajo y hacia la derecha.",
     "publishing": "Este JSON será el proyecto editable. El runtime público recibirá una versión compilada de estos datos; el editor solo existirá en la rama de desarrollo."
+  },
+  "runtime": {
+    "mainRouteRoomIds": [
+      "umbral-de-piedra",
+      "tunel-01",
+      "galeria-ignea",
+      "tunel-02",
+      "jardin-corroido",
+      "tunel-03",
+      "camara-del-guardian",
+      "tunel-04",
+      "fuente-del-reposo",
+      "tunel-05",
+      "camara-de-los-ecos",
+      "tunel-06",
+      "galeria-de-brasa",
+      "tunel-07",
+      "fosa-verdinegra",
+      "tunel-08",
+      "cruce-de-raices",
+      "tunel-09",
+      "santuario-gemelo"
+    ],
+    "branchHubRoomId": "junta-de-raices",
+    "frontRewardRoomId": "santuario-del-estallido",
+    "mapBranches": [
+      {
+        "id": "upper-root-branch",
+        "anchorRoomId": "galeria-ignea",
+        "nodes": [
+          {
+            "id": "secret-stairs",
+            "key": "stairs",
+            "phase": "stair",
+            "kind": "stairs",
+            "dx": 0,
+            "dy": 1
+          },
+          {
+            "id": "secret-battle",
+            "key": "combat",
+            "phase": "combat",
+            "kind": "battle",
+            "dx": 0,
+            "dy": 2
+          },
+          {
+            "id": "secret-reward",
+            "key": "reward",
+            "phase": "reward",
+            "kind": "reward",
+            "dx": 0,
+            "dy": 3
+          }
+        ],
+        "links": [
+          [
+            "anchor",
+            "secret-stairs"
+          ],
+          [
+            "secret-stairs",
+            "secret-battle"
+          ],
+          [
+            "secret-battle",
+            "secret-reward"
+          ]
+        ]
+      },
+      {
+        "id": "post-guardian-branch",
+        "anchorRoomId": "junta-de-raices",
+        "nodes": [
+          {
+            "id": "post-upper-stairs",
+            "key": "upperStairs",
+            "phase": "upperStairs",
+            "source": "branch",
+            "kind": "stairs",
+            "dx": 0,
+            "dy": 1
+          },
+          {
+            "id": "post-upper-battle",
+            "key": "upperBattle",
+            "phase": "upperBattle",
+            "source": "branch",
+            "kind": "battle",
+            "dx": 0,
+            "dy": 2
+          },
+          {
+            "id": "post-orange-boss",
+            "key": "orangeBoss",
+            "phase": "orangeBoss",
+            "source": "branch",
+            "kind": "boss",
+            "dx": 0,
+            "dy": 3
+          },
+          {
+            "id": "post-lower-stairs",
+            "key": "lowerStairs",
+            "phase": "lowerStairs",
+            "source": "branch",
+            "kind": "stairs",
+            "dx": 0,
+            "dy": -1
+          },
+          {
+            "id": "post-lower-battle-1",
+            "key": "lowerBattle1",
+            "phase": "lowerBattle1",
+            "source": "branch",
+            "kind": "battle",
+            "dx": 0,
+            "dy": -2
+          },
+          {
+            "id": "post-lower-transition",
+            "key": "lowerTransition",
+            "phase": "lowerTransition",
+            "source": "branch",
+            "kind": "stairs",
+            "dx": 0,
+            "dy": -3
+          },
+          {
+            "id": "post-lower-battle-2",
+            "key": "lowerBattle2",
+            "phase": "lowerBattle2",
+            "source": "branch",
+            "kind": "battle",
+            "dx": 0,
+            "dy": -4
+          }
+        ],
+        "links": [
+          [
+            "anchor",
+            "post-upper-stairs"
+          ],
+          [
+            "post-upper-stairs",
+            "post-upper-battle"
+          ],
+          [
+            "post-upper-battle",
+            "post-orange-boss"
+          ],
+          [
+            "anchor",
+            "post-lower-stairs"
+          ],
+          [
+            "post-lower-stairs",
+            "post-lower-battle-1"
+          ],
+          [
+            "post-lower-battle-1",
+            "post-lower-transition"
+          ],
+          [
+            "post-lower-transition",
+            "post-lower-battle-2"
+          ]
+        ]
+      }
+    ],
+    "branchWaveSets": {
+      "upperBattle": [
+        [
+          "boss",
+          "base",
+          "base",
+          "base",
+          "base"
+        ],
+        [
+          "boss",
+          "base",
+          "base",
+          "base"
+        ]
+      ],
+      "lowerBattle1": [
+        [
+          "lava",
+          "acid",
+          "lava",
+          "acid"
+        ],
+        [
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava"
+        ],
+        [
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava",
+          "acid"
+        ]
+      ],
+      "lowerBattle2": [
+        [
+          "boss",
+          "lava",
+          "acid",
+          "lava",
+          "acid"
+        ],
+        [
+          "boss",
+          "lava",
+          "acid",
+          "lava"
+        ]
+      ]
+    },
+    "orangeBossEncounter": [
+      "bossOrange",
+      "lava",
+      "lava",
+      "lava"
+    ]
   }
 }
