@@ -1134,7 +1134,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     }
     for(const item of (room.props||[])){
       const p=item.position||{x:480,y:270},x=p.x,y=p.y;
-      if(item.type==='spellPedestal'&&room.kind==='branchSpellReward')continue;
+      if(item.type==='spellPedestal'&&(room.kind==='branchSpellReward'||room.id==='secret-manto-reward'))continue;
       if(item.type==='npc')continue;
       if(item.type==='hiddenDoor'){
         if(game.hiddenDoorOpen){ctx.fillStyle='#6de7d9';ctx.fillRect(x-34,y-8,68,16);ctx.fillStyle='#a7fff1';ctx.fillRect(x-3,y-7,6,14);}
@@ -1550,7 +1550,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     for(let y=-520;y<0;y+=34){ctx.fillStyle=y%68?'#48616d':'#607783';ctx.fillRect(408,y,144,7);ctx.fillStyle='#182731';ctx.fillRect(408,y+7,144,7);}
     drawCornerRoots(365,-525,1,1,3,.58);drawCornerRoots(595,-525,-1,1,4,.58);
     drawHorizontalPortal(480,-552,game.secretPhase!=='combat'||game.secretBattleCleared);
-    drawHorizontalPortal(480,27,true);drawEditableRoomDetails(dungeonData.secretRooms?.stairs);
+    drawHorizontalPortal(480,27,true);ctx.save();ctx.translate(0,dungeonData.secretRoomPositions.stairs);drawEditableRoomDetails(dungeonData.secretRooms?.stairs);ctx.restore();
     ctx.restore();
 
     // Secret combat chamber: both doors stay closed while either wave is active.
