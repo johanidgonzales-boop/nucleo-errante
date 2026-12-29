@@ -150,6 +150,7 @@ canvas{display:block;image-rendering:pixelated;touch-action:none}
     <div class="field"><label>Posición Y</label><input id="itemY" type="number" min="0" max="540"></div>
    </div>
    <div class="field"><label>Tipo</label><select id="itemType"></select></div>
+   <div class="field" id="spellIdField" hidden><label>Identificador del hechizo</label><input id="itemSpellId" placeholder="manto, explosion…"></div>
    <div class="row"><button id="applyItemBtn" class="primary">Aplicar</button><button id="deleteItemBtn" class="danger">Eliminar</button></div>
   </div>
  </aside>
@@ -516,6 +517,8 @@ function fillItemInspector(){
  var options=selectedItem.kind==='enemy'?project.enemyCatalog.map(function(x){return {id:x.id,label:x.label};}):selectedItem.kind==='prop'?project.objectCatalog.map(function(x){return {id:x.id,label:x.label};}):[{id:'wall',label:'Pared'}];
  options.forEach(function(x){var option=document.createElement('option');option.value=x.id;option.textContent=x.label;typeSelect.appendChild(option);});
  typeSelect.value=item.type||'wall';
+ $('spellIdField').hidden=!(selectedItem.kind==='prop'&&item.type==='spellPedestal');
+ $('itemSpellId').value=item.spellId||'';
 }
 function applyItemChanges(){
  if(!selectedItem)return;var r=currentRoom(),item=selectedItem.kind==='tile'?r.tiles[selectedItem.index]:selectedItem.kind==='prop'?r.props[selectedItem.index]:r.enemyPlacements[selectedItem.index];
@@ -528,7 +531,10 @@ function applyItemChanges(){
   var oldIndex=r.enemyRoster.indexOf(oldType);if(oldIndex>=0)r.enemyRoster.splice(oldIndex,1);
   r.enemyRoster.push(newType);
  }
- item.type=newType;selectedItem.originalType=newType;selectedItem.x=x;selectedItem.y=y;markChanged();fillItemInspector();
+ item.type=newType;
+ if(selectedItem.kind==='prop'&&newType==='spellPedestal')item.spellId=$('itemSpellId').value.trim();
+ else if(selectedItem.kind==='prop')delete item.spellId;
+ selectedItem.originalType=newType;selectedItem.x=x;selectedItem.y=y;markChanged();fillItemInspector();
 }
 $('saveBtn').onclick=function(){saveLocal(true);};$('exportBtn').onclick=saveExport;$('runtimeBtn').onclick=exportRuntime;$('importBtn').onclick=function(){$('importFile').click();};$('importFile').onchange=function(e){if(e.target.files[0])importFile(e.target.files[0]);e.target.value='';};$('resetBtn').onclick=resetProject;
  $('undoBtn').onclick=undo;$('redoBtn').onclick=redo;$('applyRoomBtn').onclick=applyRoom;$('addRosterBtn').onclick=addRosterEnemy;$('addConnectionBtn').onclick=connectRooms;
