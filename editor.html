@@ -388,6 +388,9 @@ function runtimeFromProject(){
   if(r&&Array.isArray(r.waveSets)&&r.waveSets.length)branchWaveSets[key]=clone(r.waveSets);
  });
  var orangeRoom=byId[(rt.branchRoomIds||{}).orangeBoss];
+ var branchRooms={},secretRooms={};
+ Object.keys(rt.branchRoomIds||{}).forEach(function(key){var r=byId[rt.branchRoomIds[key]];if(r)branchRooms[key]=roomRuntime(r);});
+ Object.keys(rt.secretRoomIds||{}).forEach(function(key){var r=byId[rt.secretRoomIds[key]];if(r)secretRooms[key]=roomRuntime(r);});
  var mapBranches=(rt.mapBranches||[]).map(function(branch){
   var anchor=byId[branch.anchorRoomId];
   if(!anchor)throw new Error('No se encuentra el ancla del ramal '+branch.id);
@@ -411,6 +414,7 @@ function runtimeFromProject(){
   branchHubRoom:{id:hub.id,name:hub.name,subtitle:hub.subtitle,kind:'branchHub',enemies:[],waves:1,color:hub.background||'#263943',mapPosition:mapPoint(hub),worldPosition:worldPoint(hub)},
   frontRewardRoom:{id:reward.id,name:reward.name,subtitle:reward.subtitle,kind:'branchSpellReward',enemies:[],waves:1,color:reward.background||'#3c302a',mapPosition:mapPoint(reward),worldPosition:worldPoint(reward),props:clone(reward.props||[])},
   mapBranches:mapBranches,connections:clone(project.connections),
+  branchRooms:branchRooms,secretRooms:secretRooms,
   branchWaveSets:branchWaveSets,
   orangeBossEncounter:orangeRoom?(orangeRoom.enemyRoster||[]).slice():(rt.orangeBossEncounter||[]),
   branchRoomPositions:positionsFromIds(rt.branchRoomIds||{}),
