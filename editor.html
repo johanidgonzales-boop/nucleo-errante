@@ -354,7 +354,7 @@ function runtimeFromProject(){
 function exportRuntime(){
  try{
   var runtime=runtimeFromProject();
-  var code='/* Generated from data/dungeon-project.json by the Núcleo Errante Dungeon Editor. */\\nwindow.NUCLEO_DUNGEON_RUNTIME = '+JSON.stringify(runtime,null,2)+';\\n';
+  var code='/* Generated from data/dungeon-project.json by the Núcleo Errante Dungeon Editor. */\nwindow.NUCLEO_DUNGEON_RUNTIME = '+JSON.stringify(runtime,null,2)+';\n';
   var blob=new Blob([code],{type:'text/javascript'}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download='dungeon-runtime.js';a.click();URL.revokeObjectURL(url);
   status('Datos runtime exportados. Sustituye data/dungeon-runtime.js en el proyecto para probar estos cambios en el juego.');
