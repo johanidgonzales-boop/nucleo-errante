@@ -1134,7 +1134,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-r
     }
     for(const item of (room.props||[])){
       const p=item.position||{x:480,y:270},x=p.x,y=p.y;
-      if(item.type==='spellPedestal'&&(room.kind==='branchSpellReward'||room.kind==='reward'))continue;
+      if(item.type==='spellPedestal'&&room.kind==='branchSpellReward')continue;
       if(item.type==='npc')continue;
       if(item.type==='hiddenDoor'){
         if(game.hiddenDoorOpen){ctx.fillStyle='#6de7d9';ctx.fillRect(x-34,y-8,68,16);ctx.fillStyle='#a7fff1';ctx.fillRect(x-3,y-7,6,14);}
