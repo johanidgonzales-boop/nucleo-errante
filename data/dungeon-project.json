@@ -1,0 +1,1266 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "id": "nucleo-errante-main-dungeon",
+    "name": "Núcleo Errante — Gran Árbol",
+    "version": "0.7",
+    "description": "Proyecto inicial del mapa. Las coordenadas usan salas de 960×540 unidades."
+  },
+  "settings": {
+    "roomWidth": 960,
+    "roomHeight": 540,
+    "gridSize": 32,
+    "mainRouteAxis": "horizontal",
+    "mapOrigin": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "enemyCatalog": [
+    {
+      "id": "base",
+      "label": "Slime Base",
+      "radius": 20,
+      "defaultHp": 52,
+      "defaultDamage": 11,
+      "defaultSpeed": 78
+    },
+    {
+      "id": "lava",
+      "label": "Slime Lava",
+      "radius": 23,
+      "defaultHp": 88,
+      "defaultDamage": 14,
+      "defaultSpeed": 48
+    },
+    {
+      "id": "acid",
+      "label": "Slime Ácido",
+      "radius": 22,
+      "defaultHp": 68,
+      "defaultDamage": 12,
+      "defaultSpeed": 56
+    },
+    {
+      "id": "boss",
+      "label": "Super Slime morado",
+      "radius": 42,
+      "defaultHp": 720,
+      "defaultDamage": 19,
+      "defaultSpeed": 58
+    },
+    {
+      "id": "bossOrange",
+      "label": "Super Slime naranja",
+      "radius": 42,
+      "defaultHp": 720,
+      "defaultDamage": 19,
+      "defaultSpeed": 58
+    }
+  ],
+  "objectCatalog": [
+    {
+      "id": "door",
+      "label": "Puerta",
+      "group": "connection"
+    },
+    {
+      "id": "hiddenDoor",
+      "label": "Puerta oculta",
+      "group": "connection"
+    },
+    {
+      "id": "stairs",
+      "label": "Escaleras",
+      "group": "connection"
+    },
+    {
+      "id": "fountain",
+      "label": "Fuente",
+      "group": "interactive"
+    },
+    {
+      "id": "spellPedestal",
+      "label": "Pedestal de hechizo",
+      "group": "reward"
+    },
+    {
+      "id": "trap",
+      "label": "Trampa",
+      "group": "hazard"
+    },
+    {
+      "id": "rootColumn",
+      "label": "Columna de raíces",
+      "group": "decoration"
+    },
+    {
+      "id": "rootGlow",
+      "label": "Raíz luminosa",
+      "group": "decoration"
+    },
+    {
+      "id": "wall",
+      "label": "Pared",
+      "group": "structure"
+    },
+    {
+      "id": "slimeMageNpc",
+      "label": "Slime Mago / NPC",
+      "group": "character"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "umbral-de-piedra",
+      "name": "UMBRAL DE PIEDRA",
+      "subtitle": "La primera señal",
+      "kind": "combat",
+      "map": {
+        "x": 0,
+        "y": 0
+      },
+      "world": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#203340",
+      "waves": 3,
+      "enemyRoster": [
+        "base",
+        "base",
+        "base"
+      ]
+    },
+    {
+      "id": "tunel-01",
+      "name": "TÚNEL DE RAÍCES",
+      "subtitle": "Un paso estrecho entre cámaras",
+      "kind": "transition",
+      "transition": "horizontalTunnel",
+      "map": {
+        "x": 1,
+        "y": 0
+      },
+      "world": {
+        "x": 960,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#17232d",
+      "waves": 1,
+      "enemyRoster": []
+    },
+    {
+      "id": "galeria-ignea",
+      "name": "GALERÍA ÍGNEA",
+      "subtitle": "El calor no es natural",
+      "kind": "combat",
+      "map": {
+        "x": 2,
+        "y": 0
+      },
+      "world": {
+        "x": 1920,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#3a2c2a",
+      "waves": 3,
+      "enemyRoster": [
+        "base",
+        "lava",
+        "lava"
+      ],
+      "props": [
+        {
+          "type": "hiddenDoor",
+          "id": "hidden-manto-door",
+          "position": {
+            "x": 480,
+            "y": 0
+          },
+          "requiredHits": 7,
+          "alwaysExists": true,
+          "visibleWhenOpen": true
+        }
+      ]
+    },
+    {
+      "id": "tunel-02",
+      "name": "TÚNEL DE RAÍCES",
+      "subtitle": "Un paso estrecho entre cámaras",
+      "kind": "transition",
+      "transition": "horizontalTunnel",
+      "map": {
+        "x": 3,
+        "y": 0
+      },
+      "world": {
+        "x": 2880,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#17232d",
+      "waves": 1,
+      "enemyRoster": []
+    },
+    {
+      "id": "jardin-corroido",
+      "name": "JARDÍN CORROÍDO",
+      "subtitle": "Algo ha contaminado el lugar",
+      "kind": "combat",
+      "map": {
+        "x": 4,
+        "y": 0
+      },
+      "world": {
+        "x": 3840,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#24372e",
+      "waves": 3,
+      "enemyRoster": [
+        "acid",
+        "acid",
+        "lava",
+        "base"
+      ]
+    },
+    {
+      "id": "tunel-03",
+      "name": "TÚNEL DE RAÍCES",
+      "subtitle": "Un paso estrecho entre cámaras",
+      "kind": "transition",
+      "transition": "horizontalTunnel",
+      "map": {
+        "x": 5,
+        "y": 0
+      },
+      "world": {
+        "x": 4800,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#17232d",
+      "waves": 1,
+      "enemyRoster": []
+    },
+    {
+      "id": "camara-del-guardian",
+      "name": "CÁMARA DEL GUARDIÁN",
+      "subtitle": "Una presencia bloquea el paso",
+      "kind": "boss",
+      "map": {
+        "x": 6,
+        "y": 0
+      },
+      "world": {
+        "x": 5760,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#29283f",
+      "waves": 1,
+      "enemyRoster": [
+        "boss"
+      ]
+    },
+    {
+      "id": "tunel-04",
+      "name": "TÚNEL DE RAÍCES",
+      "subtitle": "Un paso estrecho entre cámaras",
+      "kind": "transition",
+      "transition": "horizontalTunnel",
+      "map": {
+        "x": 7,
+        "y": 0
+      },
+      "world": {
+        "x": 6720,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#17232d",
+      "waves": 1,
+      "enemyRoster": []
+    },
+    {
+      "id": "fuente-del-reposo",
+      "name": "FUENTE DEL REPOSO",
+      "subtitle": "Un remanso entre las raíces",
+      "kind": "fountain",
+      "map": {
+        "x": 8,
+        "y": 0
+      },
+      "world": {
+        "x": 7680,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#172e43",
+      "waves": 1,
+      "enemyRoster": [],
+      "props": [
+        {
+          "type": "fountain",
+          "id": "fountain-elder",
+          "position": {
+            "x": 480,
+            "y": 346
+          }
+        },
+        {
+          "type": "npc",
+          "id": "slime-agua-anciano",
+          "position": {
+            "x": 480,
+            "y": 346
+          },
+          "dialogueId": "elder"
+        }
+      ]
+    },
+    {
+      "id": "tunel-05",
+      "name": "TÚNEL DE RAÍCES",
+      "subtitle": "Un paso estrecho entre cámaras",
+      "kind": "transition",
+      "transition": "horizontalTunnel",
+      "map": {
+        "x": 9,
+        "y": 0
+      },
+      "world": {
+        "x": 8640,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#17232d",
+      "waves": 1,
+      "enemyRoster": []
+    },
+    {
+      "id": "camara-de-los-ecos",
+      "name": "CÁMARA DE LOS ECOS",
+      "subtitle": "Una colonia ocupa las raíces",
+      "kind": "combat",
+      "map": {
+        "x": 10,
+        "y": 0
+      },
+      "world": {
+        "x": 9600,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#243647",
+      "waves": 3,
+      "enemyRoster": [
+        "base",
+        "base",
+        "base",
+        "base",
+        "base"
+      ]
+    },
+    {
+      "id": "tunel-06",
+      "name": "TÚNEL DE RAÍCES",
+      "subtitle": "Un paso estrecho entre cámaras",
+      "kind": "transition",
+      "transition": "horizontalTunnel",
+      "map": {
+        "x": 11,
+        "y": 0
+      },
+      "world": {
+        "x": 10560,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#17232d",
+      "waves": 1,
+      "enemyRoster": []
+    },
+    {
+      "id": "galeria-de-brasa",
+      "name": "GALERÍA DE BRASA",
+      "subtitle": "El calor se extiende entre las raíces",
+      "kind": "combat",
+      "map": {
+        "x": 12,
+        "y": 0
+      },
+      "world": {
+        "x": 11520,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#3b2a2a",
+      "waves": 3,
+      "enemyRoster": [
+        "base",
+        "base",
+        "lava",
+        "lava",
+        "lava"
+      ]
+    },
+    {
+      "id": "tunel-07",
+      "name": "TÚNEL DE RAÍCES",
+      "subtitle": "Un paso estrecho entre cámaras",
+      "kind": "transition",
+      "transition": "horizontalTunnel",
+      "map": {
+        "x": 13,
+        "y": 0
+      },
+      "world": {
+        "x": 12480,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#17232d",
+      "waves": 1,
+      "enemyRoster": []
+    },
+    {
+      "id": "fosa-verdinegra",
+      "name": "FOSA VERDINEGRA",
+      "subtitle": "El ácido se acumula en el suelo",
+      "kind": "combat",
+      "map": {
+        "x": 14,
+        "y": 0
+      },
+      "world": {
+        "x": 13440,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#28392e",
+      "waves": 3,
+      "enemyRoster": [
+        "base",
+        "base",
+        "acid",
+        "acid",
+        "acid"
+      ]
+    },
+    {
+      "id": "tunel-08",
+      "name": "TÚNEL DE RAÍCES",
+      "subtitle": "Un paso estrecho entre cámaras",
+      "kind": "transition",
+      "transition": "horizontalTunnel",
+      "map": {
+        "x": 15,
+        "y": 0
+      },
+      "world": {
+        "x": 14400,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#17232d",
+      "waves": 1,
+      "enemyRoster": []
+    },
+    {
+      "id": "cruce-de-raices",
+      "name": "CRUCE DE RAÍCES",
+      "subtitle": "Tres especies comparten el refugio",
+      "kind": "combat",
+      "map": {
+        "x": 16,
+        "y": 0
+      },
+      "world": {
+        "x": 15360,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#30332e",
+      "waves": 3,
+      "enemyRoster": [
+        "base",
+        "base",
+        "lava",
+        "lava",
+        "acid",
+        "acid"
+      ]
+    },
+    {
+      "id": "tunel-09",
+      "name": "TÚNEL DE RAÍCES",
+      "subtitle": "Un paso estrecho entre cámaras",
+      "kind": "transition",
+      "transition": "horizontalTunnel",
+      "map": {
+        "x": 17,
+        "y": 0
+      },
+      "world": {
+        "x": 16320,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#17232d",
+      "waves": 1,
+      "enemyRoster": []
+    },
+    {
+      "id": "santuario-gemelo",
+      "name": "SANTUARIO GEMELO",
+      "subtitle": "Dos guardianes bloquean el último paso",
+      "kind": "boss",
+      "map": {
+        "x": 18,
+        "y": 0
+      },
+      "world": {
+        "x": 17280,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#29283f",
+      "waves": 1,
+      "enemyRoster": [
+        "boss",
+        "boss"
+      ]
+    },
+    {
+      "id": "junta-de-raices",
+      "name": "JUNTA DE RAÍCES",
+      "subtitle": "Tres caminos se abren entre las raíces",
+      "kind": "junction",
+      "map": {
+        "x": 19,
+        "y": 0
+      },
+      "world": {
+        "x": 18240,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#263943",
+      "waves": 1,
+      "enemyRoster": [],
+      "ports": [
+        "west",
+        "east",
+        "north",
+        "south"
+      ]
+    },
+    {
+      "id": "santuario-del-estallido",
+      "name": "SANTUARIO DEL ESTALLIDO",
+      "subtitle": "Un cristal aguarda en el pedestal",
+      "kind": "reward",
+      "map": {
+        "x": 20,
+        "y": 0
+      },
+      "world": {
+        "x": 19200,
+        "y": 0
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#3c302a",
+      "waves": 1,
+      "enemyRoster": [],
+      "props": [
+        {
+          "type": "spellPedestal",
+          "id": "explosion-pedestal",
+          "position": {
+            "x": 480,
+            "y": 270
+          },
+          "spellId": "explosion"
+        }
+      ]
+    },
+    {
+      "id": "secret-manto-stairs",
+      "name": "ESCALERAS OCULTAS",
+      "kind": "transition",
+      "transition": "verticalStairs",
+      "map": {
+        "x": 2,
+        "y": 1
+      },
+      "world": {
+        "x": 1920,
+        "y": -540
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#111c27",
+      "discovery": "hiddenDoorOpen",
+      "enemyRoster": []
+    },
+    {
+      "id": "secret-manto-battle",
+      "name": "CÁMARA SECRETA",
+      "kind": "combat",
+      "map": {
+        "x": 2,
+        "y": 2
+      },
+      "world": {
+        "x": 1920,
+        "y": -1080
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#1a2935",
+      "enemyRoster": [
+        "lava",
+        "acid",
+        "lava",
+        "acid",
+        "lava",
+        "acid"
+      ]
+    },
+    {
+      "id": "secret-manto-reward",
+      "name": "RECOMPENSA MANTO",
+      "kind": "reward",
+      "map": {
+        "x": 2,
+        "y": 3
+      },
+      "world": {
+        "x": 1920,
+        "y": -1620
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#162a3a",
+      "enemyRoster": [],
+      "props": [
+        {
+          "type": "spellPedestal",
+          "id": "manto-pedestal",
+          "position": {
+            "x": 480,
+            "y": 270
+          },
+          "spellId": "manto"
+        }
+      ]
+    },
+    {
+      "id": "upper-stairs",
+      "name": "ESCALERAS SUPERIORES",
+      "kind": "transition",
+      "transition": "verticalStairs",
+      "map": {
+        "x": 19,
+        "y": 1
+      },
+      "world": {
+        "x": 18240,
+        "y": -540
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#111c27",
+      "enemyRoster": []
+    },
+    {
+      "id": "upper-battle",
+      "name": "CÁMARA SUPERIOR",
+      "kind": "combat",
+      "map": {
+        "x": 19,
+        "y": 2
+      },
+      "world": {
+        "x": 18240,
+        "y": -1080
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#2e3342",
+      "enemyRoster": [],
+      "waves": 2,
+      "waveSets": [
+        [
+          "boss",
+          "base",
+          "base",
+          "base",
+          "base"
+        ],
+        [
+          "boss",
+          "base",
+          "base",
+          "base"
+        ]
+      ]
+    },
+    {
+      "id": "orange-boss-room",
+      "name": "CÁMARA DEL SUPER SLIME NARANJA",
+      "kind": "boss",
+      "map": {
+        "x": 19,
+        "y": 3
+      },
+      "world": {
+        "x": 18240,
+        "y": -1620
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#3a302a",
+      "enemyRoster": [
+        "bossOrange",
+        "lava",
+        "lava",
+        "lava"
+      ]
+    },
+    {
+      "id": "lower-stairs",
+      "name": "ESCALERAS INFERIORES",
+      "kind": "transition",
+      "transition": "verticalStairs",
+      "map": {
+        "x": 19,
+        "y": -1
+      },
+      "world": {
+        "x": 18240,
+        "y": 540
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#111c27",
+      "enemyRoster": []
+    },
+    {
+      "id": "lower-battle-1",
+      "name": "CÁMARA INFERIOR",
+      "kind": "combat",
+      "map": {
+        "x": 19,
+        "y": -2
+      },
+      "world": {
+        "x": 18240,
+        "y": 1080
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#3a3029",
+      "enemyRoster": [],
+      "waves": 3,
+      "waveSets": [
+        [
+          "lava",
+          "acid",
+          "lava",
+          "acid"
+        ],
+        [
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava"
+        ],
+        [
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava",
+          "acid"
+        ]
+      ]
+    },
+    {
+      "id": "lower-transition",
+      "name": "ESCALERAS PROFUNDAS",
+      "kind": "transition",
+      "transition": "verticalStairs",
+      "map": {
+        "x": 19,
+        "y": -3
+      },
+      "world": {
+        "x": 18240,
+        "y": 1620
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#101923",
+      "enemyRoster": []
+    },
+    {
+      "id": "lower-battle-2",
+      "name": "ÚLTIMA CÁMARA INFERIOR",
+      "kind": "combat",
+      "map": {
+        "x": 19,
+        "y": -4
+      },
+      "world": {
+        "x": 18240,
+        "y": 2160
+      },
+      "size": {
+        "w": 960,
+        "h": 540
+      },
+      "background": "#392c2b",
+      "enemyRoster": [],
+      "waves": 2,
+      "waveSets": [
+        [
+          "boss",
+          "lava",
+          "acid",
+          "lava",
+          "acid"
+        ],
+        [
+          "boss",
+          "lava",
+          "acid",
+          "lava"
+        ]
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "main-1",
+      "from": "umbral-de-piedra",
+      "fromPort": "east",
+      "to": "tunel-01",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-2",
+      "from": "tunel-01",
+      "fromPort": "east",
+      "to": "galeria-ignea",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-3",
+      "from": "galeria-ignea",
+      "fromPort": "east",
+      "to": "tunel-02",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-4",
+      "from": "tunel-02",
+      "fromPort": "east",
+      "to": "jardin-corroido",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-5",
+      "from": "jardin-corroido",
+      "fromPort": "east",
+      "to": "tunel-03",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-6",
+      "from": "tunel-03",
+      "fromPort": "east",
+      "to": "camara-del-guardian",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-7",
+      "from": "camara-del-guardian",
+      "fromPort": "east",
+      "to": "tunel-04",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-8",
+      "from": "tunel-04",
+      "fromPort": "east",
+      "to": "fuente-del-reposo",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-9",
+      "from": "fuente-del-reposo",
+      "fromPort": "east",
+      "to": "tunel-05",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-10",
+      "from": "tunel-05",
+      "fromPort": "east",
+      "to": "camara-de-los-ecos",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-11",
+      "from": "camara-de-los-ecos",
+      "fromPort": "east",
+      "to": "tunel-06",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-12",
+      "from": "tunel-06",
+      "fromPort": "east",
+      "to": "galeria-de-brasa",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-13",
+      "from": "galeria-de-brasa",
+      "fromPort": "east",
+      "to": "tunel-07",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-14",
+      "from": "tunel-07",
+      "fromPort": "east",
+      "to": "fosa-verdinegra",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-15",
+      "from": "fosa-verdinegra",
+      "fromPort": "east",
+      "to": "tunel-08",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-16",
+      "from": "tunel-08",
+      "fromPort": "east",
+      "to": "cruce-de-raices",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-17",
+      "from": "cruce-de-raices",
+      "fromPort": "east",
+      "to": "tunel-09",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "main-18",
+      "from": "tunel-09",
+      "fromPort": "east",
+      "to": "santuario-gemelo",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "hub-front",
+      "from": "junta-de-raices",
+      "fromPort": "east",
+      "to": "santuario-del-estallido",
+      "toPort": "west",
+      "kind": "door"
+    },
+    {
+      "id": "secret-1",
+      "from": "galeria-ignea",
+      "fromPort": "north",
+      "to": "secret-manto-stairs",
+      "toPort": "south",
+      "kind": "hiddenDoor",
+      "requiredHits": 7
+    },
+    {
+      "id": "secret-2",
+      "from": "secret-manto-stairs",
+      "fromPort": "north",
+      "to": "secret-manto-battle",
+      "toPort": "south",
+      "kind": "door"
+    },
+    {
+      "id": "secret-3",
+      "from": "secret-manto-battle",
+      "fromPort": "north",
+      "to": "secret-manto-reward",
+      "toPort": "south",
+      "kind": "door"
+    },
+    {
+      "id": "hub-upper-1",
+      "from": "junta-de-raices",
+      "fromPort": "north",
+      "to": "upper-stairs",
+      "toPort": "south",
+      "kind": "door"
+    },
+    {
+      "id": "hub-upper-2",
+      "from": "upper-stairs",
+      "fromPort": "north",
+      "to": "upper-battle",
+      "toPort": "south",
+      "kind": "door"
+    },
+    {
+      "id": "hub-upper-3",
+      "from": "upper-battle",
+      "fromPort": "north",
+      "to": "orange-boss-room",
+      "toPort": "south",
+      "kind": "door"
+    },
+    {
+      "id": "hub-lower-1",
+      "from": "junta-de-raices",
+      "fromPort": "south",
+      "to": "lower-stairs",
+      "toPort": "north",
+      "kind": "door"
+    },
+    {
+      "id": "hub-lower-2",
+      "from": "lower-stairs",
+      "fromPort": "south",
+      "to": "lower-battle-1",
+      "toPort": "north",
+      "kind": "door"
+    },
+    {
+      "id": "hub-lower-3",
+      "from": "lower-battle-1",
+      "fromPort": "south",
+      "to": "lower-transition",
+      "toPort": "north",
+      "kind": "door"
+    },
+    {
+      "id": "hub-lower-4",
+      "from": "lower-transition",
+      "fromPort": "south",
+      "to": "lower-battle-2",
+      "toPort": "north",
+      "kind": "door"
+    }
+  ],
+  "specialRules": {
+    "hiddenMantoDoor": {
+      "roomId": "galeria-ignea",
+      "existsFromStart": true,
+      "visuallyCamouflaged": true,
+      "requiredHits": 7,
+      "elderHintDoesNotUnlock": true
+    },
+    "explosion": {
+      "manaCost": 5,
+      "radiusMultiplierOfBaseSlime": 1.5,
+      "damage": 20
+    },
+    "branchWaves": {
+      "upper": [
+        [
+          "boss",
+          "base",
+          "base",
+          "base",
+          "base"
+        ],
+        [
+          "boss",
+          "base",
+          "base",
+          "base"
+        ]
+      ],
+      "lowerFirst": [
+        [
+          "lava",
+          "acid",
+          "lava",
+          "acid"
+        ],
+        [
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava"
+        ],
+        [
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava",
+          "acid",
+          "lava",
+          "acid"
+        ]
+      ],
+      "lowerLast": [
+        [
+          "boss",
+          "lava",
+          "acid",
+          "lava",
+          "acid"
+        ],
+        [
+          "boss",
+          "lava",
+          "acid",
+          "lava"
+        ]
+      ]
+    },
+    "orangeBoss": {
+      "hp": 720,
+      "damage": 19,
+      "attacks": [
+        "radialLaser8",
+        "longCharge",
+        "fiveConsecutiveEnhancedRadialAttacks"
+      ],
+      "companions": [
+        "lava",
+        "lava",
+        "lava"
+      ]
+    }
+  },
+  "notes": {
+    "mainRoute": "La ruta principal va horizontalmente de izquierda a derecha. Los túneles son habitaciones completas de transición.",
+    "branches": "Junta de Raíces conecta hacia arriba, hacia abajo y hacia la derecha.",
+    "publishing": "Este JSON será el proyecto editable. El runtime público recibirá una versión compilada de estos datos; el editor solo existirá en la rama de desarrollo."
+  }
+}
