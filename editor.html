@@ -150,7 +150,7 @@ canvas{display:block;image-rendering:pixelated;touch-action:none}
 <script>
 (function(){
 'use strict';
-var project=null,baseline=null,selectedRoomId=null,selectedItem=null,view='map',tool='select',dragRoomId=null,dragOffset={x:0,y:0},history=[],historyIndex=-1,dirty=false;
+var project=null,baseline=null,selectedRoomId=null,selectedItem=null,view='map',tool='select',dragRoomId=null,dragOffset={x:0,y:0},dragBounds=null,history=[],historyIndex=-1,dirty=false;
 var $=function(id){return document.getElementById(id);};
 var mapCanvas=$('mapCanvas'),mapCtx=mapCanvas.getContext('2d'),roomCanvas=$('roomCanvas'),roomCtx=roomCanvas.getContext('2d');
 var GRID=32,MAP_GAP_X=164,MAP_GAP_Y=126,CARD_W=132,CARD_H=72;
@@ -265,7 +265,7 @@ function addRoom(kind){
  var r={id:id,name:name,subtitle:'',kind:kind,map:{x:maxX+1,y:0},world:{x:(maxX+1)*960,y:0},size:{w:960,h:540},background:'#263943',waves:kind==='combat'?2:1,enemyRoster:[],enemyPlacements:[],props:[],tiles:[]};
  if(kind==='transition')r.transition='horizontalTunnel';
  if(kind==='fountain')r.props.push({id:'fuente-'+id,type:'fountain',position:{x:480,y:270}});
- project.rooms.push(r);project.connections=[];selectedRoomId=id;markChanged();view='room';renderAll();
+ project.rooms.push(r);selectedRoomId=id;markChanged();view='room';renderAll();
 }
 function connectRooms(){
  var r=currentRoom(),target=$('connectTarget').value;if(!r||!target)return;
@@ -302,17 +302,17 @@ function chooseMapRoom(e){
  var rect=mapCanvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
  var bounds=fitMap(),found=null;
  project.rooms.slice().reverse().some(function(r){var p=mapPoint(r,bounds);if(Math.abs(x-p.x)<=CARD_W/2&&Math.abs(y-p.y)<=CARD_H/2){found=r;return true;}return false;});
- if(found){selectRoom(found.id);if(tool==='move'||tool==='select'){dragRoomId=found.id;dragOffset={x:x,y:y};mapCanvas.setPointerCapture(e.pointerId);}}
+ if(found){selectRoom(found.id);if(tool==='move'||tool==='select'){dragRoomId=found.id;dragOffset={x:x,y:y};dragBounds=fitMap();mapCanvas.setPointerCapture(e.pointerId);}}
 }
 function moveMapRoom(e){
  if(!dragRoomId)return;
- var rect=mapCanvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,bounds=fitMap(),r=project.rooms.find(function(x){return x.id===dragRoomId;});
+ var rect=mapCanvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,bounds=dragBounds||fitMap(),r=project.rooms.find(function(x){return x.id===dragRoomId;});
  if(!r)return;
  r.map.x=Math.round((x-100)/MAP_GAP_X+bounds.minX);
- r.map.y=Math.round(bounds.maxY-(y-80)/MAP_GAP_Y);
+ r.map.y=Math.round(bounds.maxY-(y-80)/MAP_GAP_Y);r.world.x=r.map.x*project.settings.roomWidth;r.world.y=-r.map.y*project.settings.roomHeight;
  dirty=true;$('projectLabel').textContent=project.project.name+' · cambios sin guardar';drawMap();
 }
-function releaseMapRoom(){if(dragRoomId){dragRoomId=null;markChanged();}}
+function releaseMapRoom(){if(dragRoomId){dragRoomId=null;dragBounds=null;markChanged();}}
 function fillCatalogs(){
  var enemy=$('enemySelect'),roster=$('rosterEnemy'),prop=$('propSelect');
  project.enemyCatalog.forEach(function(x){[enemy,roster].forEach(function(sel){var o=document.createElement('option');o.value=x.id;o.textContent=x.label;sel.appendChild(o);});});
@@ -346,7 +346,15 @@ function initEvents(){
  $('saveBtn').onclick=function(){saveLocal(true);};$('exportBtn').onclick=saveExport;$('importBtn').onclick=function(){$('importFile').click();};$('importFile').onchange=function(e){if(e.target.files[0])importFile(e.target.files[0]);e.target.value='';};$('resetBtn').onclick=resetProject;
  $('undoBtn').onclick=undo;$('redoBtn').onclick=redo;$('applyRoomBtn').onclick=applyRoom;$('addRosterBtn').onclick=addRosterEnemy;$('addConnectionBtn').onclick=connectRooms;
  $('deleteRoomBtn').onclick=function(){var r=currentRoom();if(!r)return;if(!confirm('¿Eliminar '+r.name+'?'))return;project.rooms=project.rooms.filter(function(x){return x.id!==r.id;});project.connections=project.connections.filter(function(c){return c.from!==r.id&&c.to!==r.id;});selectedRoomId=null;markChanged();};
- $('deleteItemBtn').onclick=function(){var r=currentRoom();if(!r||!selectedItem)return;addAtRoomPoint({clientX:roomCanvas.getBoundingClientRect().left+selectedItem.x*roomCanvas.getBoundingClientRect().width/960,clientY:roomCanvas.getBoundingClientRect().top+selectedItem.y*roomCanvas.getBoundingClientRect().height/540});selectedItem=null;$('itemInspector').hidden=true;};
+ $('deleteItemBtn').onclick=function(){
+  var r=currentRoom();if(!r||!selectedItem)return;
+  var x=selectedItem.x,y=selectedItem.y,nearest={distance:Infinity,kind:null,index:-1};
+  (r.tiles||[]).forEach(function(t,i){var d=Math.hypot(t.x+t.w/2-x,t.y+t.h/2-y);if(d<nearest.distance)nearest={distance:d,kind:'tile',index:i};});
+  (r.props||[]).forEach(function(o,i){var p=o.position||{x:480,y:270},d=Math.hypot(p.x-x,p.y-y);if(d<nearest.distance)nearest={distance:d,kind:'prop',index:i};});
+  (r.enemyPlacements||[]).forEach(function(o,i){var p=o.position,d=Math.hypot(p.x-x,p.y-y);if(d<nearest.distance)nearest={distance:d,kind:'enemy',index:i};});
+  if(nearest.distance<70){if(nearest.kind==='tile')r.tiles.splice(nearest.index,1);if(nearest.kind==='prop')r.props.splice(nearest.index,1);if(nearest.kind==='enemy')r.enemyPlacements.splice(nearest.index,1);}
+  selectedItem=null;$('itemInspector').hidden=true;markChanged();
+ };
  document.querySelectorAll('[data-panel]').forEach(function(b){b.onclick=function(){mobilePanels(b.getAttribute('data-panel'));};});
  document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();if(e.shiftKey)redo();else undo();}});
 }
