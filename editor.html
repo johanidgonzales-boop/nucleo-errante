@@ -26,7 +26,7 @@ input,select,textarea{width:100%;background:#101b25;border:1px solid #3a5263;col
 .tabs .spacer{flex:1}.status{font-size:11px;color:var(--muted)}
 .canvasWrap{flex:1;min-height:0;overflow:auto;background-color:#111b24;background-image:radial-gradient(#344958 1px,transparent 1px);background-size:20px 20px;touch-action:pan-x pan-y}
 canvas{display:block;image-rendering:pixelated;touch-action:none}
-#mapCanvas{background:#17232d}#roomCanvas{background:#1c2b35;max-width:100%;height:auto;margin:18px auto;box-shadow:0 8px 34px #0008}
+#mapCanvas{background:#17232d}#roomCanvas{background:#1c2b35;max-width:100%;max-height:100%;height:auto;width:auto;margin:auto;flex:0 0 auto;box-shadow:0 8px 34px #0008}.canvasWrap.roomMode{display:flex;align-items:center;justify-content:center}
 .bottomBar{display:flex;align-items:center;gap:12px;padding:8px 12px;background:#14212b;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
 .badge{display:inline-block;border:1px solid #496274;border-radius:20px;padding:3px 8px;font-size:10px;color:#b8d1dc}
 .list{display:grid;gap:5px}.listItem{display:flex;align-items:center;gap:6px;background:#13212c;border:1px solid #344957;padding:6px;border-radius:6px;font-size:12px}.listItem span{flex:1;overflow:hidden;text-overflow:ellipsis}
@@ -99,7 +99,7 @@ canvas{display:block;image-rendering:pixelated;touch-action:none}
  <section class="workspace">
   <div class="tabs">
    <button id="mapTab" class="active">Mapa de habitaciones</button>
-   <button id="roomTab">Interior de la sala</button>
+   <button id="roomTab">Interior de la sala</button><button id="finishRoomBtn" hidden>✓ Terminar sala</button>
    <span class="spacer"></span><span id="selectionLabel" class="status">Sin selección</span>
   </div>
   <div class="canvasWrap" id="canvasWrap">
@@ -1824,7 +1824,7 @@ function renderAll(){
  $('projectLabel').textContent=project.project.name+(dirty?' · cambios sin exportar':'');
  $('mapCanvas').hidden=view!=='map';$('roomCanvas').hidden=view!=='room';
  $('mapTab').classList.toggle('active',view==='map');$('roomTab').classList.toggle('active',view==='room');
- if(view==='map')drawMap();else drawRoom();
+ $('canvasWrap').classList.toggle('roomMode',view==='room');$('finishRoomBtn').hidden=view!=='room';if(view==='map')drawMap();else drawRoom();
  if(currentRoom()&&selectedItem){$('emptyInspector').hidden=true;$('roomInspector').hidden=true;$('itemInspector').hidden=false;fillItemInspector();}else if(currentRoom()){showRoomInspector();}else{$('emptyInspector').hidden=false;$('roomInspector').hidden=true;$('itemInspector').hidden=true;}
  $('selectionLabel').textContent=currentRoom()?currentRoom().name:'Sin selección';
  $('countText').textContent=project.rooms.length+' salas · '+project.connections.length+' conexiones';
@@ -1860,11 +1860,10 @@ function addRoom(kind){
  project.rooms.forEach(function(room){
   if(room.map.x>=insertX){room.map.x++;room.world.x=room.map.x*project.settings.roomWidth;}
  });
- var r={id:id,name:name,subtitle:'',kind:kind,map:{x:insertX,y:0},world:{x:insertX*project.settings.roomWidth,y:0},size:{w:project.settings.roomWidth,h:project.settings.roomHeight},background:'#263943',waves:kind==='combat'?2:1,enemyRoster:[],enemyPlacements:[],props:[],tiles:[]};
+ var r={id:id,name:name,subtitle:'',kind:kind,map:{x:insertX,y:0},world:{x:insertX*project.settings.roomWidth,y:0},size:{w:project.settings.roomWidth,h:project.settings.roomHeight},background:'#263943',waves:kind==='combat'?2:1,enemyRoster:[],enemyPlacements:[],props:[],tiles:[],draft:true};
  if(kind==='transition'){r.transition='horizontalTunnel';}
- if(kind==='fountain')r.props.push({id:'fuente-'+id,type:'fountain',position:{x:480,y:270}});
- project.rooms.push(r);mainIds.splice(insertAt,0,id);rebuildMainRouteConnections();
- selectedRoomId=id;markChanged();view='room';renderAll();
+ project.rooms.push(r);
+ selectedRoomId=id;markChanged();view='room';renderAll();status('Sala vacía creada. Construye su interior y pulsa “Terminar sala” para colocarla en el mapa.');
 }
 function connectRooms(){
  var r=currentRoom(),target=$('connectTarget').value;if(!r||!target)return;
@@ -1888,7 +1887,7 @@ function applyRoom(){
  if(sets){r.waveSets=sets;r.waves=sets.length;}else delete r.waveSets;
  markChanged();
 }
-function addRosterEnemy(){var r=currentRoom();if(!r)return;r.enemyRoster=r.enemyRoster||[];r.enemyRoster.push($('rosterEnemy').value);markChanged();}
+function addRosterEnemy(){var r=currentRoom();if(!r)return;var type=$('rosterEnemy').value;r.enemyRoster=r.enemyRoster||[];r.enemyRoster.push(type);setTool('enemy');$('enemySelect').value=type;status('Seleccionado '+type+'. Haz clic en el interior para colocarlo.');markChanged();}
 function addAtRoomPoint(e){
  var r=currentRoom();if(!r)return;var rect=roomCanvas.getBoundingClientRect(),x=Math.round(((e.clientX-rect.left)*960/rect.width)/GRID)*GRID,y=Math.round(((e.clientY-rect.top)*540/rect.height)/GRID)*GRID;
  x=Math.max(0,Math.min(960-GRID,x));y=Math.max(0,Math.min(540-GRID,y));
@@ -2091,7 +2090,10 @@ function applyItemChanges(){
  else if(selectedItem.kind==='prop')delete item.spellId;
  selectedItem.originalType=newType;selectedItem.x=x;selectedItem.y=y;markChanged();fillItemInspector();
 }
-$('saveBtn').onclick=function(){saveLocal(true);};$('exportBtn').onclick=saveExport;$('runtimeBtn').onclick=exportRuntime;$('importBtn').onclick=function(){$('importFile').click();};$('importFile').onchange=function(e){if(e.target.files[0])importFile(e.target.files[0]);e.target.value='';};$('resetBtn').onclick=resetProject;
+$('finishRoomBtn').onclick=function(){var r=currentRoom();if(!r)return;r.draft=false;view='map';selectedItem=null;setTool('select');markChanged();status('Sala terminada. Ahora puedes arrastrar su recuadro a cualquier posición y conectarla con otras salas.');};
+ $('enemySelect').onchange=function(){setTool('enemy');status('Herramienta Enemigo activa: '+$('enemySelect').selectedOptions[0].textContent+'. Haz clic donde quieras colocarlo.');};
+ $('propSelect').onchange=function(){setTool('prop');status('Herramienta Objeto activa. Haz clic donde quieras colocarlo.');};
+ $('saveBtn').onclick=function(){saveLocal(true);};$('exportBtn').onclick=saveExport;$('runtimeBtn').onclick=exportRuntime;$('importBtn').onclick=function(){$('importFile').click();};$('importFile').onchange=function(e){if(e.target.files[0])importFile(e.target.files[0]);e.target.value='';};$('resetBtn').onclick=resetProject;
  $('undoBtn').onclick=undo;$('redoBtn').onclick=redo;$('applyRoomBtn').onclick=applyRoom;$('addRosterBtn').onclick=addRosterEnemy;$('addConnectionBtn').onclick=connectRooms;
  $('deleteRoomBtn').onclick=function(){
   var r=currentRoom(),rt=project.runtime=project.runtime||{};if(!r)return;
