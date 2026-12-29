@@ -246,7 +246,7 @@ function renderRoster(){
  (r.enemyRoster||[]).forEach(function(type,index){
   var row=document.createElement('div');row.className='listItem';
   var span=document.createElement('span');span.textContent=type;row.appendChild(span);
-  var del=document.createElement('button');del.className='small danger';del.textContent='×';del.onclick=function(){r.enemyRoster.splice(index,1);markChanged();};row.appendChild(del);list.appendChild(row);
+  var del=document.createElement('button');del.className='small danger';del.textContent='×';del.onclick=function(){var type=r.enemyRoster[index];r.enemyRoster.splice(index,1);var placed=(r.enemyPlacements||[]).findIndex(function(e){return e.type===type;});if(placed>=0)r.enemyPlacements.splice(placed,1);markChanged();};row.appendChild(del);list.appendChild(row);
  });
 }
 function fillTargetSelect(){
